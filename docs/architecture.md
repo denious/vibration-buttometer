@@ -66,6 +66,8 @@ Where the owner can't fix it, Report it opens the device's mail app with the fai
 
 The app has one version, `app/package.json`'s, written `0.MINOR.PATCH` until the first store release. The Android build reads it there: `versionName` is the version, with `-debug` on a debug build, and `versionCode` is MAJOR×10000 + MINOR×100 + PATCH, so each version installs over the one before. The minor goes up when a build with something new goes on a phone or to testers, the patch for a fix to one. Every recording's `app` note carries the `versionName`, so each drive says which build made it. The internal packages keep their own numbers.
 
+A build that goes to testers or to a store is made from a commit that is already here, with nothing changed beside it, and that commit is tagged with the version, as `v1.0.0`. Anyone can open the code a version was made from and compare it with the app on their phone.
+
 ## The design loop
 
 The design is HTML and CSS in the repo: one folder a round, `design/package-v<N>/`, and the newest is the spec the screens are built to. A screen draws only what the design draws; a need it doesn't draw is an entry on the [design blockers](design-blockers.md) page, never improvised in the code. Logic with no pixels is exempt, and looks come second to the data: a round never holds up the recorder.
@@ -77,7 +79,7 @@ The design is HTML and CSS in the repo: one folder a round, `design/package-v<N>
 | Logic | While the round is drawn, the builder builds what the entries decide with no pixels |
 | Build | The builder checks the round against its answers, builds each screen from its file, and puts every state beside its option in the desktop browser |
 | QA | The app runs in the desktop browser with the stand-in recorder, then on the phone |
-| Close | The round and its build land together, on the maintainer's word. What the build or the QA finds goes back to the design session as a point release (v1.1) |
+| Close | The round and its build land together, on the maintainer's word, and the round before it leaves the repository. What the build or the QA finds goes back to the design session as a point release (v1.1) |
 
 The design session draws and the builder builds, never the same session: a design drawn to match the code its session is about to write isn't a design. Design rounds have their own versions (v1, then v1.1 for a point release).
 

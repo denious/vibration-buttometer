@@ -58,7 +58,7 @@ A token's value is in `tokens.css` and nowhere else. A name says what the token 
 | What is not the app's sits between `system:off` and `system:on` marks: the device's keyboard, prompt, browser and mail app, and a board's own furniture | They imitate the device, and follow its look, not ours |
 | A value with no token is not drawn. It goes to the maintainer with its options: the nearest token, or a new one | A token is a decision about the look, and a round draws what is decided |
 | `drift.json` only shrinks. A round that settles a written-out value moves it onto a token and saves the list again (`--save`); no round adds to it | The list is what is left to decide, not a way round the check |
-| A token is added, changed or removed in a round's new folder, never in an older one | Each folder is its round's record |
+| A token is added, changed or removed in a round's new folder, never in the one before it | The new round is compared with the one before it |
 | Spacing of 0 and a 1px hairline stay as they are | They are no step of a scale |
 
 ## The parts
