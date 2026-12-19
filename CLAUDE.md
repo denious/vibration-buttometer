@@ -26,4 +26,5 @@
 | `npm test` | The TypeScript tests (Vitest) |
 | `npm run test:android` | The recorder's Kotlin tests, through Gradle. With `UPDATE_FIXTURES=1` they write `fixtures/recording-v1.csv` afresh, after a deliberate change to the format |
 | `npm run apk` | The debug APK, `com.ouspenski.buttometer.debug`, in `app/android/app/build/outputs/apk/debug/`. `VITE_SERVER` in the environment is the server's address it calls |
+| `npm run release` | The app bundle for testers or a store, unsigned, calling `VITE_SERVER`: only from a commit that is on GitHub with nothing changed beside it, after the gate. It prints how to sign it and tag the commit. `-- --try` makes one to try on a phone, from anything, for nobody else |
 | `npm run phone -- <command>` | The debug app on a phone over USB: `install` (keeps its recordings), `open`, `screen` (the app's text), `tap <text>` (scrolled into view; `#id` a field by its element id, `--last` the last match), `type <text>` (into the field in focus, `--clear` first), `pull` (every recording into `recordings/pixel/` under the folder it is run from), `log`, `eval <js>` (run in the app's page, such as a recorder call) |

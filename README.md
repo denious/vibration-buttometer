@@ -36,6 +36,7 @@ npm install
 npm run dev        the app in the browser, with a stand-in recorder and example answers
 npm run verify     every check and test
 npm run apk        the debug APK
+npm run release    the app bundle for the store, unsigned
 ```
 
 A build knows its server by `VITE_SERVER`, an address such as `https://drives.example.com`, set when it is built. Built without one, it records, and its drives wait on the phone.

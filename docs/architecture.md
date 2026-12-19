@@ -66,7 +66,7 @@ Where the owner can't fix it, Report it opens the device's mail app with the fai
 
 The app has one version, `app/package.json`'s, written `0.MINOR.PATCH` until the first store release. The Android build reads it there: `versionName` is the version, with `-debug` on a debug build, and `versionCode` is MAJOR×10000 + MINOR×100 + PATCH, so each version installs over the one before. The minor goes up when a build with something new goes on a phone or to testers, the patch for a fix to one. Every recording's `app` note carries the `versionName`, so each drive says which build made it. The internal packages keep their own numbers.
 
-A build that goes to testers or to a store is made from a commit that is already here, with nothing changed beside it, and that commit is tagged with the version, as `v1.0.0`. Anyone can open the code a version was made from and compare it with the app on their phone.
+A build that goes to testers or to a store is made from a commit that is already here, with nothing changed beside it, and that commit is tagged with the version, as `v1.0.0`. `npm run release` makes such a build and refuses any other; it is signed by hand afterwards, so the key and its password are never the build's. Anyone can open the code a version was made from and compare it with the app on their phone.
 
 ## The design loop
 
