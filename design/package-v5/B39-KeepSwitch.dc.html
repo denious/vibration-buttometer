@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B39 keep-switch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v5 · B39 keep-switch</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">Every drive is sent; the switch keeps it or not</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">A drive is read by being sent, so the page and Settings both open with that. The switch is “Keep each drive”: on, the drive is kept as diagnostics to improve the reading; off, its recording is deleted from the server once read, and its result once the device has it. The sent list is whole, and what never is sent stays as it was. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":3502}}'>
+const OPTIONS = [
+  { id: 'B39a', line: 'The first launch, the switch on', view: { screen: 'sending', fit: 'full' } },
+  { id: 'B39b', line: 'The first launch, the switch off: still sent, then deleted', view: { screen: 'sending', keep: false, fit: 'full' } },
+  { id: 'B39c', line: 'Settings, the switch on', view: { screen: 'settings', vehicles: 'several' } },
+  { id: 'B39d', line: 'Settings, the switch off', view: { screen: 'settings', vehicles: 'several', keep: false } },
+  { id: 'B39e', line: '200%: the first launch, the switch on', view: { screen: 'sending', textScale: 2, fit: 'full' } },
+  { id: 'B39f', line: '200%: Settings, the switch off', view: { screen: 'settings', vehicles: 'several', keep: false, textScale: 2, fit: 'full' } },
+];
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>

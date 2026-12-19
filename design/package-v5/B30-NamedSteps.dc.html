@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B30 named-steps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v3 · B30 named-steps</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">The scales named by role, and the stray spacings folded in</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">The tokens’ names say what a step is for, or how large it is among its scale, never its pixels. The spacings that were written out are on a step: the first open’s gap 18 to 16 px; the vehicles’ empty card 24 to 20 px and a vehicle’s row 18 to 20 px; the form’s gap 22 to 20 px; reading’s sides 28 to 32 px; the step marks’ gap 3 to 4 px. The first open’s 52 px top stays its own measure. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":2505}}'>
+const A = (change) => Object.assign({ name: '', layout: 'rear', tire: 'LT265/70R17', axle: '3.73', cylinders: '8', transmission: 'stepped' }, change);
+const FORM = (answers, error) => ({ mode: 'add', answers: answers, error: error });
+const R = (showing, reading, extra) => Object.assign({ screen: 'results', vehicles: 'several', list: 'some', showing: showing, reading: reading, fit: 'full' }, extra || {});
+const OPTIONS = [
+  { id: 'B30a', line: 'The first open: its gap', view: { screen: 'welcome' } },
+  { id: 'B30b', line: 'Vehicles, none saved: the card’s padding', view: { screen: 'vehicles', vehicles: 'none' } },
+  { id: 'B30c', line: 'Vehicles, several: a row’s padding', view: { screen: 'vehicles', vehicles: 'several' } },
+  { id: 'B30d', line: 'The form: the gap between its fields', view: { screen: 'form', vehicles: 'several', form: FORM(A({ name: 'Shop truck' }), null) } },
+  { id: 'B30e', line: 'Reading: its sides', view: { screen: 'reading', vehicles: 'several', list: 'afterStop', showing: '4b19e2d7.csv' } },
+  { id: 'B30f', line: 'The results: the step marks’ gap', view: R('9f3c21aa.csv', 'rogue') },
+];
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>

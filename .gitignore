@@ -1,0 +1,63 @@
+# Built output: Gradle, Kotlin, Android Studio, Node
+.gradle/
+.kotlin/
+build/
+.cxx/
+.externalNativeBuild/
+captures/
+local.properties
+*.iml
+*.hprof
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# The app itself, as built or signed for the store
+*.apk
+*.aab
+/app/android/app/release/
+
+# Signing keys, tokens and secrets never enter the repository
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.pepk
+*.p8
+*.cer
+*.mobileprovision
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+.npmrc
+.env*
+
+# Drives stay out of the repository, wherever one is saved: only the recorder's own example is in it
+recordings/
+*.csv
+*.csv.gz
+*.zip
+!/fixtures/recording-v1.csv
+
+# The design pages' runtime and its guide: they come with the design tool and aren't this repository's to publish
+# (docs/design/rounds.md, step 0)
+/design/*/support.js
+/docs/design/format.md
+
+# Claude Code: only the preview settings anyone can use
+CLAUDE.local.md
+.claude/*
+!/.claude/launch.json
+
+# What editors, the system and the tools leave behind
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp

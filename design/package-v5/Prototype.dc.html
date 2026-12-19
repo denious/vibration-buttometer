@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vibration Buttometer, the prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #0E5A75;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1213px; height: 1390px; box-sizing: border-box; padding: 40px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; gap: 48px; align-items: flex-start">
+<div style="flex: none; box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden">
+<dc-import name="Phone" view="{{ view }}" act="{{ act }}" hint-size="485px,988px"></dc-import>
+</div>
+
+<aside aria-labelledby="world" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; font-size: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="world" style="margin: 0; font-size: 18px; font-weight: 700">The phone’s side</h2>
+<p style="margin: 0; color: #3F4A54">Not part of the design: what the phone and the drive do, so every state can be reached. Tap the screen for the rest.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Start over with</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ resets }}" as="b" hint-placeholder-count="3"><button type="button" onClick="{{ b.tap }}" style="height: 36px; padding: 0 12px; border: 1px solid #9AA6AF; border-radius: 8px; background: #FFFFFF; font-size: 13px">{{ b.label }}</button></sc-for>
+</div>
+</div>
+
+<sc-for list="{{ conditions }}" as="c" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">{{ c.title }}</h3>
+<div role="group" aria-label="{{ c.title }}" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ c.choices }}" as="b" hint-placeholder-count="3"><button type="button" aria-pressed="{{ b.on }}" onClick="{{ b.tap }}" style="height: 36px; padding: 0 12px; border: {{ b.border }}; border-radius: 8px; background: {{ b.bg }}; color: {{ b.color }}; font-size: 13px; font-weight: 500">{{ b.label }}</button></sc-for>
+</div>
+</div>
+</sc-for>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">While recording</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ events }}" as="b" hint-placeholder-count="6"><button type="button" onClick="{{ b.tap }}" disabled="{{ notRecording }}" style="height: 36px; padding: 0 12px; border: 1px solid #9AA6AF; border-radius: 8px; background: #FFFFFF; font-size: 13px; opacity: {{ eventsOpacity }}">{{ b.label }}</button></sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">The app</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<button type="button" onClick="{{ update }}" style="height: 36px; padding: 0 12px; border: 1px solid #9AA6AF; border-radius: 8px; background: #FFFFFF; font-size: 13px">Updated: each recording is read again when opened</button>
+<button type="button" onClick="{{ reopen }}" disabled="{{ isRecording }}" style="height: 36px; padding: 0 12px; border: 1px solid #9AA6AF; border-radius: 8px; background: #FFFFFF; font-size: 13px; opacity: {{ reopenOpacity }}">Closed, then opened again</button>
+<button type="button" onClick="{{ breaks }}" style="height: 36px; padding: 0 12px; border: 1px solid #9AA6AF; border-radius: 8px; background: #FFFFFF; font-size: 13px">A screen fails to draw</button>
+<button type="button" onClick="{{ oldDevice }}" disabled="{{ isRecording }}" style="height: 36px; padding: 0 12px; border: 1px solid #9AA6AF; border-radius: 8px; background: #FFFFFF; font-size: 13px; opacity: {{ reopenOpacity }}">Opened on a web view too old</button>
+</div>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1213,"height":1390}}'>
+// The app's mechanics as the entries decide them, played here so each state can be walked.
+const AXLE_RANGE = [1.6, 6.5];
+const CYLINDERS = [1, 16];
+const BLANK = { name: '', layout: 'rear', tire: '', axle: '', cylinders: '', transmission: 'stepped' };
+const REFUSALS = {
+  off: 'Location is turned off on this device. Your speed comes from it, so turn it on, then tap Start.',
+  space: 'The device is too full to record: a drive needs 100 MB free. Free some space, then tap Start.',
+  sensor: 'This device has no accelerometer.',
+};
+/** The app's version the results were read with; a row read with another is read again when opened (B20). */
+const VERSION = 'this';
+/** B40: how the drives on their way move here: a step every half second; a good signal sends a fifth a step, a weak one a thirtieth; read in five steps, "still" after seven. */
+const STEP_MS = 500;
+const SHARE_A_STEP = { good: 0.2, weak: 1 / 30 };
+const READ_STEPS = 5, STILL_STEPS = 7;
+const UNREADABLE = ['gps', 'short', 'vehicle'];
+/** B40: what becomes of a drive that has to go: it goes, or waits for a signal, from the start either way. */
+function departs(signal, fault) { return fault === 'open' ? { state: 'open' } : signal === 'none' ? { state: 'waiting' } : { state: 'sending', share: 0 }; }
+/** B44: the page comes before every time the device asks for location. */
+function locationAsked(permission) { return permission === 'unasked' || permission === 'denied' || permission === 'approximate'; }
+const VEHICLES = [
+  { id: 'silverado', name: '2004 Chevy Silverado', layout: 'rear', tire: 'LT245/75R16', axle: 4.1, cylinders: 8, transmission: 'stepped', usedAt: 2, lastSpot: 'rail' },
+  { id: 'rogue', name: '2016 Nissan Rogue', layout: 'awd', tire: null, axle: null, cylinders: 4, transmission: 'cvt', usedAt: 1 },
+];
+// B12: every recording on the device has its vehicle and start time noted. B20: each was read with this version. B32: the spot, on those made since it was asked.
+const LIST = [
+  { file: 'c41f07b2.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-04T10:30:13', seconds: 23.4, stopped: 'stop', readWith: VERSION, spot: 'rail', drive: { state: 'in', unreadable: 'short' } },
+  { file: '9f3c21aa.csv', vehicle: '2016 Nissan Rogue', startedAt: '2026-12-03T16:05:42', seconds: 981.2, stopped: 'stop', readWith: VERSION, drive: { state: 'in' } },
+  { file: 'b72e0d15.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-03T14:14:07', seconds: 3600, stopped: 'limit', readWith: VERSION, spot: 'rail', drive: { state: 'in' } },
+  { file: '3d8a6c40.csv', vehicle: '2016 Nissan Rogue', startedAt: '2026-12-02T11:48:30', seconds: 324.6, stopped: 'ended', readWith: VERSION, spot: 'floor', drive: { state: 'in' } },
+  { file: 'a80a9c58.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-01T15:20:01', seconds: 300, cutOff: true, readWith: VERSION, drive: { state: 'in' } },
+];
+/** Which of the Phone's sample readings each recording reads as. */
+const READS = { 'c41f07b2.csv': 'short', '9f3c21aa.csv': 'rogue', 'b72e0d15.csv': 'mixed', '3d8a6c40.csv': 'gap', 'a80a9c58.csv': 'allFive' };
+/** B37: the recording stops itself at an hour. */
+const LIMIT = 3600;
+/** B32: the pick starts on the spot the vehicle's last drive used; on its first drive, on none. */
+function startingSpot(vehicle) { return vehicle && vehicle.lastSpot ? vehicle.lastSpot : null; }
+/** B10: the axle ratio only where a driveshaft turns at it; another drive drops a ratio typed in. */
+function asksAxle(layout) { return layout === 'rear' || layout === 'awd' || layout === '4wd'; }
+function withDrive(answers, layout) { return Object.assign({}, answers, { layout: layout }, asksAxle(layout) ? {} : { axle: '' }); }
+/** When a recording started, as the device notes it at Start, to the second. */
+function nowStamp() { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+/** B14: the pick selects the first by last use. */
+function offeredPick(vehicles) {
+  const list = vehicles.slice().sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0));
+  return list.length ? list[0].id : null;
+}
+
+/** As core's tireDiameterInches accepts a size. */
+function isTireSize(size) {
+  const s = size.toUpperCase().replace(/\s+/g, '');
+  return /(\d{3})\/(\d{2,3})(?:Z?R|-|D|B)(\d{2}(?:\.\d)?)/.test(s) || /^(\d{2}(?:\.\d+)?)X\d{1,2}(?:\.\d+)?(?:R|-)\d{2}/.test(s);
+}
+/** As vehicles.ts vehicleFrom: a vehicle, or the first answer to fix and how. */
+function vehicleFrom(a, others, id) {
+  const name = a.name.trim();
+  if (!name) return { field: 'name', message: null }; // B13: the box is marked, its line stays
+  if (others.some((v) => v.id !== id && v.name.toLowerCase() === name.toLowerCase())) return { field: 'name', message: 'There is already a vehicle named ' + name + '.' };
+  const tire = a.tire.trim() || null;
+  if (tire && !isTireSize(tire)) return { field: 'tire', message: 'Copy the size from the tire’s sidewall, as 225/65R17 or 33x12.50R15.' };
+  const axle = asksAxle(a.layout) && a.axle.trim() ? Number(a.axle) : null;
+  if (axle !== null && !(axle >= AXLE_RANGE[0] && axle <= AXLE_RANGE[1])) return { field: 'axle', message: 'An axle ratio is a number from 1.6 to 6.5, such as 3.73; leave it empty if you don’t know it.' };
+  const cylinders = a.cylinders.trim() ? Number(a.cylinders) : null;
+  if (cylinders !== null && !(Number.isInteger(cylinders) && cylinders >= CYLINDERS[0] && cylinders <= CYLINDERS[1])) return { field: 'cylinders', message: 'The cylinder count is a whole number from 1 to 16; leave it empty for an electric motor.' };
+  return { vehicle: { id: id, name: name, layout: a.layout, tire: tire, axle: axle, cylinders: cylinders, transmission: a.transmission } };
+}
+function answersOf(v) {
+  return { name: v.name, layout: v.layout, tire: v.tire || '', axle: v.axle == null ? '' : String(v.axle), cylinders: v.cylinders == null ? '' : String(v.cylinders), transmission: v.transmission };
+}
+function fileId() { return Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0') + '.csv'; }
+
+function fresh(vehicles, list, first) {
+  return { screen: first ? 'welcome' : 'check', sheet: null, vehicles: vehicles, status: null, vehicleName: null, startError: null,
+    list: list, listNote: null, pickId: null, form: null, deleting: null, startedAt: null,
+    removingId: null, textScale: 1, guide: null, guideSeen: false, showing: null, promptPrecise: true,
+    reads: Object.assign({}, READS), nextRead: 'mixed',
+    pickSpot: null, recordSpot: null, keep: true, example: false, signal: 'good', server: 'reads', answer: null, chartView: 'time', touch: null,
+    location: first ? 'unasked' : 'precise', space: 'enough', sensor: 'yes', deletion: 'deletes',
+    fault: 'none', mail: 'there', stopFailed: false, listFailed: false, removeFailed: false, browserFailed: false, addressShown: false, reporting: null };
+}
+
+/** B40: what came back for a drive: its result, why it can't be read, or ours to look at. */
+function cameBack(read, isNew) {
+  if (read === 'ours') return { state: 'failed' };
+  return UNREADABLE.indexOf(read) >= 0 ? { state: 'in', unreadable: read } : { state: 'in', isNew: isNew };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = fresh(VEHICLES.slice(), LIST.slice(), false);
+  }
+  componentDidMount() {
+    this.timer = setInterval(() => this.tick(), 1000);
+    this.steps = setInterval(() => this.step(), STEP_MS);
+  }
+  componentWillUnmount() { clearInterval(this.timer); clearInterval(this.steps); }
+  tick() {
+    const s = this.state.status;
+    if (!s || !s.recording) return;
+    if (s.seconds + 1 >= s.limitSeconds) return this.finish('limit');
+    this.setState({ status: Object.assign({}, s, { seconds: s.seconds + 1, gpsFixes: s.gpsFresh ? s.gpsFixes + 1 : s.gpsFixes }) });
+  }
+  /** B12: after the recording ends the card is ready again, and the recording heads the list, saying how it ended (B13). */
+  finish(how, failure) {
+    const s = this.state.status;
+    const entry = { file: s.file, vehicle: this.state.vehicleName, startedAt: this.state.startedAt, seconds: how === 'limit' ? s.limitSeconds : s.seconds, spot: this.state.recordSpot, readWith: VERSION, drive: departs(this.state.signal, this.state.fault) };
+    if (how === 'cutOff') entry.cutOff = true; else entry.stopped = how;
+    if (failure) entry.failure = failure;
+    this.setState({ status: null, stopFailed: false, list: [entry].concat(this.state.list.filter((r) => r.file !== s.file)),
+      reads: Object.assign({}, this.state.reads, { [s.file]: this.state.nextRead }) });
+    return entry;
+  }
+  /** B40: the drive on screen, sent and then read, its result where it was. */
+  read(file) {
+    this.setState((st) => ({ screen: st.fault === 'open' && st.list.find((r) => r.file === file).drive.state !== 'still' ? 'results' : 'reading', sheet: null, showing: file, addressShown: false, answer: null, startError: null, listNote: null,
+      // asked again after ours to look at, it reads as the next drive does
+      reads: st.reads[file] === 'ours' ? Object.assign({}, st.reads, { [file]: st.nextRead }) : st.reads,
+      list: st.list.map((r) => (r.file === file ? Object.assign({}, r, { readWith: VERSION, drive: r.drive.state === 'still' ? { state: 'reading', steps: 0 } : departs(st.signal, st.fault) }) : r)) }));
+  }
+  /** B40: every drive on its way moves a step, on screen or not. The one on screen opens its result; another's row says it is in. */
+  step() {
+    const moving = (d) => d && d.state !== 'in' && d.state !== 'failed' && d.state !== 'open';
+    if (!this.state.list.some((r) => moving(r.drive))) return;
+    this.setState((st) => {
+      let opens = false;
+      const list = st.list.map((r) => {
+        const d = r.drive;
+        if (!moving(d)) return r;
+        const to = (drive) => Object.assign({}, r, { drive: drive });
+        const here = st.screen === 'reading' && st.showing === r.file;
+        // B48: its recording may not open when its turn comes; then its own screen says so, as the reasons of B40 do
+        const goes = () => { const drive = departs(st.signal, st.fault); if (drive.state === 'open' && here) opens = true; return to(drive); };
+        if (d.state === 'waiting') return st.signal === 'none' ? (d.busy ? to({ state: 'waiting' }) : r) : d.busy && st.server === 'busy' ? r : goes();
+        if (d.state === 'too-old') return st.server === 'old' ? r : goes();
+        if (d.state === 'sending') {
+          if (st.signal === 'none') return to({ state: 'waiting' });
+          if (st.server === 'old') return to({ state: 'too-old' });
+          if (st.server === 'busy') return to({ state: 'waiting', busy: true });
+          const share = d.share + SHARE_A_STEP[st.signal];
+          return to(share >= 1 ? { state: 'reading', steps: 0 } : { state: 'sending', share: share });
+        }
+        const steps = (d.steps || 0) + 1;
+        if (st.server === 'slow') return d.state === 'still' ? r : to(steps >= STILL_STEPS ? { state: 'still' } : { state: 'reading', steps: steps });
+        if (d.state === 'reading' && steps < READ_STEPS) return to({ state: 'reading', steps: steps });
+        if (here) opens = true;
+        return to(cameBack(st.reads[r.file], !here));
+      });
+      return opens ? { list: list, screen: 'results' } : { list: list };
+    });
+  }
+  /** B40: the app closed and opened again: an upload cut off starts over, and a drive that was being read has its result in. */
+  reopen() {
+    this.setState((st) => ({ screen: 'check', listFailed: st.fault === 'list', removeFailed: false, browserFailed: false, addressShown: false, sheet: null, showing: null, example: false, answer: null, form: null, guide: null, startError: null, listNote: null,
+      list: st.list.map((r) => {
+        const d = r.drive;
+        if (d.state === 'sending' || d.state === 'waiting') return Object.assign({}, r, { drive: departs(st.signal, st.fault) });
+        return (d.state === 'reading' || d.state === 'still') && st.server === 'reads' ? Object.assign({}, r, { drive: cameBack(st.reads[r.file], true) }) : r;
+      }) }));
+  }
+  /** Start's last step: refused as before, or recording begins (B11, B12). */
+  begin() {
+    const st = this.state;
+    if (!st.pickSpot) return null; // B32: Start waits for a spot
+    // B44: the page saying why comes right before the device asks
+    if (locationAsked(st.location)) return this.setState({ screen: 'location', guide: null, sheet: null, startError: null });
+    return this.record();
+  }
+  record() {
+    const st = this.state;
+    const chosen = st.pickId;
+    const refusal = st.location === 'off' ? REFUSALS.off
+      : st.space === 'little' ? REFUSALS.space : st.sensor === 'none' ? REFUSALS.sensor : null;
+    if (refusal) return this.setState({ screen: 'check', guide: null, sheet: null, startError: refusal });
+    if (st.fault === 'start') return this.setState({ screen: 'check', guide: null, sheet: null, startError: 'start' }); // B48
+    const v = st.vehicles.find((x) => x.id === chosen);
+    // B9: the one picked at Start goes first; B11, B12: its name and the start time are noted beside the recording; B32: the spot too, and the vehicle keeps it for next time
+    const vehicles = st.vehicles.map((x) => (x.id === chosen ? Object.assign({}, x, { usedAt: Date.now(), lastSpot: st.pickSpot }) : x));
+    return this.setState({ vehicles: vehicles, screen: 'check', guide: null, sheet: null, startError: null, stopFailed: false, vehicleName: v.name, startedAt: nowStamp(), recordSpot: st.pickSpot,
+      status: { recording: true, file: fileId(), seconds: 0, gpsFixes: 0, gpsFresh: false, speed: null, locationOn: true, limitSeconds: LIMIT } });
+  }
+  act(name, a, b) {
+    const st = this.state;
+    const set = (x) => this.setState(x);
+    switch (name) {
+      // B44: the first open's page and Start's: Agree brings up the device's prompt; Not now goes on to what is sent, or back to the check screen
+      case 'locationAgree': return set({ sheet: 'prompt' });
+      case 'locationNotNow': return set(st.screen === 'welcome' ? { screen: 'sending' } : { screen: 'check', startError: 'notNow' });
+      case 'promptPrecise': return set({ promptPrecise: a });
+      case 'promptAnswer': {
+        const location = a === 'deny' ? 'denied' : st.promptPrecise ? 'precise' : 'approximate';
+        if (st.screen === 'welcome') return set({ sheet: null, screen: 'sending', location: location });
+        if (location !== 'precise') return set({ sheet: null, screen: 'check', location: location, startError: location });
+        return this.setState({ sheet: null, location: location }, () => this.record());
+      }
+      // B39: the switch keeps each drive or not; every drive is sent
+      case 'toggleKeep': return set({ keep: !st.keep });
+      case 'sendingDone': return set({ screen: 'check', browserFailed: false });
+      // B43: the device's browser over the app, which stays as it was
+      case 'openPrivacy': return set(st.fault === 'browser' ? { browserFailed: true } : { sheet: 'browser', browserFailed: false });
+      case 'closeBrowser': return set({ sheet: null });
+      // B48: Report it opens the device's mail app, or with none shows the address in its place
+      case 'report': return set(st.mail === 'none' ? { addressShown: true } : { sheet: 'mail', reporting: a });
+      case 'closeMail': return set({ sheet: null, reporting: null });
+      case 'listAgain': return set({ listFailed: st.fault === 'list' });
+      case 'reload': return set({ screen: 'check', sheet: null, showing: null, example: false, answer: null, form: null, guide: null, startError: null, listNote: null, addressShown: false });
+      // B42: the example drive's results, and back to the check screen
+      case 'openExample': return set({ screen: 'results', example: true, showing: null, answer: null, startError: null, listNote: null });
+      case 'openSettings': return set({ screen: 'settings', startError: null, listNote: null });
+      case 'closeSettings': return set({ screen: 'check', browserFailed: false });
+      case 'openVehicles': return set({ screen: 'vehicles' });
+      case 'back': return set({ screen: 'check' });
+      case 'addVehicle': return set({ screen: 'form', form: { mode: 'add', from: 'vehicles', answers: Object.assign({}, BLANK), error: null } });
+      case 'editVehicle': {
+        const v = st.vehicles.find((x) => x.id === a);
+        return set({ screen: 'form', form: { mode: 'edit', id: a, from: 'vehicles', answers: answersOf(v), error: null } });
+      }
+      case 'field': return set({ form: Object.assign({}, st.form, { answers: a === 'layout' ? withDrive(st.form.answers, b) : Object.assign({}, st.form.answers, { [a]: b }) }) });
+      case 'save': {
+        const id = st.form.mode === 'edit' ? st.form.id : 'v' + Date.now();
+        const r = vehicleFrom(st.form.answers, st.vehicles, id);
+        if (!r.vehicle) return set({ form: Object.assign({}, st.form, { error: r, saveFailed: false }) }); // B15: the Phone brings the field into view
+        if (st.fault === 'save') return set({ form: Object.assign({}, st.form, { error: null, saveFailed: true }) }); // B48: what was typed stays
+        r.vehicle.usedAt = Date.now(); // B9: last saved goes first
+        const at = st.vehicles.findIndex((x) => x.id === id);
+        const vehicles = at < 0 ? st.vehicles.concat([r.vehicle]) : st.vehicles.map((x, i) => (i === at ? r.vehicle : x));
+        // B11: from the pick, or from Start with none saved, Save goes on to the pick with it selected
+        if (st.form.from === 'pick' || st.form.from === 'start') return set({ vehicles: vehicles, screen: 'check', sheet: 'pick', pickId: id, pickSpot: startingSpot(r.vehicle), form: null });
+        return set({ vehicles: vehicles, screen: 'vehicles', form: null });
+      }
+      case 'cancelForm':
+        if (st.form && st.form.from === 'pick') return set({ screen: 'check', sheet: 'pick', form: null });
+        if (st.form && st.form.from === 'start') return set({ screen: 'check', form: null });
+        return set({ screen: 'vehicles', form: null });
+      case 'askRemove': return set({ sheet: 'remove', removingId: a });
+      case 'removeIt': {
+        if (st.fault === 'save') return set({ removeFailed: true }); // B48
+        const id = st.removingId;
+        return set({ vehicles: st.vehicles.filter((x) => x.id !== id), sheet: null, removingId: null, removeFailed: false, screen: 'vehicles', form: null });
+      }
+      case 'cancelSheet': return set({ sheet: null, deleting: null, removingId: null, removeFailed: false });
+      case 'start':
+        // B11: Start opens the pick, or with no vehicle saved the form to add one; B14: the pick selects the first
+        if (!st.vehicles.length) return set({ screen: 'form', startError: null, listNote: null, form: { mode: 'add', from: 'start', answers: Object.assign({}, BLANK), error: null } });
+        return set({ sheet: 'pick', pickId: offeredPick(st.vehicles), pickSpot: startingSpot(st.vehicles.find((x) => x.id === offeredPick(st.vehicles))), startError: null, listNote: null });
+      // B32: picking a vehicle starts the spot on its last; a spot tapped is the one chosen
+      case 'pick': return set({ pickId: a, pickSpot: startingSpot(st.vehicles.find((x) => x.id === a)) });
+      case 'spot': return set({ pickSpot: a });
+      case 'addFromPick': return set({ sheet: null, screen: 'form', form: { mode: 'add', from: 'pick', answers: Object.assign({}, BLANK), error: null } });
+      case 'startRecording':
+        if (!st.pickSpot) return null;
+        // B18: the first Start on this device opens the guide after the pick, before recording begins
+        if (!st.guideSeen) return set({ guideSeen: true, sheet: null, screen: 'guide', guide: { page: 1, from: 'start' } });
+        return this.begin();
+      case 'openGuide': return set({ screen: 'guide', guide: { page: 1, from: 'link' }, startError: null, listNote: null });
+      case 'guidePage': return set({ guide: Object.assign({}, st.guide, { page: a }) });
+      case 'guideNext':
+        if (st.guide.page === 1) return set({ guide: Object.assign({}, st.guide, { page: 2 }) });
+        if (st.guide.from === 'start') return this.begin();
+        return set({ screen: 'check', guide: null });
+      case 'closeGuide':
+        // B18: back to where it was opened, recording nothing
+        if (st.guide.from === 'start') return set({ screen: 'check', guide: null, sheet: 'pick' });
+        return set({ screen: 'check', guide: null });
+      case 'stop': {
+        if (st.fault === 'stop') return set({ stopFailed: true }); // B48: it goes on
+        const entry = this.finish('stop');
+        return this.read(entry.file);
+      }
+      case 'openResults': {
+        const r = st.list.find((x) => x.file === a);
+        // B40: one on its way shows where it is; one waiting, still being read or ours to look at is sent or asked for again
+        if (r.drive.state === 'sending' || r.drive.state === 'reading') return set({ screen: 'reading', showing: a, answer: null, startError: null, listNote: null });
+        if (r.drive.state !== 'in' || r.readWith !== VERSION) return this.read(a);
+        return set({ list: st.list.map((x) => (x.file === a ? Object.assign({}, x, { drive: Object.assign({}, x.drive, { isNew: false }) }) : x)), startError: null, listNote: null,
+           screen: 'results', showing: a, sheet: null, answer: null });
+      }
+      case 'closeResults': return set({ screen: 'check', showing: null, example: false, sheet: null, answer: null });
+      // B34, B35: an answer opened to its causes and chart, the chart's two views, a touch on its line, and back
+      case 'openAnswer': return set({ screen: 'answer', answer: a, chartView: 'time', touch: null });
+      case 'chartView': return set({ chartView: a, touch: null });
+      case 'chartTouch': return set({ touch: a });
+      case 'closeAnswer': return set({ screen: 'results', answer: null, touch: null });
+      case 'openHow': return set({ screen: 'how' });
+      case 'closeHow': return set({ screen: 'results' });
+      case 'askDelete': return set({ sheet: 'delete', deleting: a, listNote: null });
+      case 'deleteIt': {
+        const file = st.deleting;
+        if (st.deletion === 'fails') return set({ sheet: null, deleting: null, listNote: "Couldn't delete the recording." });
+        const list = st.list.filter((r) => r.file !== file);
+        if (st.deletion === 'gone') return set({ sheet: null, deleting: null, list: list, listNote: 'That recording is already gone from this device.' });
+        return set({ sheet: null, deleting: null, list: list, listNote: null });
+      }
+    }
+  }
+  event(name) {
+    const s = this.state.status;
+    if (!s || !s.recording) return;
+    const up = (x) => this.setState({ status: Object.assign({}, s, x) });
+    if (name === 'fix') return up({ gpsFresh: true, gpsFixes: s.gpsFixes + 1, speed: 13.94 });
+    if (name === 'lost') return up({ gpsFresh: false });
+    if (name === 'location') return up({ locationOn: !s.locationOn, gpsFresh: false });
+    if (name === 'limit') return this.finish('limit');
+    if (name === 'closed') return this.finish('cutOff');
+    if (name === 'ended') return this.finish('ended');
+    if (name === 'full') return this.finish('error', 'space');
+    if (name === 'error') return this.finish('error');
+  }
+  renderVals() {
+    const st = this.state;
+    const recording = !!(st.status && st.status.recording);
+    const choice = (key, value, label) => {
+      const on = st[key] === value;
+      return { label: label, on: on, tap: () => this.setState({ [key]: value }), border: on ? '2px solid #0E5A75' : '1px solid #9AA6AF', bg: on ? '#0E5A75' : '#FFFFFF', color: on ? '#FFFFFF' : '#14191F' };
+    };
+    const listFails = Object.assign(choice('fault', 'list', 'Listing the recordings'), { tap: () => this.setState({ fault: 'list', listFailed: true }) });
+    return {
+      view: { live: true, screen: st.screen, sheet: st.sheet, vehicles: st.vehicles, status: st.status, vehicleName: st.vehicleName,
+        startError: st.startError, list: st.list, listNote: st.listNote, pickId: st.pickId, form: st.form, deleting: st.deleting, fit: 'screen',
+        startedAt: st.startedAt, removingId: st.removingId, textScale: st.textScale, guide: st.guide, showing: st.showing,
+        reading: !st.showing ? null : (st.list.find((r) => r.file === st.showing) || { drive: {} }).drive.state === 'open' ? 'open' : st.reads[st.showing],
+        stopFailed: st.stopFailed, listFailed: st.listFailed, removeFailed: st.removeFailed, browserFailed: st.browserFailed, noMail: st.mail === 'none' && st.addressShown, reporting: st.reporting, promptPrecise: st.promptPrecise,
+        pickSpot: st.pickSpot, keep: st.keep, example: st.example, answer: st.answer, chartView: st.chartView, touch: st.touch, limitSeconds: LIMIT },
+      act: (name, a, b) => this.act(name, a, b),
+      resets: [
+        { label: 'Two vehicles, five recordings', tap: () => { this.setState(fresh(VEHICLES.slice(), LIST.slice(), false)); } },
+        { label: 'No vehicles, no recordings', tap: () => { this.setState(fresh([], [], false)); } },
+        { label: 'The first launch', tap: () => { this.setState(fresh([], [], true)); } },
+      ],
+      conditions: [
+        { title: 'Text size on the phone', choices: [choice('textScale', 1, '100%'), choice('textScale', 1.3, '130%, the Pixel now'), choice('textScale', 2, '200%, the largest')] },
+        { title: 'Location for the app', choices: [choice('location', 'precise', 'Precise'), choice('location', 'unasked', 'Not asked yet'), choice('location', 'approximate', 'Approximate only'), choice('location', 'denied', 'Denied'), choice('location', 'off', 'Switched off')] },
+        { title: 'The signal', choices: [choice('signal', 'good', 'Good'), choice('signal', 'weak', 'Weak'), choice('signal', 'none', 'None')] },
+        { title: 'The reading', choices: [choice('server', 'reads', 'Answers in time'), choice('server', 'slow', 'Takes longer than the tries'), choice('server', 'old', 'The app is too old for it'), choice('server', 'busy', 'Isn’t taking drives now')] },
+        // B48: what fails goes on failing until Nothing is chosen, so that the way on can be walked
+        { title: 'What fails', choices: [choice('fault', 'none', 'Nothing'), choice('fault', 'start', 'Starting'), choice('fault', 'stop', 'Stopping'), listFails, choice('fault', 'open', 'Opening a recording to send it'),
+          choice('fault', 'save', 'Saving or removing a vehicle'), choice('fault', 'browser', 'Opening a browser')] },
+        { title: 'A mail app', choices: [choice('mail', 'there', 'On the device'), choice('mail', 'none', 'None')] },
+        { title: 'Free space', choices: [choice('space', 'enough', 'Enough'), choice('space', 'little', 'Under 100 MB')] },
+        { title: 'Accelerometer', choices: [choice('sensor', 'yes', 'Present'), choice('sensor', 'none', 'None')] },
+        { title: 'Deleting a recording', choices: [choice('deletion', 'deletes', 'Deletes'), choice('deletion', 'gone', 'Already gone'), choice('deletion', 'fails', 'Can’t delete')] },
+        { title: 'The next drive reads as', choices: [choice('nextRead', 'mixed', 'One at each star count, one not checked'), choice('nextRead', 'allFive', 'All at five stars'),
+          choice('nextRead', 'rogue', 'All-wheel drive'), choice('nextRead', 'gap', 'A gap in the wheels’ line'), choice('nextRead', 'idleAmong', 'No stop, no braking'),
+          choice('nextRead', 'noTire', 'No tire size, tire not measured'), choice('nextRead', 'gps', 'No GPS speed'), choice('nextRead', 'short', 'Too short'), choice('nextRead', 'vehicle', 'No vehicle answers'), choice('nextRead', 'ours', 'Ours to look at')] },
+      ],
+      breaks: () => this.setState({ screen: 'broken', sheet: null, addressShown: false }),
+      oldDevice: () => this.setState({ screen: 'too-old-device', sheet: null }),
+      reopen: () => this.reopen(),
+      isRecording: recording,
+      reopenOpacity: recording ? '0.5' : '1',
+      notRecording: !recording,
+      eventsOpacity: recording ? '1' : '0.5',
+      events: [
+        { label: 'A GPS fix', tap: () => this.event('fix') },
+        { label: 'GPS lost', tap: () => this.event('lost') },
+        { label: 'Location off or on', tap: () => this.event('location') },
+        { label: 'Reach the limit', tap: () => this.event('limit') },
+        { label: 'The app closes', tap: () => this.event('closed') },
+        { label: 'The system stops it', tap: () => this.event('ended') },
+        { label: 'Out of space', tap: () => this.event('full') },
+        { label: 'Another error', tap: () => this.event('error') },
+      ],
+      update: () => this.setState({ list: st.list.map((r) => Object.assign({}, r, { readWith: 'older' })) }),
+    };
+  }
+}
+</script>
+</body>
+</html>

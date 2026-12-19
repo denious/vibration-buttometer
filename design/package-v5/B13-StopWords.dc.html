@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B13 stop-words</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v1.2 · B13 stop-words</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">How a recording ended, and the shop’s words</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">A row says how it ended only when it ended early, in one pattern; the limit’s stop is a plain line. Location off while recording has one warning. An empty name marks the box and keeps its line. The confirms and Start’s refusals say device. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":2694}}'>
+const BLANK = { name: '', layout: 'rear', tire: '', axle: '', cylinders: '', transmission: 'stepped' };
+const OPTIONS = [
+  { id: 'B13a', line: 'Each way a row ends: Stop, the limit, cut off, by device, out of space, an error', view: { vehicles: 'several', list: 'ends', fit: 'full' } },
+  { id: 'B13b', line: 'Location turned off mid-drive: the warning, GPS lost', view: { status: 'lostOff', vehicleName: '2004 Chevy Silverado', vehicles: 'several', list: 'ends' } },
+  { id: 'B13c', line: 'An empty name: the box marked, its line stays', view: { screen: 'form', vehicles: 'several', fit: 'full', form: { mode: 'add', answers: Object.assign({}, BLANK, { tire: '225/65R17', cylinders: '4' }), error: { field: 'name', message: null } } } },
+  { id: 'B13d', line: 'An empty name on the form from Start', view: { screen: 'form', vehicles: 'none', fit: 'full', form: { mode: 'add', from: 'start', answers: BLANK, error: { field: 'name', message: null } } } },
+  { id: 'B13e', line: 'Delete’s confirm: “this device”', view: { sheet: 'delete', deleting: 'a80a9c58.csv', list: 'ends' } },
+  { id: 'B13f', line: 'Remove’s confirm: “this device”', view: { screen: 'vehicles', sheet: 'remove', removingId: 'silverado', vehicles: 'several', chosen: 'rogue' } },
+  { id: 'B13g', line: 'Start refused, as the build rewords it: too little space', view: { startError: 'The device is too full to record: a drive needs 100 MB free. Free some space, then tap Start.', vehicles: 'several', list: 'ends' } },
+  { id: 'B13h', line: 'Start refused, as the build rewords it: no accelerometer', view: { startError: 'This device has no accelerometer.', vehicles: 'several', list: 'ends' } },
+];
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>

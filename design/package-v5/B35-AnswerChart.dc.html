@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B35 answer-chart</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v4 · B35 answer-chart</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">Each answer’s chart through the drive</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">An opened answer shows its line, smoothed by the core, in two views of the same line: against time, the road speed as a strip beneath on the same time axis; and against speed. Behind it, bands from pale green at five stars to pale red at one, each marked with its stars at its edge; no mg on the axis. The scale is plain while the readings are tame and closes up toward logarithmic as they climb. The engine answers, engine at idle and misfire, stand only at the stops and have the time view alone, each stop marked. Touching the line, in the time view, shows the time into the drive and the speed there. Where the device couldn’t follow the line, a gap. Time and Speed switch the view; Back returns to the results. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":3042}}'>
+const A = (showing, reading, answer, extra) => Object.assign({ screen: 'answer', vehicles: 'several', list: 'some', showing: showing, reading: reading, answer: answer, fit: 'full' }, extra || {});
+const OPTIONS = [
+  { id: 'B35a', line: 'Five stars throughout, against time', view: A('9f3c21aa.csv', 'rogue', 'shaft') },
+  { id: 'B35b', line: 'Five stars throughout, against speed', view: A('9f3c21aa.csv', 'rogue', 'shaft', { chartView: 'speed' }) },
+  { id: 'B35c', line: 'Climbing to one star at highway speed, against time', view: A('b72e0d15.csv', 'mixed', 'wheel') },
+  { id: 'B35d', line: 'Climbing to one star at highway speed, against speed', view: A('b72e0d15.csv', 'mixed', 'wheel', { chartView: 'speed' }) },
+  { id: 'B35e', line: 'The engine at idle: the line only at its stops, the time view alone', view: A('b72e0d15.csv', 'mixed', 'idle') },
+  { id: 'B35f', line: 'Misfire, the other engine answer: the same, at the stops', view: A('9f3c21aa.csv', 'rogue', 'misfire') },
+  { id: 'B35g', line: 'A gap where the device couldn’t follow the line, against time', view: A('9f3c21aa.csv', 'gap', 'wheel') },
+  { id: 'B35h', line: 'The same gap, against speed', view: A('9f3c21aa.csv', 'gap', 'wheel', { chartView: 'speed' }) },
+  { id: 'B35i', line: 'The line touched: the time into the drive and the speed there', view: A('b72e0d15.csv', 'mixed', 'wheel', { touch: 1660 }) },
+  { id: 'B35j', line: '200%: climbing to one star, against time', view: A('b72e0d15.csv', 'mixed', 'wheel', { textScale: 2, touch: 1660 }) },
+  { id: 'B35k', line: '200%: against speed', view: A('b72e0d15.csv', 'mixed', 'wheel', { textScale: 2, chartView: 'speed' }) },
+];
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>

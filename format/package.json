@@ -1,0 +1,12 @@
+{
+  "name": "@buttometer/format",
+  "version": "0.0.1",
+  "private": true,
+  "description": "What the app and the server share: the recording format, the vehicle's profile and the shape of a drive's results",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

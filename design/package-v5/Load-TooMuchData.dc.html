@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Too much data</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v1.2 · too much data</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">The screens under too much data</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">The entries’ rules as they are, at 100% and 200% text: 25 saved vehicles, a vehicle name and a tire size of about 300 characters each, and 1,000 recordings. A screen that scrolls is drawn at the screen’s size; one that doesn’t is drawn whole. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":10042}}'>
+// Too much data: the entries' rules as they are, under 25 vehicles, a name and a tire size of about 300 characters, and 1,000 recordings.
+const LONG_NAME = 'Grandpa’s 1987 Chevrolet C10 Silverado, the long bed with the 350 small-block, the TH400 swap, the 14-bolt rear from a 1979 K20, the lift kit from the previous owner, the mismatched tailgate, the winter tires still on in June, and the vibration at 55 mph that three shops couldn’t find, customer RO 48817-B';
+const LONG_TIRE = 'LT265/70R17-121/118S-LoadRangeE-AllTerrain-RaisedWhiteLetters-Front-LT265/70R17-121/118S-LoadRangeE-Rear-LT285/70R17-121/118Q-LoadRangeE-MudTerrain-Spare-P235/75R15-108T-XL-Studded-Winter-Set-LT245/75R16-120/116S-RetreadedTwiceRotatedEvery5000MilesBalancedWithBeadsNotWeightsRunAt35PSIColdFrontAnd40PSIColdRear';
+const LAYOUTS = ['rear', 'front', 'awd', '4wd', 'none'];
+const MAKES = ['2004 Chevy Silverado', '2016 Nissan Rogue', 'Shop truck', '2014 F-150 XLT', '2019 Civic Si', '2008 Tacoma TRD', 'RO 48812', 'Customer Silverado', '2021 Model 3', '1999 Miata', '2016 Outback', 'Loaner Camry', '2011 Wrangler JK', '2005 Grand Cherokee', 'RO 48817', '2018 Ram 2500', '2002 Ranger', '2020 Tahoe', 'Fleet van 7', 'Fleet van 12', '2013 Accord', '1972 Beetle', '2017 Sierra', '2022 Bronco', '2010 Prius'];
+const V25 = MAKES.map((name, i) => ({ id: 'v' + i, name: name, layout: LAYOUTS[i % 5], tire: i % 3 ? 'LT265/70R17' : null, axle: i % 4 ? 3.73 : null, cylinders: i % 5 === 4 ? null : [4, 6, 8][i % 3], transmission: i % 6 ? 'stepped' : 'cvt', usedAt: 100 - i }));
+const LONG = { id: 'long', name: LONG_NAME, layout: 'rear', tire: LONG_TIRE, axle: 3.73, cylinders: 8, transmission: 'stepped', usedAt: 200 };
+const WITH_LONG = [LONG].concat(V25.slice(0, 3));
+const LONG_ANSWERS = { name: LONG_NAME, layout: 'rear', tire: LONG_TIRE, axle: '3.73', cylinders: '8', transmission: 'stepped' };
+function stamp(ms) {
+  const d = new Date(ms); const p = (n) => String(n).padStart(2, '0');
+  return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + 'T' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds());
+}
+const BASE = Date.UTC(2026, 11, 4, 10, 30, 13);
+const ENDS = [{ stopped: 'stop' }, { stopped: 'stop' }, { stopped: 'stop' }, { stopped: 'limit' }, { stopped: 'stop' }, { cutOff: true }, { stopped: 'stop' }, { stopped: 'ended' }, { stopped: 'error', failure: 'space' }, { stopped: 'error' }];
+const R1000 = Array.from({ length: 1000 }, (_, i) => Object.assign({ file: 'r' + i + '.csv', vehicle: MAKES[(i * 7) % 25], startedAt: stamp(BASE - i * 11 * 3600 * 1000 - (i * 977 % 3600) * 1000), seconds: ENDS[i % 10].stopped === 'limit' ? 1800 : 23 + (i * 613) % 1700 }, ENDS[i % 10]));
+const RLONG = [{ file: 'long.csv', vehicle: LONG_NAME, startedAt: '2026-12-04T10:30:13', seconds: 981.2, stopped: 'ended' }].concat(R1000.slice(0, 2));
+const OPTIONS = [];
+[[1, '100%'], [2, '200%']].forEach(([ts, size], k) => {
+  const at = (id, line, view) => OPTIONS.push({ id: id, line: size + ': ' + line, view: Object.assign({ textScale: ts }, view) });
+  at(['La', 'Lb'][k], '25 vehicles, the list scrolls', { screen: 'vehicles', vehicles: V25, chosen: 'v0' });
+  at(['Lc', 'Ld'][k], '25 vehicles in Start’s pick; its list scrolls, Start and Cancel stay', { sheet: 'pick', vehicles: V25, chosen: 'v0', list: RLONG });
+  at(['Le', 'Lf'][k], 'a 300-character name and tire size in the vehicles', { screen: 'vehicles', vehicles: WITH_LONG, chosen: 'long', fit: 'full' });
+  at(['Lg', 'Lh'][k], 'the same in Start’s pick', { sheet: 'pick', vehicles: WITH_LONG, chosen: 'long', list: RLONG });
+  at(['Li', 'Lj'][k], 'the same on the form', { screen: 'form', vehicles: WITH_LONG, fit: 'full', form: { mode: 'edit', id: 'long', answers: LONG_ANSWERS, error: null } });
+  at(['Lk', 'Ll'][k], 'Remove’s confirm naming it', { screen: 'vehicles', sheet: 'remove', removingId: 'long', vehicles: WITH_LONG, chosen: 'long' });
+  at(['Lm', 'Ln'][k], 'recording on it, the card and the list', { status: 'gps', vehicleName: LONG_NAME, vehicles: WITH_LONG, list: RLONG.slice(1), fit: 'full' });
+  at(['Lo', 'Lp'][k], 'its row in the list', { vehicles: WITH_LONG, list: RLONG, fit: 'full' });
+  at(['Lq', 'Lr'][k], 'Delete’s confirm naming it', { sheet: 'delete', deleting: 'long.csv', list: RLONG });
+  at(['Ls', 'Lt'][k], '1,000 recordings, the list scrolls', { vehicles: V25, list: R1000 });
+});
+OPTIONS.sort((a, b) => a.id.localeCompare(b.id));
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>

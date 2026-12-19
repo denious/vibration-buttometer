@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B40 waiting-for-the-answer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v5 · B40 waiting-for-the-answer</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">A drive is sent, read, and its result comes back</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">After Stop the Results screen opens at once, with the drive’s card and where it has got to; the result takes its place when it’s in. Back, and the button under what can be done meanwhile, both go to the check screen, where the recording’s row says the same in a few words. A drive that can’t be read says why on its results and on its row, and the row goes on saying so after the app has been closed, until the drive is read or deleted. One that is ours to look at is sent again by tapping its row, which says so. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":9062}}'>
+const W = (drive, extra) => Object.assign({ screen: 'reading', vehicles: 'several', list: 'onTheWay', showing: '4b19e2d7.csv', drive: drive }, extra || {});
+const R = (showing, reading, extra) => Object.assign({ screen: 'results', vehicles: 'several', list: 'notRead', showing: showing, reading: reading }, extra || {});
+const OPTIONS = [
+  { id: 'B40a', line: 'Sending, with how far it has got', view: W({ state: 'sending', share: 0.42 }) },
+  { id: 'B40b', line: 'Being read', view: W({ state: 'reading' }) },
+  { id: 'B40c', line: 'Still being read after the tries: nothing to do', view: W({ state: 'still' }) },
+  { id: 'B40d', line: 'Waiting for a signal', view: W({ state: 'waiting' }) },
+  { id: 'B40e', line: 'The app too old for the server', view: W({ state: 'too-old' }) },
+  { id: 'B40f', line: 'Can’t be read: too short', view: R('4b19e2d7.csv', 'short') },
+  { id: 'B40g', line: 'Can’t be read: no GPS speed', view: R('c41f07b2.csv', 'gps') },
+  { id: 'B40h', line: 'Can’t be read: no vehicle answers', view: R('9f3c21aa.csv', 'vehicle') },
+  { id: 'B40i', line: 'Not read: ours to look at', view: R('b72e0d15.csv', 'ours') },
+  { id: 'B40j', line: 'The list: sending, being read, still being read, waiting, a result that came in, and one already opened', view: { vehicles: 'several', list: 'onTheWay', fit: 'full' } },
+  { id: 'B40k', line: 'The list, after the app was closed too: each reason a drive can’t be read, ours to look at with its tap, and the app too old', view: { vehicles: 'several', list: 'notRead', fit: 'full' } },
+  { id: 'B40l', line: 'Meanwhile: another recording under way over drives on their way', view: { status: 'gps', vehicleName: '2004 Chevy Silverado', vehicles: 'several', list: 'onTheWay', fit: 'full', startedAt: '2026-12-04T11:20:05' } },
+  { id: 'B40m', line: '200%: sending', view: W({ state: 'sending', share: 0.42 }, { textScale: 2, fit: 'full' }) },
+  { id: 'B40n', line: '200%: the app too old for the server', view: W({ state: 'too-old' }, { textScale: 2, fit: 'full' }) },
+  { id: 'B40o', line: '200%: ours to look at', view: R('b72e0d15.csv', 'ours', { textScale: 2, fit: 'full' }) },
+  { id: 'B40p', line: '200%: the list, on its way', view: { vehicles: 'several', list: 'onTheWay', textScale: 2, fit: 'full' } },
+  { id: 'B40q', line: '200%: the list, not read', view: { vehicles: 'several', list: 'notRead', textScale: 2, fit: 'full' } },
+];
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>

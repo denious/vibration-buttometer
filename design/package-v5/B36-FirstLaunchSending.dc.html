@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B36 first-launch-sending</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v4 · B36 first-launch-sending</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">The first launch: what is asked, then what is sent</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">The first launch says why the app asks for location, and the device asks for it. Then one page says each drive is sent, with the switch that keeps it or not: what is sent, and what never is. The same switch is in Settings, from the gear on the check screen. “Recordings stay on this device” is gone. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":4608}}'>
+const OPTIONS = [
+  { id: 'B36a', line: 'Why the app asks for location', view: { screen: 'welcome' } },
+  { id: 'B36b', line: 'Agree: the device’s own prompt, a stand-in', view: { screen: 'welcome', sheet: 'prompt' } },
+  { id: 'B36c', line: 'Then what is sent, the switch on', view: { screen: 'sending' } },
+  { id: 'B36d', line: 'The switch off: each drive is still sent, then deleted', view: { screen: 'sending', keep: false } },
+  { id: 'B36e', line: 'Continue: the check screen, Settings at its gear', view: { vehicles: 'several', list: 'some' } },
+  { id: 'B36f', line: 'Settings, the switch on', view: { screen: 'settings', vehicles: 'several' } },
+  { id: 'B36g', line: 'Settings, the switch off', view: { screen: 'settings', vehicles: 'several', keep: false } },
+  { id: 'B36h', line: '200%: what is sent', view: { screen: 'sending', textScale: 2, fit: 'full' } },
+  { id: 'B36i', line: '200%: the check screen’s top', view: { vehicles: 'several', list: 'some', textScale: 2 } },
+];
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>

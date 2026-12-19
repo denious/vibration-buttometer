@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Above 200 Hz, Android 12 and later need this to give an app the accelerometer's full rate. -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <!-- GPS speed beside the samples; never a position in the file. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Recording goes on with the screen off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- No POST_NOTIFICATIONS: the service's notice shows under quick settings' active apps without it. -->
+
+    <application>
+        <service
+            android:name="com.ouspenski.buttometer.recorder.RecorderService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+    </application>
+</manifest>

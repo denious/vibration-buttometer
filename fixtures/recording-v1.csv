@@ -1,0 +1,19 @@
+# vibration-buttometer recording
+# format=1
+# app={"name":"Vibration Buttometer","version":"0.0.1"}
+# phone={"maker":"Google","model":"Pixel 9","android":"17"}
+# sensor={"name":"ICM45631 Accelerometer","vendor":"Invensense","min_delay_us":2500,"asked_us":0}
+# profile={"layout":"rear","tire":"LT245/75R16","axle":4.1,"cylinders":8}
+t,ax,ay,az,speed,speed_acc
+0.000000000,-0.87508,9.13014,2.46229,,
+0.002478000,-0.86508,9.12814,2.46529,,
+0.003000000,,,,13.41,0.38
+0.004956000,-0.85508,9.12614,2.46829,,
+0.007434000,-0.84508,9.12414,2.47129,,
+0.009912000,-0.83508,9.12214,2.47429,,
+# progress={"at":0.009912,"samples":5,"gps":1,"gaps":0}
+0.050000000,-0.82508,9.12014,2.47729,,
+0.051000000,,,,13.50,
+0.052478000,-0.81508,9.11814,2.48029,,
+0.054956000,-0.80508,9.11614,2.48329,,
+# end={"samples":8,"gps":2,"seconds":0.054956,"rate_hz":127.374627,"gaps":1,"gap_seconds":0.037588,"stopped":"stop"}

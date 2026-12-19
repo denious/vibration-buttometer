@@ -1,0 +1,1780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vibration Buttometer, one screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="./tokens.css" rel="stylesheet">
+<style>
+body{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+button:focus-visible,input:focus-visible,label:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.bm-spin{animation:bm-spin .9s linear infinite}
+@keyframes bm-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.bm-spin{animation-duration:3s}}
+</style>
+</helmet>
+<div style="--ts: {{ ts }}; width: 485px; height: {{ frameHeight }}; position: relative; overflow: hidden; background: var(--ground); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: calc(var(--text-body) * var(--ts)); line-height: 1.45; font-variant-numeric: tabular-nums">
+<div id="sc-{{ uid }}" style="position: relative; height: {{ scrollerHeight }}; overflow-y: {{ scrollY }}; box-sizing: border-box">
+
+<sc-if value="{{ onBroken }}" hint-placeholder-val="{{ false }}">
+<main style="min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: var(--space-2xl); padding: var(--space-4xl) var(--space-3xl)">
+<p style="margin: 0; font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); color: var(--accent-ink)">Vibration Buttometer</p>
+<h1 role="alert" style="margin: 0; font-size: calc(var(--text-display) * var(--ts)); font-weight: var(--weight-semibold); letter-spacing: -0.015em; line-height: 1.25">{{ brokenText }}</h1>
+<sc-if value="{{ brokenRecording }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; color: var(--ink-soft)">{{ brokenRecording }}</p>
+</sc-if>
+<button type="button" onClick="{{ reload }}" style="min-height: 60px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--accent); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Reload</button>
+<sc-if value="{{ canReport }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ reportScreen }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Report it</button>
+</sc-if>
+<sc-if value="{{ reportAddress }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); box-sizing: border-box; font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg><span style="min-width: 0; overflow-wrap: anywhere; user-select: text">{{ reportAddress }}</span></p>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{ onTooOldDevice }}" hint-placeholder-val="{{ false }}">
+<main style="padding: var(--space-4xl) var(--space-3xl)">
+<p style="margin: 0; font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); color: var(--accent-ink)">Vibration Buttometer</p>
+<h1 style="margin: var(--space-2xl) 0 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold); line-height: 1.4">{{ tooOldDeviceText }}</h1>
+</main>
+</sc-if>
+
+<sc-if value="{{ onLocation }}" hint-placeholder-val="{{ false }}">
+<main style="min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-2xl); padding: 52px var(--space-3xl) var(--space-4xl)">
+<sc-if value="{{ locationFirst }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); color: var(--accent-ink)">Vibration Buttometer</p></sc-if>
+<h1 style="margin: 0 0 var(--space-xs); font-size: calc(var(--text-display) * var(--ts)); font-weight: var(--weight-semibold); letter-spacing: -0.015em; line-height: 1.25">Why the app asks for location</h1>
+<section aria-label="What is read, when and what for" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-lg)">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--accent-tint); color: var(--accent-ink); display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"></path><circle cx="12" cy="10" r="2.4"></circle></svg></span>
+<sc-for list="{{ locationWords }}" as="it" hint-placeholder-count="3"><p style="margin: 0">{{ it.text }}</p></sc-for>
+</section>
+<p style="margin: 0; display: flex; gap: var(--space-md); align-items: flex-start; padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--accent-tint); color: var(--accent-ink); font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 7.8v.01"></path></svg>
+<span style="min-width: 0">When the device asks, allow it with Precise on.</span></p>
+<div style="flex: 1 1 auto; min-height: 8px"></div>
+<div style="display: flex; flex-direction: column; gap: var(--space-md)">
+<button type="button" onClick="{{ locationAgree }}" style="min-height: 60px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--accent); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Agree</button>
+<button type="button" onClick="{{ locationNotNow }}" style="min-height: 52px; padding: var(--space-sm) var(--space-2xl); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">Not now</button>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{ onSettings }}" hint-placeholder-val="{{ false }}">
+<header style="min-height: 60px; display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-xs) var(--space-3xl) var(--space-xs) var(--space-xs); box-sizing: border-box">
+<button type="button" onClick="{{ closeSettings }}" aria-label="Back" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">Settings</h1>
+</header>
+</sc-if>
+
+<sc-if value="{{ sendPage }}" hint-placeholder-val="{{ false }}">
+<main style="min-height: {{ sendMinHeight }}; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-2xl); padding: {{ sendPadding }}">
+<sc-if value="{{ onSending }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); color: var(--accent-ink)">Vibration Buttometer</p>
+<h1 style="margin: 0; font-size: calc(var(--text-display) * var(--ts)); font-weight: var(--weight-semibold); letter-spacing: -0.015em; line-height: 1.25">Each drive is sent</h1>
+</sc-if>
+<p style="margin: {{ sendLeadMargin }}; color: var(--ink-soft)">{{ sendLead }}</p>
+<section aria-label="Keeping" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-2xl) var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-xs)">
+<label style="position: relative; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); border-radius: var(--radius-control); cursor: pointer">
+<span style="font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Keep each drive</span>
+<input type="checkbox" role="switch" checked="{{ keepOn }}" onChange="{{ toggleKeep }}" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0">
+<span aria-hidden="true" style="flex: none; width: 52px; height: 32px; box-sizing: border-box; padding: var(--space-2xs); border-radius: var(--radius-full); background: {{ switchBg }}; display: flex; align-items: center; justify-content: {{ switchSide }}"><span style="width: 24px; height: 24px; border-radius: var(--radius-full); background: var(--white)"></span></span>
+</label>
+<p style="margin: 0; color: var(--ink-soft)">{{ keepLine }}</p>
+</section>
+<section aria-labelledby="sent-{{ uid }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-2xl) var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-md)">
+<h2 id="sent-{{ uid }}" style="margin: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">What is sent</h2>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm)">
+<sc-for list="{{ sentItems }}" as="it" hint-placeholder-count="4"><li style="display: flex; gap: var(--space-md); align-items: flex-start">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs); stroke: var(--accent)"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg><span style="min-width: 0">{{ it.text }}</span></li></sc-for>
+</ul>
+</section>
+<section aria-labelledby="never-{{ uid }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-2xl) var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-md)">
+<h2 id="never-{{ uid }}" style="margin: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Never sent</h2>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm)">
+<sc-for list="{{ neverItems }}" as="it" hint-placeholder-count="4"><li style="display: flex; gap: var(--space-md); align-items: flex-start">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs); stroke: var(--ink-faint)"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg><span style="min-width: 0">{{ it.text }}</span></li></sc-for>
+</ul>
+</section>
+<button type="button" role="link" onClick="{{ openPrivacy }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">Privacy policy
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></button>
+<sc-if value="{{ browserError }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span style="min-width: 0; overflow-wrap: anywhere">{{ browserError }}</span></p>
+</sc-if>
+<sc-if value="{{ onSending }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 auto; min-height: 8px"></div>
+<button type="button" onClick="{{ sendingDone }}" style="min-height: 60px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--accent); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Continue</button>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{ onCheck }}" hint-placeholder-val="{{ true }}">
+<header style="min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2xs) var(--space-lg); padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-3xl); box-sizing: border-box">
+<h1 style="margin: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold); letter-spacing: -0.01em">Vibration Buttometer</h1>
+<div style="display: flex; align-items: center; gap: var(--space-2xs)">
+<button type="button" onClick="{{ openVehicles }}" style="min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-2xl) var(--space-xs) var(--space-lg); border: 1px solid var(--line-strong); border-radius: var(--radius-full); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-medium)">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v4a1 1 0 0 1-1 1h-1.5M3 13v4a1 1 0 0 0 1 1h1.5M3 13h18M8.5 18h7"></path><circle cx="7" cy="18" r="1.6"></circle><circle cx="17" cy="18" r="1.6"></circle></svg>
+Vehicles
+</button>
+<button type="button" onClick="{{ openSettings }}" aria-label="Settings" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+</div>
+</header>
+
+<main style="display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-2xs) var(--space-2xl) var(--space-4xl)">
+<section aria-labelledby="check" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-xl)">
+<div style="display: flex; align-items: center; gap: var(--space-md)">
+<sc-if value="{{ recording }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--warn); box-shadow: 0 0 0 5px var(--warn-ground)"></span></sc-if>
+<h2 id="check" style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold); letter-spacing: -0.01em; color: {{ headingColor }}">{{ heading }}</h2>
+</div>
+<p style="margin: 0; color: var(--ink-soft)">{{ lead }}</p>
+<sc-if value="{{ recording }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ stop }}" style="min-height: 60px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--ink); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold); display: flex; align-items: center; justify-content: center; gap: var(--space-md)"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: var(--radius-small); background: var(--white)"></span>Stop</button>
+<sc-if value="{{ stopError }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span style="min-width: 0; overflow-wrap: anywhere">{{ stopError }}</span></p>
+<sc-if value="{{ canReport }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ reportStop }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Report it</button>
+</sc-if>
+<sc-if value="{{ reportAddress }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); box-sizing: border-box; font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg><span style="min-width: 0; overflow-wrap: anywhere; user-select: text">{{ reportAddress }}</span></p>
+</sc-if>
+</sc-if>
+</sc-if>
+<sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ start }}" style="min-height: 60px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--accent); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Start</button>
+</sc-if>
+<sc-if value="{{ startError }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span>{{ startError }}</span></p>
+</sc-if>
+<sc-if value="{{ startFailed }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ canReport }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ reportStart }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Report it</button>
+</sc-if>
+<sc-if value="{{ reportAddress }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); box-sizing: border-box; font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg><span style="min-width: 0; overflow-wrap: anywhere; user-select: text">{{ reportAddress }}</span></p>
+</sc-if>
+</sc-if>
+<sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ openGuide }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); margin: calc(var(--space-xs) * -1) 0 calc(var(--space-xs) * -1) calc(var(--space-2xs) * -1); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"></path></svg>How to run the test</button>
+</sc-if>
+<sc-if value="{{ exampleShows }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ openExample }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); margin: calc(var(--space-xs) * -1) 0 calc(var(--space-xs) * -1) calc(var(--space-2xs) * -1); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"></path></svg>See an example result</button>
+</sc-if>
+
+<sc-if value="{{ recording }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: var(--space-lg); padding-top: var(--space-xl); border-top: 1px solid var(--line-soft)">
+<dl style="margin: 0; display: flex; flex-direction: column; gap: var(--space-md)">
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-3xs) var(--space-xl)"><dt style="flex: none; min-width: 84px; color: var(--ink-faint)">Vehicle</dt><dd style="margin: 0; flex: 1 1 200px; min-width: 0; font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ vehicleLine }}</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-3xs) var(--space-xl)"><dt style="flex: none; min-width: 84px; color: var(--ink-faint)">Time</dt><dd style="margin: 0; flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-xs)"><span style="font-weight: var(--weight-semibold)">{{ timeLine }}</span><span aria-hidden="true" style="height: 6px; border-radius: var(--radius-small); background: var(--line-soft); overflow: hidden"><span style="display: block; height: 100%; width: {{ timePct }}; background: var(--accent)"></span></span></dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: var(--space-3xs) var(--space-xl)"><dt style="flex: none; min-width: 84px; color: var(--ink-faint)">GPS</dt><dd style="margin: 0; flex: 1 1 200px; min-width: 0; font-weight: var(--weight-semibold)">{{ gpsNow }}</dd></div>
+</dl>
+<sc-for list="{{ liveWarnings }}" as="w" hint-placeholder-count="0">
+<p role="alert" style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span>{{ w.text }}</span></p>
+</sc-for>
+</div>
+</sc-if>
+</section>
+
+<section aria-labelledby="recordings" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl) var(--space-3xl) var(--space-2xl); display: flex; flex-direction: column; gap: var(--space-lg)">
+<h2 id="recordings" style="margin: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Recordings</h2>
+<sc-if value="{{ listNote }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span style="overflow-wrap: anywhere">{{ listNote }}</span></p>
+</sc-if>
+<sc-if value="{{ listError }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span style="min-width: 0; overflow-wrap: anywhere">{{ listError }}</span></p>
+<button type="button" onClick="{{ listAgain }}" style="min-height: 52px; padding: var(--space-sm) var(--space-2xl); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">Try again</button>
+<sc-if value="{{ canReport }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ reportList }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Report it</button>
+</sc-if>
+<sc-if value="{{ reportAddress }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); box-sizing: border-box; font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg><span style="min-width: 0; overflow-wrap: anywhere; user-select: text">{{ reportAddress }}</span></p>
+</sc-if>
+</sc-if>
+<sc-if value="{{ listEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--ink-soft)">None yet.</p></sc-if>
+<sc-for list="{{ entries }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-xl) 0 var(--space-sm); border-top: 1px solid var(--line-soft)">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: var(--space-sm) var(--space-lg)">
+<sc-if value="{{ r.opens }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ r.open }}" style="flex: 1 1 280px; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: var(--space-md); margin: calc(var(--space-2xs) * -1) 0 calc(var(--space-2xs) * -1) calc(var(--space-xs) * -1); padding: var(--space-2xs) var(--space-xs); border: 0; border-radius: var(--radius-control); background: transparent; text-align: left">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs)">
+<span style="font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ r.title }}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3xs) var(--space-lg); color: var(--ink-soft)">
+<span>{{ r.started }}</span>
+<sc-if value="{{ r.length }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: var(--space-2xs)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M10 2h4"></path></svg>{{ r.length }}</span></sc-if>
+</span>
+<sc-if value="{{ r.plainEnd }}" hint-placeholder-val="{{ false }}"><span style="font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint)">{{ r.plainEnd }}</span></sc-if>
+<sc-if value="{{ r.state }}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; margin-top: var(--space-2xs); font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-semibold); color: {{ r.stateColor }}; background: {{ r.stateBg }}; padding: var(--space-3xs) var(--space-sm); border-radius: var(--radius-control)">{{ r.state }}</span></sc-if>
+<sc-if value="{{ r.sending }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="margin-top: var(--space-2xs); height: 6px; border-radius: var(--radius-small); background: var(--line-soft); overflow: hidden"><span style="display: block; height: 100%; width: {{ r.sharePct }}; background: var(--accent)"></span></span></sc-if>
+</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; stroke: var(--ink-faint)"><path d="M9 5l7 7-7 7"></path></svg>
+</button>
+</sc-if>
+<sc-if value="{{ r.recording }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs)">
+<span style="font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ r.title }}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3xs) var(--space-lg); color: var(--ink-soft)">
+<span>{{ r.started }}</span>
+<span style="font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-semibold); color: var(--warn); background: var(--warn-ground); padding: var(--space-3xs) var(--space-sm); border-radius: var(--radius-full)">Recording now</span>
+</span>
+</div>
+</sc-if>
+<sc-if value="{{ r.canDelete }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ r.askDelete }}" aria-label="Delete {{ r.label }}" style="flex: none; min-height: 44px; display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-lg); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-medium); color: var(--ink-soft)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"></path></svg>Delete</button>
+</sc-if>
+</div>
+<sc-if value="{{ r.earlyEnd }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink); font-size: calc(var(--text-small) * var(--ts))">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span>{{ r.earlyEnd }}</span></p>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ onVehicles }}" hint-placeholder-val="{{ false }}">
+<header style="min-height: 60px; display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-xs) var(--space-3xl) var(--space-xs) var(--space-xs); box-sizing: border-box">
+<button type="button" onClick="{{ back }}" aria-label="Back" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">Vehicles</h1>
+</header>
+<main style="display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-2xs) var(--space-2xl) var(--space-4xl)">
+<sc-if value="{{ noVehicles }}" hint-placeholder-val="{{ false }}">
+<div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl) var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-sm)">
+<p style="margin: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">None saved yet</p>
+<p style="margin: 0; color: var(--ink-soft)">Save the vehicles you test. Start asks which one each drive is on.</p>
+</div>
+</sc-if>
+<sc-for list="{{ vehicleRows }}" as="v" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden">
+<button type="button" onClick="{{ v.edit }}" aria-label="Edit {{ v.name }}" style="flex: 1 1 260px; min-width: 0; text-align: left; display: flex; align-items: center; gap: var(--space-lg); padding: var(--space-2xl) var(--space-md) var(--space-2xl) var(--space-3xl); border: 0; background: transparent">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2xs)">
+<span style="font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ v.name }}</span>
+<span style="color: var(--ink-soft); font-size: calc(var(--text-small) * var(--ts)); overflow-wrap: anywhere">{{ v.describe }}</span>
+</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; stroke: var(--ink-faint)"><path d="M9 5l7 7-7 7"></path></svg>
+</button>
+<button type="button" onClick="{{ v.remove }}" aria-label="Remove {{ v.name }}" style="flex: none; min-width: 76px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3xs); padding: var(--space-sm) var(--space-md); border: 0; border-left: 1px solid var(--line-soft); background: transparent; color: var(--warn-ink); font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"></path></svg>Remove</button>
+</div>
+</sc-for>
+<button type="button" onClick="{{ addVehicle }}" style="min-height: 52px; padding: var(--space-sm) var(--space-2xl); display: flex; align-items: center; justify-content: center; gap: var(--space-sm); border: {{ addBorder }}; border-radius: var(--radius-control); background: {{ addBg }}; color: {{ addColor }}; font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add a vehicle</button>
+</main>
+</sc-if>
+
+<sc-if value="{{ onForm }}" hint-placeholder-val="{{ false }}">
+<header style="min-height: 60px; display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-xs) var(--space-3xl) var(--space-xs) var(--space-xs); box-sizing: border-box">
+<button type="button" onClick="{{ cancelForm }}" aria-label="Cancel" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<h1 style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">{{ formTitle }}</h1>
+</header>
+<main onFocus="{{ fieldFocus }}" onBlur="{{ fieldBlur }}" style="display: flex; flex-direction: column; gap: var(--space-3xl); padding: var(--space-sm) var(--space-3xl) var(--space-4xl)">
+<sc-if value="{{ formLead }}" hint-placeholder-val="{{ false }}"><p style="margin: calc(var(--space-xs) * -1) 0 0; color: var(--ink-soft)">{{ formLead }}</p></sc-if>
+
+<div data-field="name" style="display: flex; flex-direction: column; gap: var(--space-sm)">
+<label for="f-name-{{ uid }}" style="font-weight: var(--weight-semibold)">Name</label>
+<input id="f-name-{{ uid }}" type="text" autocomplete="off" value="{{ typed.name }}" onChange="{{ setName }}" aria-invalid="{{ bad.name }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: var(--space-sm) var(--space-xl); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); border: {{ border.name }}; outline: {{ ring.name }}; outline-offset: 2px">
+<sc-if value="{{ err.name }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: var(--warn-ink); font-weight: var(--weight-medium)">{{ err.name }}</p></sc-if>
+<sc-if value="{{ hint.name }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint)">Year, make and model, a nickname, or the repair order (RO) number.</p></sc-if>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--space-sm)">
+<legend style="padding: 0; margin-bottom: var(--space-sm); font-weight: var(--weight-semibold)">Drive</legend>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm)">
+<sc-for list="{{ driveRows }}" as="o" hint-placeholder-count="4">
+<label style="position: relative; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: var(--space-xs) var(--space-2xs); box-sizing: border-box; border: {{ o.border }}; border-radius: var(--radius-control); background: {{ o.bg }}; color: {{ o.color }}; font-weight: var(--weight-semibold); text-align: center; cursor: pointer">
+<input type="radio" name="drive-{{ uid }}" aria-label="{{ o.full }}" checked="{{ o.checked }}" onChange="{{ o.pick }}" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0">
+<span>{{ o.label }}</span></label>
+</sc-for>
+</div>
+<sc-for list="{{ beltRow }}" as="o" hint-placeholder-count="1">
+<label style="position: relative; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: var(--space-xs) var(--space-sm); box-sizing: border-box; border: {{ o.border }}; border-radius: var(--radius-control); background: {{ o.bg }}; color: {{ o.color }}; font-weight: var(--weight-semibold); text-align: center; cursor: pointer">
+<input type="radio" name="drive-{{ uid }}" aria-label="{{ o.full }}" checked="{{ o.checked }}" onChange="{{ o.pick }}" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0">
+<span>{{ o.label }}</span></label>
+</sc-for>
+<sc-if value="{{ err.layout }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: var(--warn-ink); font-weight: var(--weight-medium)">{{ err.layout }}</p></sc-if>
+</fieldset>
+
+<div data-field="tire" style="display: flex; flex-direction: column; gap: var(--space-sm)">
+<label for="f-tire-{{ uid }}" style="font-weight: var(--weight-semibold)">Tire size</label>
+<input id="f-tire-{{ uid }}" type="text" autocomplete="off" value="{{ typed.tire }}" onChange="{{ setTire }}" aria-invalid="{{ bad.tire }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: var(--space-sm) var(--space-xl); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); border: {{ border.tire }}; outline: {{ ring.tire }}; outline-offset: 2px">
+<sc-if value="{{ err.tire }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: var(--warn-ink); font-weight: var(--weight-medium)">{{ err.tire }}</p></sc-if>
+<sc-if value="{{ hint.tire }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint)">As on the sidewall, such as 225/65R17 or LT265/70R17. Leave it empty if you don’t know it; GPS finds it.</p></sc-if>
+</div>
+
+<sc-if value="{{ asksAxle }}" hint-placeholder-val="{{ true }}">
+<div data-field="axle" style="display: flex; flex-direction: column; gap: var(--space-sm)">
+<label for="f-axle-{{ uid }}" style="font-weight: var(--weight-semibold)">Axle ratio</label>
+<input id="f-axle-{{ uid }}" type="text" inputmode="decimal" autocomplete="off" value="{{ typed.axle }}" onChange="{{ setAxle }}" aria-invalid="{{ bad.axle }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: var(--space-sm) var(--space-xl); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); border: {{ border.axle }}; outline: {{ ring.axle }}; outline-offset: 2px">
+<sc-if value="{{ err.axle }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: var(--warn-ink); font-weight: var(--weight-medium)">{{ err.axle }}</p></sc-if>
+<sc-if value="{{ hint.axle }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint)">The rear axle’s ratio, such as 3.73, from the axle tag or the build sticker. Leave it empty if you don’t know it; the drive can find it.</p></sc-if>
+</div>
+</sc-if>
+
+<div data-field="cylinders" style="display: flex; flex-direction: column; gap: var(--space-sm)">
+<label for="f-cyl-{{ uid }}" style="font-weight: var(--weight-semibold)">Cylinders</label>
+<input id="f-cyl-{{ uid }}" type="text" inputmode="numeric" autocomplete="off" value="{{ typed.cylinders }}" onChange="{{ setCylinders }}" aria-invalid="{{ bad.cylinders }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: var(--space-sm) var(--space-xl); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); border: {{ border.cylinders }}; outline: {{ ring.cylinders }}; outline-offset: 2px">
+<sc-if value="{{ err.cylinders }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: var(--warn-ink); font-weight: var(--weight-medium)">{{ err.cylinders }}</p></sc-if>
+<sc-if value="{{ hint.cylinders }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint)">Leave it empty for an electric motor.</p></sc-if>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--space-sm)">
+<legend style="padding: 0; margin-bottom: var(--space-sm); font-weight: var(--weight-semibold)">Transmission</legend>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm)">
+<sc-for list="{{ gearRows }}" as="o" hint-placeholder-count="2">
+<label style="position: relative; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: var(--space-xs) var(--space-sm); box-sizing: border-box; border: {{ o.border }}; border-radius: var(--radius-control); background: {{ o.bg }}; color: {{ o.color }}; font-weight: var(--weight-semibold); text-align: center; cursor: pointer">
+<input type="radio" name="gearbox-{{ uid }}" aria-label="{{ o.label }}" checked="{{ o.checked }}" onChange="{{ o.pick }}" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0">
+<span>{{ o.label }}</span></label>
+</sc-for>
+</div>
+<sc-if value="{{ err.transmission }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: var(--warn-ink); font-weight: var(--weight-medium)">{{ err.transmission }}</p></sc-if>
+</fieldset>
+
+<sc-if value="{{ saveError }}" hint-placeholder-val="{{ false }}">
+<p role="alert" style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span style="min-width: 0; overflow-wrap: anywhere">{{ saveError }}</span></p>
+</sc-if>
+<button type="button" onClick="{{ save }}" style="min-height: 56px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--accent); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Save</button>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ askRemoveForm }}" style="min-height: 48px; padding: var(--space-sm) var(--space-2xl); border: 0; background: transparent; color: var(--warn-ink); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">Remove this vehicle</button>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{ onGuide }}" hint-placeholder-val="{{ false }}">
+<header style="min-height: 60px; display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-xs) var(--space-3xl) var(--space-xs) var(--space-xs); box-sizing: border-box">
+<button type="button" onClick="{{ closeGuide }}" aria-label="Close" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<h1 style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">How to run the test</h1>
+</header>
+<nav aria-label="Pages" style="display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: 0 var(--space-2xl) var(--space-sm)">
+<sc-for list="{{ guideTabs }}" as="t" hint-placeholder-count="2">
+<button type="button" onClick="{{ t.go }}" aria-current="{{ t.current }}" style="flex: 1 1 calc(180px * var(--ts)); min-height: 48px; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-xs) var(--space-lg); box-sizing: border-box; border: {{ t.border }}; border-radius: var(--radius-control); background: {{ t.bg }}; color: var(--ink); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">
+<span aria-hidden="true" style="flex: none; min-width: calc(24px * var(--ts)); height: calc(24px * var(--ts)); border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; background: {{ t.numBg }}; color: {{ t.numColor }}; font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-bold)">{{ t.n }}</span><span style="min-width: 0">{{ t.label }}</span></button>
+</sc-for>
+</nav>
+<main style="display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-sm) var(--space-2xl) var(--space-4xl)">
+
+<sc-if value="{{ guidePage1 }}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="rail-{{ uid }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-xl)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md)">
+<h2 id="rail-{{ uid }}" style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">On a seat rail</h2>
+<span style="font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-semibold); color: var(--accent-ink); background: var(--accent-tint); padding: var(--space-3xs) var(--space-sm); border-radius: var(--radius-full)">Recommended</span>
+</div>
+<figure style="margin: 0; align-self: center; width: 100%; max-width: 400px">
+<svg viewBox="0 0 400 180" width="100%" role="img" aria-label="A front seat from the side: the device lies against the inner side of the seat’s rail, on the part bolted to the floor, held by two zip ties around the rail." style="display: block">
+<rect x="10" y="150" width="380" height="20" rx="4" style="fill: var(--line-strong)"></rect>
+<path d="M286 104L318 18a10 10 0 0 1 12-6l8 3a10 10 0 0 1 6 12l-30 86z" stroke-width="2" style="fill: var(--white); stroke: var(--line-dark)"></path>
+<rect x="64" y="72" width="246" height="46" rx="18" stroke-width="2" style="fill: var(--white); stroke: var(--line-dark)"></rect>
+<rect x="104" y="116" width="12" height="22" style="fill: var(--line-dark)"></rect>
+<rect x="262" y="116" width="12" height="22" style="fill: var(--line-dark)"></rect>
+<rect x="56" y="134" width="290" height="16" rx="3" style="fill: var(--line-dark)"></rect>
+<circle cx="74" cy="142" r="4" style="fill: var(--ink-faint)"></circle>
+<circle cx="328" cy="142" r="4" style="fill: var(--ink-faint)"></circle>
+<rect x="150" y="128" width="78" height="28" rx="5" style="fill: var(--accent)"></rect>
+<rect x="164" y="124" width="6" height="36" rx="2" style="fill: var(--ink)"></rect>
+<rect x="208" y="124" width="6" height="36" rx="2" style="fill: var(--ink)"></rect>
+<g transform="translate(240 112)"><circle r="12" style="fill: var(--accent)"></circle><path d="M-5 0.5l3.5 3.5L5.5-4" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--white)"></path></g>
+</svg>
+</figure>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm)">
+<sc-for list="{{ railRules }}" as="it" hint-placeholder-count="5"><li style="display: flex; gap: var(--space-md); align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; margin-top: calc(var(--space-sm) * var(--ts)); border-radius: var(--radius-full); background: var(--ink-faint)"></span><span style="min-width: 0">{{ it.text }}</span></li></sc-for>
+</ul>
+</section>
+<section aria-labelledby="floor-{{ uid }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-xl)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md)">
+<h2 id="floor-{{ uid }}" style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">On the floor</h2>
+<span style="font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-semibold); color: var(--ink-soft); background: var(--ground); padding: var(--space-3xs) var(--space-sm); border-radius: var(--radius-full)">Also good</span>
+</div>
+<figure style="margin: 0; align-self: center; width: 100%; max-width: 400px">
+<svg viewBox="0 0 400 180" width="100%" role="img" aria-label="A front footwell from above: the device on the floor beside the tunnel, wedged against the mat, with a weight on it." style="display: block">
+<rect x="10" y="10" width="380" height="160" rx="20" stroke-width="2" style="fill: var(--ground); stroke: var(--line-dark)"></rect>
+<path d="M10 30a20 20 0 0 1 20-20h52v160H30a20 20 0 0 1-20-20z" style="fill: var(--line-strong)"></path>
+<rect x="134" y="28" width="230" height="124" rx="14" stroke-width="2" style="fill: var(--line); stroke: var(--line-dark)"></rect>
+<rect x="92" y="54" width="38" height="72" rx="6" style="fill: var(--accent)"></rect>
+<rect x="86" y="74" width="50" height="32" rx="9" style="fill: var(--ink-faint)"></rect>
+<g transform="translate(146 44)"><circle r="12" style="fill: var(--accent)"></circle><path d="M-5 0.5l3.5 3.5L5.5-4" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--white)"></path></g>
+</svg>
+</figure>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm)">
+<sc-for list="{{ floorRules }}" as="it" hint-placeholder-count="2"><li style="display: flex; gap: var(--space-md); align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; margin-top: calc(var(--space-sm) * var(--ts)); border-radius: var(--radius-full); background: var(--ink-faint)"></span><span style="min-width: 0">{{ it.text }}</span></li></sc-for>
+</ul>
+</section>
+<p style="margin: 0; display: flex; gap: var(--space-lg); align-items: flex-start; padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9.5"></circle><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"></path></svg>
+<span>{{ spotNever }}</span></p>
+</sc-if>
+
+<sc-if value="{{ guidePage2 }}" hint-placeholder-val="{{ false }}">
+<section aria-label="The road test" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-2xl)">
+<p style="margin: 0; display: flex; gap: var(--space-lg); align-items: flex-start; padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--accent-tint); color: var(--accent-ink); font-weight: var(--weight-semibold)">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11.5V4.5a1.5 1.5 0 0 1 3 0V11.5M14 11.5V5.5a1.5 1.5 0 0 1 3 0V13M17 11a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.3 15a1.6 1.6 0 0 1 2.6-1.8L8 14.5"></path></svg>
+<span>Never touch the device while moving.</span></p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-lg)">
+<sc-for list="{{ driveTips }}" as="it" hint-placeholder-count="5"><li style="display: flex; gap: var(--space-md); align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 6px; height: 6px; margin-top: calc(var(--space-sm) * var(--ts)); border-radius: var(--radius-full); background: var(--ink-faint)"></span><span style="min-width: 0"><strong style="font-weight: var(--weight-semibold)">{{ it.lead }}</strong> {{ it.rest }}</span></li></sc-for>
+</ul>
+</section>
+<section aria-labelledby="parked-{{ uid }}" style="background: var(--white); border: 2px solid var(--accent); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-xl)">
+<div style="display: flex; align-items: center; gap: var(--space-lg)">
+<span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--accent-tint); color: var(--accent-ink); display: flex; align-items: center; justify-content: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"></rect><path d="M9.5 17V7.5h3.2a3 3 0 0 1 0 6H9.5"></path></svg></span>
+<h2 id="parked-{{ uid }}" style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">At the end, parked</h2>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-md)">
+<sc-for list="{{ parkedSteps }}" as="it" hint-placeholder-count="4"><li style="display: flex; gap: var(--space-lg); align-items: flex-start"><span aria-hidden="true" style="flex: none; min-width: calc(24px * var(--ts)); height: calc(24px * var(--ts)); border-radius: var(--radius-full); background: var(--accent); color: var(--white); display: flex; align-items: center; justify-content: center; font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-bold)">{{ it.n }}</span><span style="min-width: 0">{{ it.text }}</span></li></sc-for>
+</ol>
+</section>
+</sc-if>
+
+<button type="button" onClick="{{ guideNext }}" style="min-height: 60px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--accent); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">{{ guideButton }}</button>
+</main>
+</sc-if>
+
+<sc-if value="{{ onReading }}" hint-placeholder-val="{{ false }}">
+<header style="min-height: 60px; display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-xs) var(--space-3xl) var(--space-xs) var(--space-xs); box-sizing: border-box">
+<button type="button" onClick="{{ closeResults }}" aria-label="Back" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">Results</h1>
+</header>
+<main style="display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-2xs) var(--space-2xl) var(--space-4xl)">
+<section aria-label="The drive" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-2xl) var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-3xs)">
+<span style="font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ shown.title }}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3xs) var(--space-lg); color: var(--ink-soft)">
+<span>{{ shown.started }}</span>
+<sc-if value="{{ shown.length }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: var(--space-2xs)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M10 2h4"></path></svg>{{ shown.length }}</span></sc-if>
+</span>
+</section>
+<section aria-labelledby="way-{{ uid }}" aria-busy="{{ way.busy }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-lg)">
+<div style="display: flex; align-items: center; gap: var(--space-xl)">
+<sc-if value="{{ way.spins }}" hint-placeholder-val="{{ true }}"><span class="bm-spin" aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: var(--radius-full); border: 4px solid var(--line); border-top-color: var(--accent); box-sizing: border-box"></span></sc-if>
+<sc-if value="{{ way.icon }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--accent-tint); color: var(--accent-ink); display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ way.icon }}"></path></svg></span></sc-if>
+<h2 id="way-{{ uid }}" role="status" style="flex: 1; min-width: 0; margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold); letter-spacing: -0.01em">{{ way.heading }}</h2>
+</div>
+<sc-if value="{{ way.sending }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: var(--space-xs)">
+<span style="font-weight: var(--weight-semibold)">{{ way.sent }}</span>
+<span role="progressbar" aria-label="Sent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ way.percent }}" style="height: 6px; border-radius: var(--radius-small); background: var(--line-soft); overflow: hidden"><span style="display: block; height: 100%; width: {{ way.sharePct }}; background: var(--accent)"></span></span>
+</div>
+</sc-if>
+<p style="margin: 0; color: var(--ink-soft)">{{ way.line }}</p>
+</section>
+<section aria-label="Meanwhile" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-xl)">
+<p style="margin: 0; color: var(--ink-soft)">{{ way.meanwhile }}</p>
+<button type="button" onClick="{{ closeResults }}" style="min-height: 52px; padding: var(--space-sm) var(--space-2xl); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">Back to Recordings</button>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{ onResults }}" hint-placeholder-val="{{ false }}">
+<header style="min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-xs); box-sizing: border-box">
+<button type="button" onClick="{{ closeResults }}" aria-label="Back" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="flex: 1 1 auto; margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">Results</h1>
+</header>
+<main style="display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-2xs) var(--space-2xl) var(--space-4xl)">
+<sc-if value="{{ isExample }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; display: flex; gap: var(--space-md); align-items: flex-start; padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--accent-tint); color: var(--accent-ink); font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 7.8v.01"></path></svg>
+<span style="min-width: 0">{{ exampleNote }}</span></p>
+</sc-if>
+<section aria-label="The drive" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-2xl) var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-3xs)">
+<span style="font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ shown.title }}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3xs) var(--space-lg); color: var(--ink-soft)">
+<sc-if value="{{ shown.started }}" hint-placeholder-val="{{ true }}"><span>{{ shown.started }}</span></sc-if>
+<sc-if value="{{ shown.length }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: var(--space-2xs)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M10 2h4"></path></svg>{{ shown.length }}</span></sc-if>
+</span>
+</section>
+
+<sc-if value="{{ res.unreadable }}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="unread-{{ uid }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-sm)">
+<h2 id="unread-{{ uid }}" style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">{{ res.unreadableTitle }}</h2>
+<p style="margin: 0; color: var(--ink-soft)">{{ res.unreadableText }}</p>
+<sc-if value="{{ res.notOpened }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ canReport }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ reportOpen }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg>Report it</button>
+</sc-if>
+<sc-if value="{{ reportAddress }}" hint-placeholder-val="{{ false }}">
+<p role="status" style="margin: 0; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); box-sizing: border-box; font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 6h18v12H3zM3 7l9 6 9-6"></path></svg><span style="min-width: 0; overflow-wrap: anywhere; user-select: text">{{ reportAddress }}</span></p>
+</sc-if>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{ res.allFive }}" hint-placeholder-val="{{ false }}">
+<section style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-sm)">
+<span role="img" aria-label="5 of 5 stars" style="align-self: flex-start; display: inline-flex; gap: var(--space-3xs); padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-full); background: var(--band-5)"><sc-for list="{{ res.fiveStars }}" as="st" hint-placeholder-count="5"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.6" stroke-linejoin="round" style="width: calc(18px * var(--ts)); height: calc(18px * var(--ts)); fill: {{ st.fill }}; stroke: {{ st.stroke }}"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"></path></svg></sc-for></span>
+<h2 style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold); line-height: 1.3">All at five stars: nothing found to fix.</h2>
+</section>
+</sc-if>
+
+<sc-if value="{{ res.hasAnswers }}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="ans-{{ uid }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-2xl) var(--space-2xl) var(--space-sm) var(--space-3xl); display: flex; flex-direction: column">
+<h2 id="ans-{{ uid }}" style="margin: 0 0 var(--space-sm); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Worst first</h2>
+<sc-for list="{{ res.answers }}" as="a" hint-placeholder-count="5">
+<button type="button" onClick="{{ a.open }}" aria-label="{{ a.label }}" style="min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); padding: var(--space-lg) 0; border: 0; border-top: 1px solid var(--line-soft); background: transparent; text-align: left">
+<span style="flex: 1 1 170px; min-width: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ a.name }}</span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: var(--space-sm)">
+<sc-if value="{{ a.checked }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; gap: var(--space-3xs); padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-full); background: {{ a.bandBg }}"><sc-for list="{{ a.stars }}" as="st" hint-placeholder-count="5"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.6" stroke-linejoin="round" style="width: calc(18px * var(--ts)); height: calc(18px * var(--ts)); fill: {{ st.fill }}; stroke: {{ st.stroke }}"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"></path></svg></sc-for></span></sc-if>
+<sc-if value="{{ a.notChecked }}" hint-placeholder-val="{{ false }}"><span style="padding: var(--space-2xs) var(--space-md); border-radius: var(--radius-full); background: var(--ground); color: var(--ink-soft); font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-semibold)">Not checked</span></sc-if>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; stroke: var(--ink-faint)"><path d="M9 5l7 7-7 7"></path></svg>
+</span>
+</button>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{ res.hasHow }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ openHow }}" style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); padding: var(--space-lg) var(--space-2xl) var(--space-lg) var(--space-3xl); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold); text-align: left">How it was read
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; stroke: var(--ink-faint)"><path d="M9 5l7 7-7 7"></path></svg></button>
+<p style="margin: var(--space-2xs) 0 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint); text-align: center">A guide, not a certified measurement. Check the part before replacing it.</p>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{ onAnswer }}" hint-placeholder-val="{{ false }}">
+<header style="min-height: 60px; display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-xs) var(--space-3xl) var(--space-xs) var(--space-xs); box-sizing: border-box">
+<button type="button" onClick="{{ closeAnswer }}" aria-label="Back" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="flex: 1; min-width: 0; margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">{{ ans.name }}</h1>
+</header>
+<main style="display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-2xs) var(--space-2xl) var(--space-4xl)">
+<sc-if value="{{ isExample }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; display: flex; gap: var(--space-md); align-items: flex-start; padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--accent-tint); color: var(--accent-ink); font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 7.8v.01"></path></svg>
+<span style="min-width: 0">{{ exampleNote }}</span></p>
+</sc-if>
+<section aria-label="Likely causes" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-md)">
+<sc-if value="{{ ans.checked }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="{{ ans.starsLabel }}" style="align-self: flex-start; display: inline-flex; gap: var(--space-3xs); padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-full); background: {{ ans.bandBg }}"><sc-for list="{{ ans.stars }}" as="st" hint-placeholder-count="5"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.6" stroke-linejoin="round" style="width: calc(22px * var(--ts)); height: calc(22px * var(--ts)); fill: {{ st.fill }}; stroke: {{ st.stroke }}"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"></path></svg></sc-for></span></sc-if>
+<sc-if value="{{ ans.notChecked }}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; padding: var(--space-2xs) var(--space-md); border-radius: var(--radius-full); background: var(--ground); color: var(--ink-soft); font-size: calc(var(--text-small) * var(--ts)); font-weight: var(--weight-semibold)">Not checked</span></sc-if>
+<p style="margin: 0; font-size: calc(var(--text-heading) * var(--ts))">{{ ans.causes }}</p>
+<sc-if value="{{ ans.whyNot }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--ink-soft)">{{ ans.whyNot }}</p></sc-if>
+</section>
+
+<sc-if value="{{ ans.hasChart }}" hint-placeholder-val="{{ true }}">
+<section aria-labelledby="chart-{{ uid }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl) var(--space-2xl) var(--space-2xl); display: flex; flex-direction: column; gap: var(--space-lg)">
+<h2 id="chart-{{ uid }}" style="margin: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Through the drive</h2>
+<sc-if value="{{ chart.twoViews }}" hint-placeholder-val="{{ true }}">
+<div role="radiogroup" aria-labelledby="chart-{{ uid }}" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm)">
+<sc-for list="{{ chart.views }}" as="o" hint-placeholder-count="2">
+<label style="position: relative; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: var(--space-xs) var(--space-sm); box-sizing: border-box; border: {{ o.border }}; border-radius: var(--radius-control); background: {{ o.bg }}; color: {{ o.color }}; font-weight: var(--weight-semibold); text-align: center; cursor: pointer">
+<input type="radio" name="chartview-{{ uid }}" aria-label="{{ o.label }}" checked="{{ o.checked }}" onChange="{{ o.pick }}" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0">
+<span>{{ o.label }}</span></label>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ chart.timeView }}" hint-placeholder-val="{{ true }}"><p aria-live="polite" style="margin: 0; min-height: calc(20px * var(--ts)); font-size: calc(var(--text-small) * var(--ts)); color: {{ chart.readoutColor }}"><sc-if value="{{ chart.touched }}" hint-placeholder-val="{{ false }}"><strong style="font-weight: var(--weight-semibold)">{{ chart.readout }}</strong></sc-if><sc-if value="{{ chart.untouched }}" hint-placeholder-val="{{ true }}">{{ chart.readout }}</sc-if></p></sc-if>
+<div role="img" aria-label="{{ chart.label }}" style="display: flex; flex-direction: column; gap: var(--space-xs)">
+<div style="display: flex; gap: var(--space-xs)">
+<div aria-hidden="true" style="flex: none; position: relative; width: calc(50px * var(--ts)); height: 200px">
+<sc-for list="{{ chart.bands }}" as="b" hint-placeholder-count="5"><span style="position: absolute; right: 0; bottom: {{ b.mid }}; transform: translateY(50%); display: flex; gap: 1px"><sc-for list="{{ b.stars }}" as="st" hint-placeholder-count="3"><svg viewBox="0 0 24 24" aria-hidden="true" style="width: calc(10px * var(--ts)); height: calc(10px * var(--ts)); fill: var(--ink-soft)"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"></path></svg></sc-for></span></sc-for>
+</div>
+<div onClick="{{ chart.tap }}" style="position: relative; flex: 1; min-width: 0; height: 200px; border-left: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark); cursor: {{ chart.cursor }}">
+<sc-for list="{{ chart.bands }}" as="b" hint-placeholder-count="5"><span style="position: absolute; left: 0; right: 0; bottom: {{ b.bottom }}; height: {{ b.height }}; background: {{ b.bg }}; border-top: 1px solid var(--white)"></span></sc-for>
+<sc-for list="{{ chart.stops }}" as="p" hint-placeholder-count="0"><span style="position: absolute; top: 0; bottom: 0; left: {{ p.left }}; width: {{ p.width }}; box-sizing: border-box; border-left: 1px dashed var(--line-dark); border-right: 1px dashed var(--line-dark)"></span></sc-for>
+<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{ chart.path }}" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke: var(--ink)"></path></svg>
+<sc-for list="{{ chart.dots }}" as="d" hint-placeholder-count="0"><span style="position: absolute; left: {{ d.x }}; bottom: {{ d.y }}; width: 8px; height: 8px; transform: translate(-50%, 50%); border-radius: var(--radius-full); background: var(--ink)"></span></sc-for>
+<sc-if value="{{ chart.touched }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; top: 0; bottom: 0; left: {{ chart.touchX }}; border-left: 1px dashed var(--ink)"></span>
+<sc-if value="{{ chart.touchOnLine }}" hint-placeholder-val="{{ true }}"><span style="position: absolute; left: {{ chart.touchX }}; bottom: {{ chart.touchY }}; width: 12px; height: 12px; box-sizing: border-box; transform: translate(-50%, 50%); border-radius: var(--radius-full); border: 2px solid var(--ink); background: var(--white)"></span></sc-if>
+</sc-if>
+</div>
+</div>
+<sc-if value="{{ chart.timeView }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: var(--space-xs)">
+<div aria-hidden="true" style="flex: none; position: relative; width: calc(50px * var(--ts)); height: calc(56px * var(--ts)); font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint); line-height: 1.1">
+<span style="position: absolute; right: 0; top: 0">{{ chart.speedTop }}</span>
+<span style="position: absolute; right: 0; bottom: 0">mph</span>
+</div>
+<div onClick="{{ chart.tap }}" style="position: relative; flex: 1; min-width: 0; height: calc(56px * var(--ts)); border-left: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark); cursor: {{ chart.cursor }}">
+<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="{{ chart.speedArea }}" style="fill: var(--accent-tint)"></path><path d="{{ chart.speedLine }}" fill="none" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke: var(--accent)"></path></svg>
+<sc-if value="{{ chart.touched }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 0; bottom: 0; left: {{ chart.touchX }}; border-left: 1px dashed var(--ink)"></span></sc-if>
+</div>
+</div>
+</sc-if>
+<div aria-hidden="true" style="display: flex; gap: var(--space-xs); font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint)">
+<span style="flex: none; width: calc(50px * var(--ts))"></span>
+<div style="position: relative; flex: 1; min-width: 0; height: calc(18px * var(--ts))">
+<sc-for list="{{ chart.ticks }}" as="k" hint-placeholder-count="5"><span style="position: absolute; top: 0; left: {{ k.left }}; transform: {{ k.shift }}; white-space: nowrap">{{ k.text }}</span></sc-for>
+</div>
+</div>
+</div>
+<sc-if value="{{ chart.gapNote }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-soft)">{{ chart.gapNote }}</p></sc-if>
+</section>
+</sc-if>
+</main>
+</sc-if>
+
+<sc-if value="{{ onHow }}" hint-placeholder-val="{{ false }}">
+<header style="min-height: 60px; display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-xs) var(--space-3xl) var(--space-xs) var(--space-xs); box-sizing: border-box">
+<button type="button" onClick="{{ closeHow }}" aria-label="Back" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-full); background: transparent">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<h1 style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">How it was read</h1>
+</header>
+<main style="display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-2xs) var(--space-2xl) var(--space-4xl)">
+<sc-if value="{{ isExample }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; display: flex; gap: var(--space-md); align-items: flex-start; padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--accent-tint); color: var(--accent-ink); font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 7.8v.01"></path></svg>
+<span style="min-width: 0">{{ exampleNote }}</span></p>
+</sc-if>
+<section style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl)">
+<dl style="margin: 0; display: flex; flex-direction: column; gap: var(--space-2xl)">
+<div style="display: flex; flex-direction: column; gap: var(--space-3xs)"><dt style="font-weight: var(--weight-semibold)">Tire</dt><dd style="margin: 0">{{ how.tire }}</dd><dd style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-soft)">{{ how.tireFrom }}</dd></div>
+<sc-if value="{{ how.axle }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: var(--space-3xs); padding-top: var(--space-xl); border-top: 1px solid var(--line-soft)"><dt style="font-weight: var(--weight-semibold)">Axle ratio</dt><dd style="margin: 0">{{ how.axle }}</dd><dd style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-soft)">{{ how.axleFrom }}</dd></div></sc-if>
+<div style="display: flex; flex-direction: column; gap: var(--space-3xs); padding-top: var(--space-xl); border-top: 1px solid var(--line-soft)"><dt style="font-weight: var(--weight-semibold)">The device</dt><dd style="margin: 0">{{ how.spot }}</dd><sc-if value="{{ how.spotFrom }}" hint-placeholder-val="{{ false }}"><dd style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-soft)">{{ how.spotFrom }}</dd></sc-if></div>
+</dl>
+</section>
+<section aria-labelledby="found-{{ uid }}" style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-lg)">
+<div style="display: flex; flex-direction: column; gap: var(--space-3xs)">
+<h2 id="found-{{ uid }}" style="margin: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Stages found</h2>
+<p style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-faint)">Times from the start of the recording.</p>
+</div>
+<sc-for list="{{ how.stages }}" as="st" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: var(--space-2xs); padding-top: var(--space-lg); border-top: 1px solid var(--line-soft)">
+<h3 style="margin: 0; font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">{{ st.name }}</h3>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3xs); color: var(--ink-soft)">
+<sc-for list="{{ st.items }}" as="it" hint-placeholder-count="2"><li>{{ it.text }}</li></sc-for>
+</ul>
+</div>
+</sc-for>
+</section>
+<section style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-2xs)">
+<h2 style="margin: 0; font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Too close to tell apart on this vehicle</h2>
+<p style="margin: 0; color: var(--ink-soft)">{{ how.tooClose }}</p>
+</section>
+</main>
+</sc-if>
+
+<!-- system:off, the device’s own or the board’s -->
+<sc-if value="{{ showFold }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 988px; border-top: 2px dashed #7A8791; pointer-events: none"></div>
+</sc-if>
+<!-- system:on -->
+</div>
+
+<!-- system:off, the device’s own or the board’s -->
+<sc-if value="{{ kbShown }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: {{ kbHeight }}; box-sizing: border-box; background: #E4E7EB; border-top: 1px solid #CDD3D9; padding: 6px 5px 16px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="height: 34px; display: flex; align-items: center; justify-content: center; gap: 48px"><span style="width: 56px; height: 8px; border-radius: 4px; background: #C9CED4"></span><span style="width: 56px; height: 8px; border-radius: 4px; background: #C9CED4"></span><span style="width: 56px; height: 8px; border-radius: 4px; background: #C9CED4"></span></div>
+<sc-for list="{{ kbRows }}" as="row" hint-placeholder-count="4">
+<div style="display: flex; gap: 6px; padding: 0 {{ row.pad }}">
+<sc-for list="{{ row.keys }}" as="k" hint-placeholder-count="10"><span style="flex: {{ k.flex }}; height: 50px; border-radius: 7px; background: {{ k.bg }}; box-shadow: 0 1px 0 #B9C0C7"></span></sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<!-- system:on -->
+
+<sc-if value="{{ hasSheet }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(20, 25, 31, 0.45); display: flex; flex-direction: column; justify-content: flex-end">
+<div role="dialog" aria-modal="true" aria-labelledby="sheet-title" style="background: var(--white); border-radius: var(--radius-card) var(--radius-card) 0 0; padding: var(--space-lg) var(--space-3xl) var(--space-3xl); display: flex; flex-direction: column; gap: var(--space-xl); max-height: 92%; box-sizing: border-box">
+<span aria-hidden="true" style="flex: none; align-self: center; width: 40px; height: 4px; border-radius: var(--radius-full); background: var(--line-strong)"></span>
+
+<sc-if value="{{ onPick }}" hint-placeholder-val="{{ false }}">
+<h2 id="sheet-title" style="flex: none; margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">Which vehicle is this drive on?</h2>
+<div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-sm)">
+<sc-if value="{{ pickHasVehicles }}" hint-placeholder-val="{{ true }}">
+<div role="radiogroup" aria-labelledby="sheet-title" style="display: flex; flex-direction: column; gap: var(--space-sm)">
+<sc-for list="{{ pickRows }}" as="p" hint-placeholder-count="3">
+<label style="display: flex; align-items: flex-start; gap: var(--space-lg); padding: var(--space-xl); border: {{ p.border }}; border-radius: var(--radius-control); background: {{ p.bg }}">
+<input type="radio" name="pick-{{ uid }}" aria-label="{{ p.name }}" checked="{{ p.checked }}" onChange="{{ p.pick }}" style="flex: none; width: 20px; height: 20px; margin: var(--space-3xs) 0 0; accent-color: var(--accent)">
+<span style="min-width: 0; display: flex; flex-direction: column; gap: var(--space-3xs)"><span style="font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ p.name }}</span><sc-if value="{{ p.describe }}" hint-placeholder-val="{{ true }}"><span style="font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-soft); overflow-wrap: anywhere">{{ p.describe }}</span></sc-if></span>
+</label>
+</sc-for>
+</div>
+</sc-if>
+<button type="button" onClick="{{ addFromPick }}" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-2xs); border: 0; background: transparent; color: var(--accent); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add a vehicle</button>
+</div>
+<fieldset style="flex: none; margin: 0; padding: var(--space-lg) 0 0; border: 0; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: var(--space-sm)">
+<legend style="float: left; width: 100%; padding: 0; margin-bottom: var(--space-2xs); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Where is the device?</legend>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm)">
+<sc-for list="{{ spotRows }}" as="o" hint-placeholder-count="2">
+<label style="position: relative; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: var(--space-xs) var(--space-sm); box-sizing: border-box; border: {{ o.border }}; border-radius: var(--radius-control); background: {{ o.bg }}; color: {{ o.color }}; font-weight: var(--weight-semibold); text-align: center; cursor: pointer">
+<input type="radio" name="spot-{{ uid }}" aria-label="{{ o.label }}" checked="{{ o.checked }}" onChange="{{ o.pick }}" style="position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0">
+<span>{{ o.label }}</span></label>
+</sc-for>
+</div>
+<sc-if value="{{ startHeld }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: calc(var(--text-small) * var(--ts)); color: var(--ink-soft)">Choose one to start.</p></sc-if>
+</fieldset>
+<button type="button" onClick="{{ startRecording }}" disabled="{{ startHeld }}" style="flex: none; min-height: 56px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--accent); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Start</button>
+<button type="button" onClick="{{ cancelSheet }}" style="flex: none; min-height: 48px; padding: var(--space-xs) var(--space-2xl); border: 0; background: transparent; font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-medium); color: var(--ink-soft)">Cancel</button>
+</sc-if>
+
+<sc-if value="{{ onDelete }}" hint-placeholder-val="{{ false }}">
+<h2 id="sheet-title" style="flex: none; margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold)">Delete this recording?</h2>
+<div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-lg)">
+<div style="padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-control); background: var(--ground); display: flex; flex-direction: column; gap: var(--space-3xs)">
+<span style="font-weight: var(--weight-semibold); overflow-wrap: anywhere">{{ del.title }}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3xs) var(--space-lg); color: var(--ink-soft)">
+<span>{{ del.started }}</span>
+<sc-if value="{{ del.length }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: var(--space-2xs)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2M10 2h4"></path></svg>{{ del.length }}</span></sc-if>
+</span>
+</div>
+<p style="margin: 0; color: var(--ink-soft)">It’s deleted from this device for good.</p>
+</div>
+<button type="button" onClick="{{ deleteIt }}" style="flex: none; min-height: 56px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--warn); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Delete it</button>
+<button type="button" onClick="{{ cancelSheet }}" style="flex: none; min-height: 52px; padding: var(--space-sm) var(--space-2xl); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">Keep it</button>
+</sc-if>
+
+<sc-if value="{{ onRemove }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-xl)">
+<h2 id="sheet-title" style="margin: 0; font-size: calc(var(--text-title) * var(--ts)); font-weight: var(--weight-semibold); overflow-wrap: anywhere">Remove {{ removing }}?</h2>
+<p style="margin: 0; color: var(--ink-soft)">Its details are deleted from this device. Recordings already made keep them.</p>
+</div>
+<sc-if value="{{ removeError }}" hint-placeholder-val="{{ false }}">
+<div style="flex: none">
+<p role="alert" style="margin: 0; display: flex; gap: var(--space-md); padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-card); background: var(--warn-ground); border: 1px solid var(--warn-line); color: var(--warn-ink)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: var(--space-3xs)"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4.5M12 17.5v.01"></path></svg>
+<span style="min-width: 0; overflow-wrap: anywhere">{{ removeError }}</span></p>
+</div>
+</sc-if>
+<button type="button" onClick="{{ removeIt }}" style="flex: none; min-height: 56px; padding: var(--space-md) var(--space-2xl); border: 0; border-radius: var(--radius-control); background: var(--warn); color: var(--white); font-size: calc(var(--text-heading) * var(--ts)); font-weight: var(--weight-semibold)">Remove it</button>
+<button type="button" onClick="{{ cancelSheet }}" style="flex: none; min-height: 52px; padding: var(--space-sm) var(--space-2xl); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--white); font-size: calc(var(--text-body) * var(--ts)); font-weight: var(--weight-semibold)">Keep it</button>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- system:off, the device’s own or the board’s -->
+<sc-if value="{{ onPrompt }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; font-family: Roboto, system-ui, sans-serif">
+<div role="dialog" aria-modal="true" aria-labelledby="prompt-{{ uid }}" style="width: 100%; max-height: 100%; overflow-y: auto; box-sizing: border-box; background: #F4F1F6; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 18px; color: #1C1B1F">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="#43474E" aria-hidden="true" style="flex: none"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg>
+<h2 id="prompt-{{ uid }}" style="margin: 0; font-size: calc(19px * var(--ts)); font-weight: 400; line-height: 1.35; text-align: center">Allow <strong style="font-weight: 600">Vibration Buttometer</strong> to access this device’s location?</h2>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px">
+<button type="button" onClick="{{ promptPreciseOn }}" aria-pressed="{{ preciseOn }}" style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px; border: 0; background: transparent; font-size: calc(14px * var(--ts)); font-weight: {{ preciseWeight }}">
+<span aria-hidden="true" style="width: 96px; height: 96px; border-radius: 48px; box-sizing: border-box; border: {{ preciseRing }}; background: #D7E3F1; overflow: hidden"><svg width="90" height="90" viewBox="0 0 96 96" style="display: block"><path d="M0 34h96M0 62h96M30 0v96M66 0v96" stroke="#FFFFFF" stroke-width="6"></path><circle cx="48" cy="48" r="7" fill="#3A5BA0" stroke="#FFFFFF" stroke-width="2"></circle></svg></span>
+Precise</button>
+<button type="button" onClick="{{ promptApproxOn }}" aria-pressed="{{ approxOn }}" style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px; border: 0; background: transparent; font-size: calc(14px * var(--ts)); font-weight: {{ approxWeight }}">
+<span aria-hidden="true" style="width: 96px; height: 96px; border-radius: 48px; box-sizing: border-box; border: {{ approxRing }}; background: #D7E3F1; overflow: hidden"><svg width="90" height="90" viewBox="0 0 96 96" style="display: block"><path d="M0 34h96M0 62h96M30 0v96M66 0v96" stroke="#FFFFFF" stroke-width="6"></path><circle cx="48" cy="48" r="26" fill="#3A5BA0" fill-opacity="0.25" stroke="#3A5BA0" stroke-width="2"></circle></svg></span>
+Approximate</button>
+</div>
+<div style="width: 100%; display: flex; flex-direction: column; gap: 8px">
+<button type="button" onClick="{{ promptWhile }}" style="min-height: 48px; padding: 8px 16px; border: 0; border-radius: 24px; background: #DDE3EA; color: #1C1B1F; font-size: calc(15px * var(--ts)); font-weight: 500">While using the app</button>
+<button type="button" onClick="{{ promptOnce }}" style="min-height: 48px; padding: 8px 16px; border: 0; border-radius: 24px; background: #DDE3EA; color: #1C1B1F; font-size: calc(15px * var(--ts)); font-weight: 500">Only this time</button>
+<button type="button" onClick="{{ promptDeny }}" style="min-height: 48px; padding: 8px 16px; border: 0; border-radius: 24px; background: #DDE3EA; color: #1C1B1F; font-size: calc(15px * var(--ts)); font-weight: 500">Don’t allow</button>
+</div>
+</div>
+</div>
+</sc-if>
+<!-- system:on -->
+
+<!-- system:off, the device’s own or the board’s -->
+<sc-if value="{{ onMail }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="The device’s mail app" style="position: absolute; inset: 0; background: #FFFFFF; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1C1B1F">
+<div style="flex: none; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px; box-sizing: border-box; background: #F4F1F6">
+<button type="button" onClick="{{ closeMail }}" aria-label="Close" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 24px; background: transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<button type="button" onClick="{{ closeMail }}" style="min-height: 48px; padding: 8px 20px; border: 0; border-radius: 24px; background: transparent; color: #3A5BA0; font-size: calc(15px * var(--ts)); font-weight: 500">Send</button>
+</div>
+<p style="margin: 0; padding: 16px 24px; border-bottom: 1px solid #E4E7EB; font-size: calc(15px * var(--ts)); overflow-wrap: anywhere"><span style="color: #49454F">To</span> {{ mailTo }}</p>
+<p style="margin: 0; padding: 20px 24px; font-size: calc(15px * var(--ts)); white-space: pre-line; overflow-wrap: anywhere">{{ mailText }}</p>
+</div>
+</sc-if>
+<!-- system:on -->
+
+<!-- system:off, the device’s own or the board’s -->
+<sc-if value="{{ onBrowser }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-label="The device’s browser" style="position: absolute; inset: 0; background: #FFFFFF; display: flex; flex-direction: column; font-family: Roboto, system-ui, sans-serif; color: #1C1B1F">
+<div style="flex: none; min-height: 60px; display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; box-sizing: border-box; background: #F4F1F6">
+<button type="button" onClick="{{ closeBrowser }}" aria-label="Close" style="flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 24px; background: transparent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#43474E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<span style="flex: 1; min-width: 0; padding: 8px 16px; border-radius: 20px; background: #FFFFFF; font-size: calc(14px * var(--ts)); color: #49454F">The app’s website</span>
+</div>
+<div style="flex: 1; min-height: 0; overflow: hidden; padding: 28px 24px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0 0 6px; font-size: calc(24px * var(--ts)); font-weight: 500">Privacy policy</h1>
+<sc-for list="{{ browserLines }}" as="w" hint-placeholder-count="8"><span aria-hidden="true" style="flex: none; width: {{ w.width }}; height: 10px; border-radius: 5px; background: #E4E7EB"></span></sc-for>
+</div>
+</div>
+</sc-if>
+<!-- system:on -->
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":null},"act":{"editor":null},"$preview":{"width":485,"height":988}}'>
+// What decides what the screen shows, as named functions the app can port and test. The screen only draws.
+const MPH_PER_MS = 2.236936;
+/** The drives as the shop says them (B6): the short form on the choice, the full name for a screen reader. */
+const DRIVES = [
+  { key: 'rear', short: 'RWD', full: 'Rear-wheel drive' },
+  { key: 'front', short: 'FWD', full: 'Front-wheel drive' },
+  { key: 'awd', short: 'AWD', full: 'All-wheel drive' },
+  { key: '4wd', short: '4WD', full: 'Four-wheel drive' },
+  { key: 'none', short: 'Belt or chain drive', full: 'Belt or chain drive' },
+];
+const TRANSMISSIONS = [{ key: 'stepped', label: 'Automatic or manual' }, { key: 'cvt', label: 'CVT' }];
+
+function clock(seconds) {
+  const s = Math.floor(seconds);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function mph(ms) { return ms == null ? '–' : (ms * MPH_PER_MS).toFixed(1) + ' mph'; }
+function shortDrive(layout) { return DRIVES.find((d) => d.key === layout).short; }
+
+/** B10: the axle ratio is asked only where a driveshaft turns at it. */
+function asksAxle(layout) { return layout === 'rear' || layout === 'awd' || layout === '4wd'; }
+/** B10: answers after a change of drive; a drive with no axle ratio drops one typed in. */
+function withDrive(answers, layout) { return Object.assign({}, answers, { layout: layout }, asksAxle(layout) ? {} : { axle: '' }); }
+
+/** A vehicle's line in the list and the pick (B6: the shop's short forms). */
+function describe(v) {
+  return [shortDrive(v.layout), v.tire, asksAxle(v.layout) ? (v.axle == null ? 'axle unknown' : 'axle ' + v.axle) : null,
+    v.cylinders == null ? null : v.cylinders + ' cylinders', v.transmission === 'cvt' ? 'CVT' : null]
+    .filter(Boolean).join(', ');
+}
+/** B9: the vehicles by last use, the one last picked at Start or last saved first. */
+function byLastUse(vehicles) { return vehicles.slice().sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0)); }
+/** B14: the pick selects the first by last use. The vehicles list selects nothing. */
+function offeredPick(vehicles) { const list = byLastUse(vehicles); return list.length ? list[0].id : null; }
+
+/** B12: a start time as the device's clock shows it, "2026-12-04 10:30:13". The app formats the noted time in the device's time zone. */
+function startedText(iso) {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(:\d{2})?/.exec(iso);
+  return m[1] + ' ' + m[2] + (m[3] || ':00');
+}
+/** B11, B12: a recording is its vehicle, when it started and how long it ran. Every recording has a vehicle and a start noted. */
+function recordingTitle(r) { return r.vehicle; }
+function lengthText(r) { return r.recording || r.seconds == null ? null : clock(r.seconds); }
+/** What a Delete button and its confirm call a recording: "2004 Chevy Silverado, 2026-12-04 10:30:13". */
+function recordingLabel(r) { return recordingTitle(r) + ', ' + startedText(r.startedAt); }
+
+/** B13: how a recording ended, said only when it ended early, all in one pattern; the limit's stop as a plain line. */
+function endLine(r, limitSeconds) {
+  if (r.recording) return null;
+  if (r.cutOff) return { early: true, text: 'Stopped early: the app closed or the device shut off.' };
+  if (r.stopped === 'ended') return { early: true, text: 'Stopped early by device.' };
+  if (r.stopped === 'error') return { early: true, text: r.failure === 'space' ? 'Stopped early: the device ran out of space.' : 'Stopped early by an error.' };
+  if (r.stopped === 'limit') return { early: false, text: 'Stopped at the ' + clock(limitSeconds) + ' limit.' };
+  return null;
+}
+
+/** The check card: ready, or the recording under way. After Stop the drive is sent and read, then its results open. */
+function checkHeading(s) { return s && s.recording ? 'Recording' : 'Ready to record'; }
+function checkLead(s) {
+  return s && s.recording ? 'Drive the road test. Stop once you’re parked.' : 'Start while parked. The screen can go off while you drive.';
+}
+function timeLine(s) { return clock(s.seconds) + ' of ' + clock(s.limitSeconds); }
+function timeShare(s) { return Math.min(100, (100 * s.seconds) / s.limitSeconds).toFixed(1) + '%'; }
+/** GPS as a mechanic reads it. */
+function gpsNow(s) { return s.gpsFresh ? mph(s.speed) : s.gpsFixes ? 'Lost for now' : 'Waiting for a fix'; }
+/** B12, B13: the only warning while recording. */
+function liveWarnings(s) { return s.locationOn ? [] : ['Location is off. Turn it on; the speed comes from GPS.']; }
+
+function canDelete(r) { return !r.recording; }
+/** B20: a finished recording's row opens its results; the one under way has none, so it can't be opened. */
+function opensResults(r) { return !r.recording; }
+/** B20: a row's results are read again when the app has changed since they were read. */
+function readsAgain(r, appVersion) { return r.readWith !== appVersion; }
+/** B11: Start opens the pick, or the form when no vehicle is saved. */
+function startOpens(vehicles) { return vehicles.length ? 'pick' : 'form'; }
+/** B13: an empty name is refused with no sentence of its own: the box is marked and its line stays. */
+function refusalShows(error) { return !!(error && error.message); }
+/** B15: where a refused Save scrolls the form: the field's label 16 px under the top of what shows, or as far as the form goes. */
+function refusalScroll(fieldTop, contentHeight, visibleHeight) { return Math.max(0, Math.min(fieldTop - 16, contentHeight - visibleHeight)); }
+
+// B48: each way the app can fail that no earlier round drew, by its name, and every sentence said about it. The build holds the app's words to this list.
+const ERRORS = {
+  /** Under Start. */
+  start: { text: 'The recording couldn’t be started. Tap Start to try again.' },
+  /** Under Stop; the recording goes on. */
+  stop: { text: 'The recording couldn’t be stopped. Tap Stop to try again. It stops by itself at an hour.' },
+  /** In the list's place. */
+  list: { text: 'Your recordings couldn’t be shown. They’re still on this device.' },
+  /** On the recording's row; `text`, on the drive's own screen. */
+  open: { row: 'Not sent: the recording couldn’t be opened. Tap to try again.', text: 'The recording couldn’t be opened. To try again, tap its row in Recordings.' },
+  /** The line of a drive waiting to be sent (B40), where a signal isn't what it waits for. */
+  busy: { text: 'The server isn’t taking drives right now. The drive goes by itself later.' },
+  /** Above Save; `remove`, on the remove sheet. */
+  save: { text: 'The vehicle couldn’t be saved: the device is out of space. Free some space, then tap Save.', remove: 'The vehicle couldn’t be removed. Try again.' },
+  /** Under the privacy policy's link. */
+  browser: { text: 'No browser opened it. The policy is at buttometer.ouspenski.com/privacy.' },
+  /** A page of its own; `recording`, with one under way. */
+  screen: { text: 'Something went wrong.', recording: 'The recording goes on.' },
+  /** A page of its own, before anything else. */
+  'too-old-device': { text: 'This device can’t show the app yet. Update Android System WebView in the store, then open the app again.' },
+};
+/** B48: Report it writes to the app's support address: the failure's name and the app's version, and nothing else. With no mail app the address stands in its place. */
+const SUPPORT_ADDRESS = 'apps@ouspenski.com';
+function reportText(name, version) { return name + '\nVibration Buttometer ' + version; }
+
+/** B17, B44: the first open shows why the app asks for location, once; whichever way on, what is sent follows (B36). */
+function firstLaunchShows(seen) { return !seen; }
+/** B44: the page comes before every time the device asks for location: at the first launch, and at Start while precise location isn't allowed. Location switched off on the device is another matter, with no page. */
+function locationAsked(permission) { return permission !== 'precise'; }
+const LOCATION_WORDS = [
+  'Vibration Buttometer collects location data, your road speed from GPS, to compare the vibration with your speed. It does this from the moment you tap Start until you tap Stop, even when the screen is off or the app is not in use.',
+  'Your speed is sent with each drive so the drive can be read, and kept to improve how drives are read unless you turn that off.',
+  'Your position is never saved or sent.',
+];
+/** B44: what the check screen says after Start where location isn't allowed: "Not now" on the page, or the device's prompt refused or left approximate. */
+const LOCATION_REFUSALS = {
+  notNow: 'Nothing was recorded: location isn’t allowed. Your speed comes from it, and every result is read against it. To record, tap Start, then Agree.',
+  denied: "Your speed comes from precise location, and every result is read against it, so without it there's nothing to diagnose. Tap Start and allow it, or allow it in the app's settings, under Permissions, Location.",
+  approximate: "Your speed comes from precise location, and every result is read against it, so with approximate there's nothing to diagnose. Tap Start and choose Precise, or turn on Use precise location in the app's settings, under Permissions, Location.",
+};
+/** A refusal by its name above, or the sentence as it came. */
+function startErrorText(error) { return error === 'start' ? ERRORS.start.text : error ? LOCATION_REFUSALS[error] || error : null; }
+/** B18: the guide opens on its own at the first Start on this device, after the pick; afterwards only from the link. */
+function guideOpensAtStart(seen) { return !seen; }
+/** B18, B19: from Start the guide ends in Start, which records; from the link, in Done. */
+function guideEnds(from) { return from === 'start' ? 'Start' : 'Done'; }
+
+/** B36, B39: what is sent of each drive, and what never is; on the first launch and in Settings. */
+const SENT = [
+  'The device’s movement and GPS speed, timed from Start',
+  'The device’s model, its system’s version and its sensor, so a fault in the device shows',
+  'The vehicle’s answers: which wheels drive, the tire size, the axle, the cylinders, the transmission; and where the device was',
+  'The app’s version, how the recording went, and any error',
+];
+const NEVER_SENT = ['The date or the time of day', 'Any position', 'Any ID for the device, the install or you', 'The vehicle’s name'];
+/** B39: every drive is sent, whatever the switch says, since that is how it is read. */
+const SEND_LEAD = { first: 'That’s how it’s read: without sending there’s no answer.', settings: 'Each drive is sent, since that’s how it’s read. Without sending there’s no answer.' };
+/** B39: the switch says what happens to a drive once it is read. On unless the owner turns it off. */
+function keepLine(on, where) {
+  if (!on) return 'Off: once the drive is read, its recording is deleted from the server. Its result is deleted there once this device has it.';
+  return 'On: after it’s read, the drive is kept as diagnostics, to improve how drives are read.' + (where === 'first' ? ' You can turn this off here or in Settings.' : '');
+}
+
+// B40: a drive after Stop. Its state: 'waiting' to send, 'sending' with the share gone, 'reading', 'still' being read after the tries,
+// 'failed' (ours to look at), 'open' (its recording couldn't be opened to be sent, B48), 'too-old' (the app), or 'in', with `unreadable` where it can't be read and `isNew` until its row is opened.
+function percentSent(share) { return Math.min(100, Math.max(0, Math.floor(100 * (share || 0) + 1e-9))); }
+function driveHeading(state) {
+  return { sending: 'Sending the drive', reading: 'Reading the drive', still: 'Still being read', waiting: 'Waiting to send', 'too-old': 'The app needs updating' }[state];
+}
+/** B48: a drive that waits for the server, `busy`, waits as one with no signal does; only the line differs. */
+function driveLine(state, busy) {
+  if (state === 'waiting' && busy) return ERRORS.busy.text;
+  return {
+    sending: 'On a weak signal this can take minutes. Then the drive is read.',
+    reading: 'This takes up to about a minute. Then its result opens.',
+    still: 'There’s nothing for you to do. Its row in Recordings says when the result is in.',
+    waiting: 'The drive goes by itself when there’s a signal. One that was cut off starts over.',
+    'too-old': 'This version is too old for drives to be read. They stay on this device and are read after the update.',
+  }[state];
+}
+/** What the owner can do meanwhile. */
+function driveMeanwhile(state) {
+  return state === 'too-old' ? 'You can still record drives and open older results.'
+    : 'Meanwhile you can start another recording or open an older result. If you close the app, the drive carries on the next time you open it.';
+}
+/** The short reason a drive can't be read, on its row. */
+const UNREADABLE_SHORT = { short: 'too short', gps: 'no GPS speed', vehicle: 'no vehicle answers' };
+/** A recording's state on its row: its words and their tone. None once its result has been opened; one that can't be read or wasn't goes on saying so, after the app has been closed too, until it is read or deleted. */
+function rowState(drive) {
+  if (!drive) return null;
+  if (drive.state === 'sending') return { text: 'Sending, ' + percentSent(drive.share) + '%', tone: 'quiet' };
+  if (drive.state === 'reading') return { text: 'Being read', tone: 'quiet' };
+  if (drive.state === 'still') return { text: 'Still being read', tone: 'quiet' };
+  if (drive.state === 'waiting') return { text: 'Waiting to send', tone: 'quiet' };
+  if (drive.state === 'too-old') return { text: 'Not read: the app needs updating', tone: 'warn' };
+  if (drive.state === 'failed') return { text: 'Not read: ours to look at. Tap to send it again.', tone: 'quiet' };
+  if (drive.state === 'open') return { text: ERRORS.open.row, tone: 'quiet' };
+  if (drive.unreadable) return { text: 'Can’t be read: ' + UNREADABLE_SHORT[drive.unreadable], tone: 'quiet' };
+  return drive.isNew ? { text: 'The result is in', tone: 'new' } : null;
+}
+
+/** B42: the example drive's way in is on the check screen whenever nothing is recording. */
+function exampleShown(recording) { return !recording; }
+const EXAMPLE_NOTE = 'This is an example, not your vehicle.';
+
+/** B31: where the device goes. The seat rail recommended, the floor also good, the never list once. */
+const RAIL_RULES = [
+  'A front seat’s rail, the part bolted to the floor, on the inner side where there’s room.',
+  'Its back flat on the bare metal.',
+  'Two zip ties around the rail alone, snug, or a magnet.',
+  'Clear of the seat belt buckle’s wiring and of any yellow connector under the seat.',
+  'Don’t move the seat while it’s there.',
+];
+const FLOOR_RULES = ['Beside the tunnel.', 'Wedged against the mat, weighted down, or both, so it can’t move.'];
+const SPOT_NEVER = 'Never lying free on something soft, on a seat, in a holder, or where it could reach the pedals.';
+
+/** B32: the two spots, as Start asks and as "How it was read" says. */
+const SPOTS = [{ key: 'rail', label: 'Seat rail', read: 'On a seat rail' }, { key: 'floor', label: 'Floor', read: 'On the floor' }];
+/** B32: the pick starts on the spot the vehicle's last drive used; on its first drive, on none. */
+function startingSpot(vehicle) { return vehicle && vehicle.lastSpot ? vehicle.lastSpot : null; }
+/** B32: Start waits until a spot is chosen. */
+function startHeld(spot) { return !spot; }
+/** B32: a recording made before the spot was asked carries none, and is read as the floor. */
+function spotReadAs(spot) { return spot || 'floor'; }
+function spotText(spot) { return SPOTS.find((s) => s.key === spotReadAs(spot)).read; }
+function spotFrom(spot) { return spot ? null : 'Not in the recording, so read as on the floor.'; }
+
+/** B37: the road test as a few recommendations; the end-of-drive idle is the one thing done parked. B45: a manual has no Drive to hold. */
+const DRIVE_TIPS = [
+  { lead: 'Start and drive', rest: 'from cold, up to an hour. The recording stops itself at an hour.' },
+  { lead: 'Hold steady 20 to 30 s', rest: 'where the road allows, around 30, 45 and 55 to 65 mph, and 70 where it’s legal. Again if it comes up.' },
+  { lead: 'Pulls and braking', rest: 'as traffic brings them.' },
+  { lead: 'Switch off', rest: 'whatever isn’t needed.' },
+  { lead: 'A coast in Neutral', rest: 'only where it’s safe. It’s optional.' },
+];
+const PARKED_STEPS = ['Blower, A/C and stereo off.', 'About 20 s in Drive, foot on the brake. With a manual, skip this step.', 'Then 20 s in Neutral or Park.', 'Tap Stop.'];
+
+// B34: the results as answers. The core gives each answer's stars, or none where the drive held nothing to read it from.
+/** Every answer the core can give, in the core's own order: its name and the line of its likely causes. */
+const ANSWERS = [
+  { key: 'wheel', name: 'Wheel and tire balance', causes: 'A tire or wheel out of balance, or a bent wheel.' },
+  { key: 'round', name: 'Tire out of round', causes: 'A tire out of round, or flat spots.' },
+  { key: 'brakes', name: 'Brakes', causes: 'A rotor or a drum: the tires shake more only while braking.' },
+  { key: 'shaft', name: 'Driveshaft balance', causes: 'The driveshaft out of balance, or bent.' },
+  { key: 'ujoints', name: 'U-joints', causes: 'Worn U-joints, or their angles.' },
+  { key: 'frontAxle', name: 'Front axle joints', causes: 'An inner joint: the shake rises only when pulling away.' },
+  { key: 'idle', name: 'Engine at idle', causes: 'The engine mounts, or the idle itself.' },
+  { key: 'misfire', name: 'Misfire', causes: 'The cylinders not pulling alike.' },
+  { key: 'fans', name: 'Fans and accessories', causes: 'Something turning at one speed whatever the road speed: a fan or an accessory.' },
+];
+function answerOf(key) { return ANSWERS.find((a) => a.key === key); }
+/** On all-wheel drive the driveshaft is the propshaft. */
+function answerName(key, layout) { return key === 'shaft' && layout === 'awd' ? 'Propshaft balance' : answerOf(key).name; }
+function answerCauses(key, layout) { return key === 'shaft' && layout === 'awd' ? 'The propshaft out of balance, or bent.' : answerOf(key).causes; }
+/** An answer that doesn't apply to the vehicle isn't listed: no driveshaft or U-joints without one. The front axle and the engine as sampled here; the core's rule decides. */
+function answerApplies(key, vehicle) {
+  if (key === 'shaft' || key === 'ujoints') return asksAxle(vehicle.layout);
+  if (key === 'frontAxle') return vehicle.layout === 'front' || vehicle.layout === 'awd' || vehicle.layout === '4wd';
+  if (key === 'idle' || key === 'misfire') return vehicle.cylinders != null;
+  return true;
+}
+/** Worst first: fewest stars first, the core's order between equals, the not-checked ones last. */
+function orderAnswers(answers) {
+  const at = (a) => ANSWERS.findIndex((x) => x.key === a.key);
+  return answers.slice().sort((a, b) => (a.stars == null) - (b.stars == null) || (a.stars || 0) - (b.stars || 0) || at(a) - at(b));
+}
+/** The top says so plainly only when every answer listed is at five stars. */
+function allAtFive(answers) { return answers.length > 0 && answers.every((a) => a.stars === 5); }
+/** Five stars, that many filled. */
+function starMarks(stars) { return [1, 2, 3, 4, 5].map((i) => i <= stars); }
+function starsLabel(stars) { return stars == null ? 'Not checked' : stars + ' of 5 stars'; }
+/** The pale band of a star count, five pale green to one pale red. */
+const BANDS = { 1: 'var(--band-1)', 2: 'var(--band-2)', 3: 'var(--band-3)', 4: 'var(--band-4)', 5: 'var(--band-5)' };
+function bandColor(stars) { return stars == null ? 'var(--ground)' : BANDS[stars]; }
+/** Why an answer wasn't checked. */
+function notCheckedText(why) {
+  return why === 'brake' ? 'This drive had no braking to read it from.' : why === 'stop' ? 'This drive had no stop to read it from.' : 'This drive held nothing to read it from.';
+}
+
+// B35: an answer's chart. The core gives its line through the drive, smoothed over a few seconds, in the answer's own measure, and where its stars change.
+/** Sample edges between the bands in the answer's measure, five stars below the first; the core gives each answer's own. */
+const SAMPLE_EDGES = [0.5, 1, 2, 4];
+/** Below the knee the scale is plain; above it, it closes up toward logarithmic. */
+const CHART_KNEE = 0.5;
+/** The chart's top: room above the worst reading, and the one-star band always shown. */
+function chartTop(values, edges) {
+  const worst = Math.max.apply(null, values.filter((x) => x != null).concat([0]));
+  return Math.max(edges[edges.length - 1] * 1.5, worst * 1.12);
+}
+/** A reading's height on the chart, 0 to 1. */
+function chartY(x, top, knee) { return Math.log(1 + x / knee) / Math.log(1 + top / knee); }
+/** The bands behind the line, five stars at the bottom to one at the top. */
+function chartBands(edges, top, knee) {
+  const cuts = [0].concat(edges, [top]);
+  return [5, 4, 3, 2, 1].map((stars, i) => ({ stars: stars, lo: chartY(cuts[i], top, knee), hi: chartY(cuts[i + 1], top, knee) }));
+}
+/** The line against speed: the stops as one point at zero, the driving by 5 mph band at its middle. A band with no reading between two that have one is a gap. */
+function bySpeed(mphs, values) {
+  const stopped = [], bins = {};
+  mphs.forEach((m, i) => {
+    if (values[i] == null) return;
+    if (m < 1) stopped.push(values[i]);
+    else (bins[Math.floor(m / 5)] = bins[Math.floor(m / 5)] || []).push(values[i]);
+  });
+  const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+  const keys = Object.keys(bins).map(Number);
+  const points = stopped.length ? [{ mph: 0, x: mean(stopped), first: true }] : [];
+  if (!keys.length) return points;
+  const lo = Math.min.apply(null, keys), hi = Math.max.apply(null, keys);
+  if (points.length && lo > 0) points.push({ mph: null, x: null });
+  for (let k = lo; k <= hi; k++) points.push(bins[k] ? { mph: 5 * k + 2.5, x: mean(bins[k]) } : { mph: 5 * k + 2.5, x: null });
+  return points;
+}
+/** The reading nearest a touched time. */
+function nearestAt(times, t) {
+  let best = 0;
+  times.forEach((x, i) => { if (Math.abs(x - t) < Math.abs(times[best] - t)) best = i; });
+  return best;
+}
+function touchText(t, mph) { return clock(t) + ' into the drive, ' + Math.round(mph) + ' mph'; }
+/** Ticks along the time: every 1, 2, 5, 10, 15, 20 or 30 minutes, at most six; the last says "min". */
+function timeTicks(seconds) {
+  const minutes = seconds / 60;
+  const step = [1, 2, 5, 10, 15, 20, 30].find((s) => minutes / s <= 5) || 30;
+  const out = [];
+  for (let m = 0; m <= minutes + 1e-9; m += step) out.push({ at: (60 * m) / seconds, text: String(m) });
+  out[out.length - 1].text += ' min';
+  return out;
+}
+/** The speed axis: to the next 10 mph over the fastest, ticks every 10 or 20; the last says "mph". */
+function speedAxis(maxMph) { return Math.max(10, Math.ceil((maxMph + 0.5) / 10) * 10); }
+function speedTicks(axisMax) {
+  const step = axisMax > 60 ? 20 : 10;
+  const out = [];
+  for (let m = 0; m <= axisMax; m += step) out.push({ at: m / axisMax, text: String(m) });
+  out[out.length - 1].text += ' mph';
+  return out;
+}
+/** A line as a path on a 1000-square, broken where there's no reading. */
+function linePath(points) {
+  let d = '', pen = false;
+  points.forEach((p) => {
+    if (p.y == null || p.x == null) { pen = false; return; }
+    d += (pen ? 'L' : 'M') + (1000 * p.x).toFixed(1) + ' ' + (1000 * (1 - p.y)).toFixed(1);
+    pen = true;
+  });
+  return d;
+}
+/** The engine at idle: the stops where it was read, as stretches of the time. */
+function readStretches(times, values, seconds) {
+  const out = [];
+  let from = null;
+  values.forEach((x, i) => {
+    if (x != null && from == null) from = times[i];
+    if ((x == null || i === values.length - 1) && from != null) { out.push({ from: from, to: x == null ? times[i - 1] : times[i] }); from = null; }
+  });
+  return out.map((s) => ({ at: s.from / seconds, width: Math.max(0.004, (s.to - s.from) / seconds) }));
+}
+function chartLabel(view, stars, lost) {
+  return 'Its strength through the drive against ' + view + ', over bands from five stars at the bottom to one at the top; at its worst, ' + starsLabel(stars) + (lost ? '; it breaks where the device couldn’t follow it' : '') + '.';
+}
+/** The engine answers stand only at the stops, so they have the time view alone: against speed they would be one point at zero. */
+function chartViews(key) { return key === 'idle' || key === 'misfire' ? ['time'] : ['time', 'speed']; }
+function chartGapNote(lost) { return lost ? 'Where the line breaks, the device couldn’t follow it.' : null; }
+/** Each tick's place along the axis, kept inside the chart. */
+function tickPlace(at) { return { left: (100 * at).toFixed(1) + '%', shift: at < 0.02 ? 'none' : at > 0.9 ? 'translateX(-100%)' : 'translateX(-50%)' }; }
+
+/** "How it was read". B23: with no tire size and the tire not measured, the core's mid-size tire. */
+const FOUND_NAMES = [['idle', 'Idle'], ['hold', 'Holds'], ['pull', 'Pulls'], ['coast', 'Coasts'], ['brake', 'Stops'], ['runUp', 'Slow rev']];
+const SOURCE_WORDS = { tire: 'Tire', driveshaft: 'Driveshaft', engine: 'Engine' };
+/** An order in the shop's words: 1st, 2nd, 3rd, 4th, ½. */
+function ordinal(n) {
+  if (n === 0.5) return '½';
+  const t = n % 100;
+  return n + (t >= 11 && t <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+}
+/** A line in the shop's words, GM's "order": "Tire, 1st order", "Driveshaft, 2nd order", "Engine, ½ order"; the firing line is "Engine firing"; "Engine" alone where its order can't be followed. */
+function lineName(l) {
+  if (l.source === 'engine' && l.firing) return 'Engine firing';
+  return l.order ? SOURCE_WORDS[l.source] + ', ' + ordinal(l.order) + ' order' : SOURCE_WORDS[l.source];
+}
+function rpmText(rpm) { return rpm.toLocaleString('en-US') + ' rpm'; }
+/** B40: why a drive can't be read, each in its own sentence; a reason the app doesn't know is ours to look at. */
+function unreadableTitle(why) { return why === 'open' ? 'This drive wasn’t sent' : UNREADABLE_SHORT[why] ? 'This drive can’t be read' : 'This drive wasn’t read'; }
+function unreadableText(why) {
+  return {
+    open: ERRORS.open.text,
+    gps: 'No GPS speed in this recording, and no steady stretch to read without it.',
+    short: 'Too short to read: there isn’t enough driving in it.',
+    vehicle: 'The recording holds no answers about its vehicle, so there’s nothing to read it against.',
+  }[why] || 'Something went wrong on our side, and it’s ours to look at. The recording stays on this device. To send it again, tap its row in Recordings.';
+}
+function tireText(t) { return Math.round(t.turnsPerMile) + ' turns a mile'; }
+function tireFrom(t) {
+  return t.from === 'measured' ? 'Measured from its lines against GPS speed; the sidewall’s size gives ' + Math.abs(t.sidewallOver).toFixed(1) + '% ' + (t.sidewallOver >= 0 ? 'more' : 'fewer') + '.'
+    : t.from === 'sidewall' ? 'From the sidewall’s size; the drive didn’t measure it.'
+    : 'A mid-size tire’s; the drive didn’t measure it, and the vehicle has no tire size.';
+}
+function axleFrom(a) { return a.from === 'entered' ? 'As entered for the vehicle.' : 'Read from the driveshaft’s line.'; }
+function stageItem(kind, s) {
+  const span = clock(s[0]) + '–' + clock(s[1]);
+  if (kind === 'hold') return span + ', ' + s[2].toFixed(1) + ' mph';
+  if (kind === 'pull') return span + ', to ' + s[2] + ' mph';
+  if (kind === 'brake' || kind === 'coast') return span + ', ' + s[2] + ' to ' + s[3] + ' mph';
+  if (kind === 'runUp') return span + ', to ' + rpmText(s[2]);
+  return span;
+}
+function stagesFound(r) { return FOUND_NAMES.filter(([k]) => r.stages[k] && r.stages[k].length).map(([k, n]) => ({ name: n, items: r.stages[k].map((s) => ({ text: stageItem(k, s) })) })); }
+function tooCloseText(pairs) { return pairs.length ? pairs.map((p) => lineName(p[0]) + ' and ' + lineName(p[1])).join('; ') : 'None.'; }
+// Sample data for the options. Not ported. Every recording on the device has its vehicle and start time noted; B32: those made since the spot was asked, their spot.
+/** B37: the recording stops itself at an hour. */
+const LIMIT = 3600;
+const C10 = 'Grandpa’s 1987 Chevrolet C10 Silverado, the long bed';
+const SAMPLE = {
+  vehicles: {
+    none: [],
+    one: [{ id: 'silverado', name: '2004 Chevy Silverado', layout: 'rear', tire: 'LT245/75R16', axle: 4.1, cylinders: 8, transmission: 'stepped', usedAt: 3, lastSpot: 'rail' }],
+    several: [
+      { id: 'silverado', name: '2004 Chevy Silverado', layout: 'rear', tire: 'LT245/75R16', axle: 4.1, cylinders: 8, transmission: 'stepped', usedAt: 1, lastSpot: 'rail' },
+      { id: 'rogue', name: '2016 Nissan Rogue', layout: 'awd', tire: null, axle: null, cylinders: 4, transmission: 'cvt', usedAt: 3, lastSpot: 'floor' },
+      { id: 'c10', name: C10, layout: 'rear', tire: 'P235/75R15', axle: 3.73, cylinders: 8, transmission: 'stepped', usedAt: 2 },
+    ],
+  },
+  list: {
+    none: [],
+    some: [
+      { file: 'c41f07b2.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-04T10:30:13', seconds: 23.4, stopped: 'stop', spot: 'rail' },
+      { file: '9f3c21aa.csv', vehicle: '2016 Nissan Rogue', startedAt: '2026-12-03T16:05:42', seconds: 981.2, stopped: 'stop' },
+      { file: 'b72e0d15.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-03T14:14:07', seconds: 3600, stopped: 'limit', spot: 'rail' },
+      { file: '3d8a6c40.csv', vehicle: C10, startedAt: '2026-12-02T11:48:30', seconds: 324.6, stopped: 'ended', spot: 'floor' },
+      { file: 'a80a9c58.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-01T15:20:01', seconds: 300, cutOff: true },
+    ],
+    ends: [
+      { file: 'c41f07b2.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-04T10:30:13', seconds: 23.4, stopped: 'stop' },
+      { file: 'b72e0d15.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-03T14:14:07', seconds: 3600, stopped: 'limit' },
+      { file: 'a80a9c58.csv', vehicle: '2004 Chevy Silverado', startedAt: '2026-12-03T09:20:01', seconds: 300, cutOff: true },
+      { file: '3d8a6c40.csv', vehicle: C10, startedAt: '2026-12-02T11:48:30', seconds: 324.6, stopped: 'ended' },
+      { file: '5e0b9d71.csv', vehicle: '2016 Nissan Rogue', startedAt: '2026-12-01T17:41:56', seconds: 512.4, stopped: 'error', failure: 'space' },
+      { file: '0c7d2e88.csv', vehicle: '2016 Nissan Rogue', startedAt: '2026-12-01T08:03:29', seconds: 61.8, stopped: 'error' },
+    ],
+  },
+  status: {
+    gps: { recording: true, file: '4b19e2d7.csv', seconds: 192, gpsFixes: 190, gpsFresh: true, speed: 13.94, locationOn: true, limitSeconds: LIMIT },
+    waiting: { recording: true, file: '4b19e2d7.csv', seconds: 6, gpsFixes: 0, gpsFresh: false, speed: null, locationOn: true, limitSeconds: LIMIT },
+    lost: { recording: true, file: '4b19e2d7.csv', seconds: 734, gpsFixes: 701, gpsFresh: false, speed: 22.1, locationOn: true, limitSeconds: LIMIT },
+    locationOff: { recording: true, file: '4b19e2d7.csv', seconds: 41, gpsFixes: 0, gpsFresh: false, speed: null, locationOn: false, limitSeconds: LIMIT },
+    lostOff: { recording: true, file: '4b19e2d7.csv', seconds: 734, gpsFixes: 701, gpsFresh: false, speed: 22.1, locationOn: false, limitSeconds: LIMIT },
+  },
+};
+/** B40: a row in each state, on its way and come back. */
+const ROW = (file, vehicle, startedAt, seconds, drive) => ({ file: file, vehicle: vehicle, startedAt: startedAt, seconds: seconds, stopped: 'stop', spot: 'floor', drive: drive });
+SAMPLE.list.onTheWay = [
+  ROW('4b19e2d7.csv', '2016 Nissan Rogue', '2026-12-04T11:02:48', 734.2, { state: 'sending', share: 0.42 }),
+  ROW('c41f07b2.csv', '2004 Chevy Silverado', '2026-12-04T10:30:13', 1204, { state: 'reading' }),
+  ROW('9f3c21aa.csv', '2016 Nissan Rogue', '2026-12-03T16:05:42', 981.2, { state: 'still' }),
+  ROW('b72e0d15.csv', '2004 Chevy Silverado', '2026-12-03T14:14:07', 2712, { state: 'waiting' }),
+  ROW('3d8a6c40.csv', C10, '2026-12-02T11:48:30', 324.6, { state: 'in', isNew: true }),
+  ROW('a80a9c58.csv', '2004 Chevy Silverado', '2026-12-01T15:20:01', 1500, { state: 'in' }),
+];
+SAMPLE.list.notRead = [
+  ROW('4b19e2d7.csv', '2016 Nissan Rogue', '2026-12-04T11:02:48', 23.4, { state: 'in', unreadable: 'short' }),
+  ROW('c41f07b2.csv', '2004 Chevy Silverado', '2026-12-04T10:30:13', 1204, { state: 'in', unreadable: 'gps' }),
+  ROW('9f3c21aa.csv', '2016 Nissan Rogue', '2026-12-03T16:05:42', 981.2, { state: 'in', unreadable: 'vehicle' }),
+  ROW('b72e0d15.csv', '2004 Chevy Silverado', '2026-12-03T14:14:07', 2712, { state: 'failed' }),
+  Object.assign(ROW('3d8a6c40.csv', C10, '2026-12-02T11:48:30', 324.6, { state: 'too-old' }), { stopped: 'ended' }),
+];
+/** B48: a row whose recording couldn't be opened to be sent. */
+SAMPLE.list.notOpened = [ROW('4b19e2d7.csv', '2016 Nissan Rogue', '2026-12-04T11:02:48', 734.2, { state: 'open' })].concat(SAMPLE.list.some);
+/** The list after Stop: the recording just made heads it. */
+SAMPLE.list.afterStop = [{ file: '4b19e2d7.csv', vehicle: '2016 Nissan Rogue', startedAt: '2026-12-04T11:02:48', seconds: 734.2, stopped: 'stop', spot: 'floor' }].concat(SAMPLE.list.some);
+
+/** Sample drives: the speed through a drive as [share of the drive, mph], stretched to the recording's length. */
+const DRIVE_PLANS = {
+  silverado: [[0, 0], [0.04, 0], [0.08, 30], [0.12, 30], [0.15, 35], [0.17, 28], [0.19, 0], [0.22, 0], [0.26, 45], [0.3, 45], [0.33, 60], [0.41, 60], [0.43, 70], [0.51, 70],
+    [0.53, 55], [0.6, 55], [0.63, 45], [0.69, 48], [0.72, 0], [0.75, 0], [0.78, 30], [0.86, 32], [0.89, 0], [1, 0]],
+  rogue: [[0, 0], [0.06, 0], [0.1, 32], [0.16, 36], [0.2, 30], [0.25, 0], [0.31, 0], [0.35, 40], [0.42, 44], [0.46, 35], [0.5, 0], [0.55, 0], [0.6, 30], [0.7, 41],
+    [0.8, 38], [0.9, 25], [0.95, 0], [1, 0]],
+};
+/** A sample answer's worst reading for its stars, inside its band. */
+const STAR_LEVEL = { 5: 0.36, 4: 0.85, 3: 1.7, 2: 3.3, 1: 5.6 };
+/** A sample line through a drive, a reading every 5 s: how it moves is its shape; a gap where the device couldn't follow it. */
+function sampleSeries(plan, seconds, a) {
+  const knots = DRIVE_PLANS[plan];
+  const speedAt = (f) => { for (let i = 1; i < knots.length; i++) if (f <= knots[i][0]) { const [f0, m0] = knots[i - 1], [f1, m1] = knots[i]; return m0 + (m1 - m0) * (f - f0) / (f1 - f0); } return 0; };
+  const vmax = Math.max.apply(null, knots.map((k) => k[1]));
+  const level = STAR_LEVEL[a.stars] || 0.3;
+  const n = Math.max(2, Math.round(seconds / 5));
+  const times = [], mph = [], values = [], lost = [];
+  for (let i = 0; i <= n; i++) {
+    const t = (seconds * i) / n;
+    const m = Math.max(0, speedAt(i / n) + (speedAt(i / n) > 3 ? 1.2 * Math.sin(i * 0.7) : 0));
+    const dm = speedAt(Math.min(1, (i + 1) / n)) - speedAt(Math.max(0, (i - 1) / n));
+    const w = 0.25 * Math.sin(i * 0.9) + 0.55 * Math.sin(i * 0.23 + 1) + 0.2 * Math.sin(i * 0.07);
+    let x = null;
+    if (a.shape === 'speed') x = m < 5 ? null : 0.06 + level * Math.pow(m / vmax, 2.2) * (0.93 + 0.07 * w);
+    else if (a.shape === 'flat') x = m < 5 ? null : level * (0.7 + 0.22 * (m / vmax) + 0.08 * w);
+    else if (a.shape === 'idle') x = m < 1 ? level * (0.86 + 0.12 * w) : null;
+    else if (a.shape === 'always') x = level * (0.82 + 0.15 * w);
+    else if (a.shape === 'brake') x = dm < -1 && m > 3 ? level * (0.85 + 0.12 * w) : null;
+    else if (a.shape === 'pull') x = m < 1 ? null : dm > 1 ? level * (0.85 + 0.12 * w) : level * (0.3 + 0.05 * w);
+    const off = !!(a.gap && m > a.gap[0] && m < a.gap[1]);
+    times.push(t); mph.push(m); values.push(off ? null : x); lost.push(off);
+  }
+  return { times: times, mph: mph, values: values, lost: lost, seconds: seconds };
+}
+
+/** B34: readings as the core would give them, made up around the 2004 Chevy Silverado and the 2016 Nissan Rogue; "How it was read" as v3 drew it. */
+const SILVERADO_V = { layout: 'rear', cylinders: 8 };
+const ROGUE_V = { layout: 'awd', cylinders: 4 };
+const SILVERADO_STAGES = {
+  idle: [[12, 48], [1712, 1742]],
+  hold: [[402, 433, 61.8], [690, 724, 44.6]],
+  pull: [[66, 84, 38], [214, 233, 41], [1104, 1121, 36]],
+  brake: [[340, 351, 52, 21], [876, 887, 49, 19]],
+  coast: [[958, 975, 64, 41]],
+  runUp: [[1746, 1763, 3050]],
+};
+const SILVERADO_HOW = { tire: { turnsPerMile: 678.9, from: 'measured', sidewallOver: 0.4 }, axle: { ratio: '4.10', from: 'entered' }, stages: SILVERADO_STAGES, tooClose: [] };
+const ROGUE_HOW = {
+  tire: { turnsPerMile: 720.7, from: 'measured', sidewallOver: 1.1 },
+  axle: { ratio: '2.466', from: 'entered' },
+  stages: {
+    idle: [[119, 173], [245, 276], [374, 413], [743, 766]],
+    hold: [[187, 235, 35.4], [294, 330, 33.4], [435, 463, 33.2], [495, 522, 31.3], [579, 616, 28.2], [639, 701, 41.4]],
+    pull: [[172, 189, 36], [275, 295, 35], [413, 430, 35]],
+    brake: [[90, 100, 47, 8], [111, 119, 34, 0], [237, 245, 31, 1], [342, 349, 23, 4], [465, 472, 31, 9], [702, 710, 39, 11]],
+    coast: [], runUp: [],
+  },
+  tooClose: [[{ source: 'tire', order: 5 }, { source: 'driveshaft', order: 2 }]],
+};
+/** One at each star count and one not checked: 2004 Chevy Silverado, the wheels climbing to one star at highway speed. */
+const MIXED = Object.assign({ plan: 'silverado', vehicle: SILVERADO_V, answers: [
+  { key: 'wheel', stars: 1, shape: 'speed' }, { key: 'round', stars: 4, shape: 'speed' }, { key: 'brakes', stars: null, why: 'brake' },
+  { key: 'shaft', stars: 2, shape: 'speed' }, { key: 'ujoints', stars: 3, shape: 'flat' }, { key: 'idle', stars: 4, shape: 'idle' },
+  { key: 'misfire', stars: 5, shape: 'idle' }, { key: 'fans', stars: 5, shape: 'always' },
+] }, SILVERADO_HOW);
+const ALL_FIVE = Object.assign({}, MIXED, { answers: MIXED.answers.map((a) => Object.assign({}, a, { stars: 5, shape: a.shape || 'brake', why: null })) });
+const ROGUE = Object.assign({ plan: 'rogue', vehicle: ROGUE_V, answers: [
+  { key: 'wheel', stars: 3, shape: 'speed' }, { key: 'round', stars: 4, shape: 'speed' }, { key: 'brakes', stars: 5, shape: 'brake' },
+  { key: 'shaft', stars: 5, shape: 'flat' }, { key: 'ujoints', stars: 5, shape: 'flat' }, { key: 'frontAxle', stars: 4, shape: 'pull' },
+  { key: 'idle', stars: 5, shape: 'idle' }, { key: 'misfire', stars: 5, shape: 'idle' }, { key: 'fans', stars: 5, shape: 'always' },
+] }, ROGUE_HOW);
+const notChecked = (r, keys) => Object.assign({}, r, { answers: r.answers.map((a) => (keys[a.key] ? Object.assign({}, a, { stars: null, why: keys[a.key] }) : a)) });
+SAMPLE.readings = {
+  mixed: MIXED,
+  allFive: ALL_FIVE,
+  rogue: ROGUE,
+  // B35: the wheels' line with a gap where the device couldn't follow it
+  gap: Object.assign({}, ROGUE, { answers: ROGUE.answers.map((a) => (a.key === 'wheel' ? Object.assign({}, a, { gap: [32, 42] }) : a)) }),
+  // v3's readings, kept so the earlier pages still draw, each now as answers
+  silverado: MIXED,
+  quiet: ALL_FIVE,
+  load: Object.assign({}, MIXED, { answers: MIXED.answers.map((a) => (a.key === 'brakes' ? { key: 'brakes', stars: 2, shape: 'brake' } : a.key === 'wheel' ? Object.assign({}, a, { stars: 4 }) : a)) }),
+  noisy: Object.assign({}, ROGUE, { answers: ROGUE.answers.map((a) => (a.key === 'wheel' ? Object.assign({}, a, { gap: [32, 42] }) : a)) }),
+  allMissing: notChecked(ROGUE, { brakes: 'brake', frontAxle: 'other' }),
+  noIdle: notChecked(MIXED, { idle: 'stop' }),
+  idleAmong: notChecked(ROGUE, { idle: 'stop', brakes: 'brake' }),
+  noTire: Object.assign({}, ROGUE, { tire: { turnsPerMile: 695, from: 'default' } }),
+  gps: { unreadable: 'gps' },
+  short: { unreadable: 'short' },
+  vehicle: { unreadable: 'vehicle' },
+  ours: { unreadable: 'ours' },
+  open: { unreadable: 'open' },
+};
+/** B42: the example drive, a 2004 Chevy Silverado whose driveshaft shakes. Sample numbers here; the app carries a real drive's. */
+const EXAMPLE_DRIVE = { file: 'example', vehicle: '2004 Chevy Silverado', startedAt: null, seconds: 2712, spot: 'rail' };
+const EXAMPLE_READING = Object.assign({}, MIXED, { answers: [
+  { key: 'wheel', stars: 4, shape: 'speed' }, { key: 'round', stars: 5, shape: 'speed' }, { key: 'brakes', stars: 5, shape: 'brake' },
+  { key: 'shaft', stars: 1, shape: 'speed' }, { key: 'ujoints', stars: 4, shape: 'flat' }, { key: 'idle', stars: 5, shape: 'idle' },
+  { key: 'misfire', stars: 5, shape: 'idle' }, { key: 'fans', stars: 5, shape: 'always' },
+] });
+
+// system:off, the device’s own
+const KB_HEIGHT = 316;
+const KEY = '#FFFFFF', MOD = '#C9CED4';
+const KB_ROWS = [
+  { pad: '0px', keys: Array.from({ length: 10 }, () => ({ flex: '1 1 0', bg: KEY })) },
+  { pad: '22px', keys: Array.from({ length: 9 }, () => ({ flex: '1 1 0', bg: KEY })) },
+  { pad: '0px', keys: [{ flex: '1.5 1 0', bg: MOD }].concat(Array.from({ length: 7 }, () => ({ flex: '1 1 0', bg: KEY })), [{ flex: '1.5 1 0', bg: MOD }]) },
+  { pad: '0px', keys: [{ flex: '1.5 1 0', bg: MOD }, { flex: '1 1 0', bg: KEY }, { flex: '5 1 0', bg: KEY }, { flex: '1 1 0', bg: KEY }, { flex: '1.5 1 0', bg: '#B9D3DE' }] },
+];
+// system:on
+
+/** An option names its sample data by key; the Prototype passes its own. */
+function expand(spec) {
+  const v = Object.assign({ screen: 'check', sheet: null, vehicles: 'none', status: null, list: 'none', fit: 'screen', textScale: 1, limitSeconds: LIMIT }, spec || {});
+  if (typeof v.vehicles === 'string') v.vehicles = SAMPLE.vehicles[v.vehicles];
+  if (typeof v.list === 'string') v.list = SAMPLE.list[v.list];
+  if (typeof v.status === 'string') v.status = SAMPLE.status[v.status];
+  if (v.example) { v.showing = EXAMPLE_DRIVE; v.reading = EXAMPLE_READING; }
+  if (typeof v.reading === 'string') v.reading = SAMPLE.readings[v.reading];
+  if (v.status && v.status.recording && !v.list.some((r) => r.recording)) {
+    v.list = [{ file: v.status.file, recording: true, vehicle: v.vehicleName || '2004 Chevy Silverado', startedAt: v.startedAt || '2026-12-04T11:02:48' }].concat(v.list);
+  }
+  return v;
+}
+/** How far down a field sits in the scroller. */
+function offsetIn(el, sc) { let y = 0; while (el && el !== sc) { y += el.offsetTop; el = el.offsetParent; } return y; }
+function reducedMotion() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+const OK_BORDER = '1px solid var(--line-strong)';
+const BAD_BORDER = '2px solid var(--warn)';
+const ON_BORDER = '2px solid var(--accent)';
+/** B40: a row's state by its tone. */
+const TONES = { quiet: ['var(--ink-soft)', 'var(--ground)'], new: ['var(--accent-ink)', 'var(--accent-tint)'], warn: ['var(--warn-ink)', 'var(--warn-ground)'] };
+/** B40: the picture beside each state; the reading has the turning ring instead. */
+const WAY_ICONS = {
+  sending: 'M12 19V6M6 11.5L12 5.5l6 6',
+  still: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2',
+  waiting: 'M4 4l16 16M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M16.9 11.4A10 10 0 0 1 19 12.9M12 20v.01',
+  'too-old': 'M12 4v11M6.5 9.8L12 15.3l5.5-5.5M5 20h14',
+};
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kbFocus: false };
+    this.uid = Math.random().toString(36).slice(2, 8); // each phone's ids and radio groups apart
+  }
+  scroller() { return document.getElementById('sc-' + this.uid); }
+  componentDidMount() {
+    this.place();
+    requestAnimationFrame(() => this.place());
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.place());
+    this.seen = this.snapshot();
+  }
+  snapshot() { const v = this.props.view || {}; return { screen: v.screen, err: v.form && v.form.error, unsaved: !!(v.form && v.form.saveFailed), guide: v.guide && v.guide.page }; }
+  componentDidUpdate() {
+    const v = this.props.view || {};
+    const now = this.snapshot();
+    const was = this.seen || {};
+    this.seen = now;
+    if (v.live && (now.screen !== was.screen || now.guide !== was.guide)) {
+      const sc = this.scroller();
+      if (sc) sc.scrollTop = 0;
+      if (now.screen !== 'form' && this.state.kbFocus) this.setState({ kbFocus: false });
+    }
+    if (v.live && now.err && now.err !== was.err) this.bringIntoView(now.err.field);
+    // B48: the refusal above Save pushes Save down, so the form goes to its foot with both in view
+    if (v.live && now.unsaved && !was.unsaved) { const sc = this.scroller(); if (sc) sc.scrollTop = sc.scrollHeight; }
+  }
+  /** An option drawn scrolled: to the form's bottom, or to a refused field. */
+  place() {
+    const v = this.props.view || {};
+    const sc = this.scroller();
+    if (!sc || !v.scrollTo) return;
+    if (v.scrollTo === 'bottom') { sc.scrollTop = sc.scrollHeight; return; }
+    const el = sc.querySelector('[data-field="' + v.scrollTo + '"]');
+    if (el) sc.scrollTop = refusalScroll(offsetIn(el, sc), sc.scrollHeight, sc.clientHeight);
+  }
+  /** B15: the cursor goes into the refused field, the keyboard opens, and the form scrolls to it. */
+  bringIntoView(field) {
+    const input = document.getElementById('f-' + (field === 'cylinders' ? 'cyl' : field) + '-' + this.uid);
+    if (input) input.focus({ preventScroll: true });
+    if (!this.state.kbFocus) this.setState({ kbFocus: true });
+    // after the keyboard has taken its place, so the form scrolls within what shows above it
+    setTimeout(() => {
+      const sc = this.scroller();
+      const el = sc && sc.querySelector('[data-field="' + field + '"]');
+      if (!el) return;
+      sc.scrollTo({ top: refusalScroll(offsetIn(el, sc), sc.scrollHeight, sc.clientHeight), behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }, 80);
+  }
+  renderVals() {
+    const v = expand(this.props.view);
+    const act = this.props.act;
+    const on = (name, ...args) => () => { if (act) act(name, ...args); };
+    const onValue = (name, field) => (e) => { if (act) act(name, field, e.target.value); };
+    const s = v.status;
+    const vehicles = byLastUse(v.vehicles);
+    const form = v.form || { mode: 'add', answers: { name: '', layout: 'rear', tire: '', axle: '', cylinders: '', transmission: 'stepped' }, error: null };
+    const a = form.answers;
+    const errField = form.error ? form.error.field : null;
+    const said = refusalShows(form.error);
+    const err = {}, hint = {}, bad = {}, border = {}, ring = {};
+    ['name', 'layout', 'tire', 'axle', 'cylinders', 'transmission'].forEach((f) => {
+      err[f] = errField === f && said ? form.error.message : null;
+      hint[f] = errField !== f || !said;
+      bad[f] = errField === f;
+      border[f] = errField === f ? BAD_BORDER : OK_BORDER;
+      ring[f] = v.focusField === f ? '3px solid var(--accent)' : '';
+    });
+    const tile = (on_) => ({ border: on_ ? ON_BORDER : OK_BORDER, bg: on_ ? 'var(--accent)' : 'var(--white)', color: on_ ? 'var(--white)' : 'var(--ink)' });
+    const choice = (on_) => ({ border: on_ ? ON_BORDER : OK_BORDER, bg: on_ ? 'var(--accent-tint)' : 'var(--white)' });
+    const pickId = v.pickId == null ? offeredPick(v.vehicles) : v.pickId;
+    const pickRows = vehicles.map((x) => Object.assign({ name: x.name, describe: describe(x), checked: pickId === x.id, pick: on('pick', x.id) }, choice(pickId === x.id)));
+    // B32: the spot starts on the picked vehicle's last; the Prototype passes the one chosen
+    const pickSpot = v.pickSpot !== undefined ? v.pickSpot : startingSpot(v.vehicles.find((x) => x.id === pickId));
+    const spotRows = SPOTS.map((x) => Object.assign({ label: x.label, checked: pickSpot === x.key, pick: on('spot', x.key) }, tile(pickSpot === x.key)));
+    const removingId = v.removingId || form.id;
+    const removing = v.vehicles.find((x) => x.id === removingId);
+    const full = v.fit === 'full';
+    const kbShown = !full && (v.keyboard || (v.live && v.screen === 'form' && this.state.kbFocus));
+    const row = (r) => {
+      const end = endLine(r, v.limitSeconds);
+      const st = r.recording ? null : rowState(r.drive);
+      return {
+        state: st && st.text, stateColor: st ? TONES[st.tone][0] : '', stateBg: st ? TONES[st.tone][1] : '',
+        sending: !!(st && r.drive.state === 'sending'), sharePct: st ? percentSent(r.drive.share) + '%' : '0%',
+        file: r.file, title: recordingTitle(r), started: startedText(r.startedAt), length: lengthText(r), label: recordingLabel(r),
+        recording: !!r.recording, opens: opensResults(r), open: on('openResults', r.file), canDelete: canDelete(r), askDelete: on('askDelete', r.file),
+        earlyEnd: end && end.early ? end.text : null, plainEnd: end && !end.early ? end.text : null,
+      };
+    };
+    const deleting = v.list.find((r) => r.file === v.deleting);
+    // B20: the recording shown on the reading and results screens
+    const shownRec = typeof v.showing === 'string' ? v.list.find((r) => r.file === v.showing) : v.showing;
+    const shown = shownRec ? { title: recordingTitle(shownRec), started: shownRec.startedAt ? startedText(shownRec.startedAt) : null, length: lengthText(shownRec) } : { title: '', started: '', length: null };
+    // B40: the shown recording on its way; an option passes its own state
+    const drive = v.drive || (shownRec && shownRec.drive) || { state: 'reading' };
+    const pctSent = percentSent(drive.share);
+    const way = { heading: driveHeading(drive.state), line: driveLine(drive.state, drive.busy), meanwhile: driveMeanwhile(drive.state), spins: drive.state === 'reading', icon: WAY_ICONS[drive.state] || null,
+      busy: drive.state === 'sending' || drive.state === 'reading' ? 'true' : 'false', sending: drive.state === 'sending', sent: pctSent + '% sent', percent: String(pctSent), sharePct: pctSent + '%' };
+    const rd = v.reading;
+    const ts = Number(v.textScale);
+    const stars = (n) => starMarks(n || 0).map((f) => ({ fill: f ? 'var(--ink)' : 'transparent', stroke: f ? 'var(--ink)' : 'var(--ink-faint)' }));
+    let res = { unreadable: false, allFive: false, hasAnswers: false, answers: [], fiveStars: stars(5), hasHow: false };
+    let how = { tire: '', tireFrom: '', axle: null, axleFrom: '', stages: [], tooClose: '', spot: '', spotFrom: null };
+    let ans = { name: '', causes: '', checked: false, notChecked: false, stars: [], starsLabel: '', bandBg: 'transparent', whyNot: null, hasChart: false };
+    let chart = { views: [], timeView: false, bands: [], stops: [], dots: [], ticks: [], path: '', speedArea: '', speedLine: '', touched: false };
+    if (rd && rd.unreadable) {
+      res = Object.assign(res, { unreadable: true, unreadableTitle: unreadableTitle(rd.unreadable), unreadableText: unreadableText(rd.unreadable), notOpened: rd.unreadable === 'open' });
+    } else if (rd) {
+      const layout = rd.vehicle.layout;
+      const listed = orderAnswers(rd.answers.filter((a) => answerApplies(a.key, rd.vehicle)));
+      res = {
+        unreadable: false,
+        allFive: allAtFive(listed),
+        hasAnswers: listed.length > 0,
+        fiveStars: stars(5),
+        answers: listed.map((a) => ({ name: answerName(a.key, layout), label: answerName(a.key, layout) + ', ' + starsLabel(a.stars), checked: a.stars != null, notChecked: a.stars == null,
+          stars: stars(a.stars), bandBg: bandColor(a.stars), open: on('openAnswer', a.key) })),
+        hasHow: true,
+      };
+      const spot = shownRec ? shownRec.spot : null;
+      how = { tire: tireText(rd.tire), tireFrom: tireFrom(rd.tire), axle: rd.axle ? rd.axle.ratio : null, axleFrom: rd.axle ? axleFrom(rd.axle) : '',
+        stages: stagesFound(rd), tooClose: tooCloseText(rd.tooClose), spot: spotText(spot), spotFrom: spotFrom(spot) };
+      // B34, B35: an answer opened, to its causes and its chart
+      const a = listed.find((x) => x.key === v.answer);
+      if (a) {
+        ans = { name: answerName(a.key, layout), causes: answerCauses(a.key, layout), checked: a.stars != null, notChecked: a.stars == null, stars: stars(a.stars),
+          starsLabel: starsLabel(a.stars), bandBg: bandColor(a.stars), whyNot: a.stars == null ? notCheckedText(a.why) : null, hasChart: a.stars != null };
+        if (a.stars != null) {
+          const seconds = shownRec && shownRec.seconds ? shownRec.seconds : 900;
+          const sr = sampleSeries(rd.plan, seconds, a);
+          const edges = v.edges || SAMPLE_EDGES;
+          const top = chartTop(sr.values, edges);
+          const y = (x) => chartY(x, top, CHART_KNEE);
+          const pct = (f) => (100 * f).toFixed(2) + '%';
+          const views = chartViews(a.key);
+          const timeView = v.chartView !== 'speed' || views.indexOf('speed') < 0;
+          const lost = sr.lost.some(Boolean);
+          const viewTile = (key, label) => Object.assign({ label: label, checked: (key === 'time') === timeView, pick: on('chartView', key) }, tile((key === 'time') === timeView));
+          const axisMax = speedAxis(Math.max.apply(null, sr.mph));
+          let points, ticks;
+          if (timeView) {
+            points = sr.times.map((t, i) => ({ x: t / seconds, y: sr.values[i] == null ? null : y(sr.values[i]) }));
+            ticks = timeTicks(seconds);
+          } else {
+            points = bySpeed(sr.mph, sr.values).map((p) => ({ x: p.mph == null ? null : p.mph / axisMax, y: p.x == null ? null : y(p.x) }));
+            ticks = speedTicks(axisMax);
+          }
+          const touchAt = timeView && v.touch != null ? nearestAt(sr.times, v.touch) : null;
+          const sp = sr.times.map((t, i) => (1000 * t / seconds).toFixed(1) + ' ' + (1000 * (1 - sr.mph[i] / axisMax)).toFixed(1));
+          chart = {
+            views: views.map((k) => viewTile(k, k === 'time' ? 'Time' : 'Speed')),
+            twoViews: views.length > 1,
+            timeView: timeView,
+            bands: chartBands(edges, top, CHART_KNEE).map((b) => ({ bottom: pct(b.lo), height: pct(b.hi - b.lo), mid: pct((b.lo + b.hi) / 2), bg: bandColor(b.stars),
+              stars: Array.from({ length: b.stars }, () => ({})) })),
+            stops: timeView && views.length === 1 ? readStretches(sr.times, sr.values, seconds).map((s) => ({ left: pct(s.at), width: pct(s.width) })) : [],
+            path: linePath(points),
+            dots: timeView ? [] : points.filter((p) => p.x != null && p.y != null).map((p) => ({ x: pct(p.x), y: pct(p.y) })),
+            ticks: ticks.map((k) => Object.assign({ text: k.text }, tickPlace(k.at))),
+            speedArea: 'M0 1000L' + sp.join('L') + 'L1000 1000Z',
+            speedLine: 'M' + sp.join('L'),
+            speedTop: String(axisMax),
+            touched: touchAt != null,
+            touchX: touchAt != null ? pct(sr.times[touchAt] / seconds) : '0%',
+            touchOnLine: touchAt != null && sr.values[touchAt] != null,
+            touchY: touchAt != null && sr.values[touchAt] != null ? pct(y(sr.values[touchAt])) : '0%',
+            readout: touchAt != null ? touchText(sr.times[touchAt], sr.mph[touchAt]) : 'Touch the line for the time and the speed.',
+            untouched: touchAt == null,
+            readoutColor: touchAt != null ? 'var(--ink)' : 'var(--ink-faint)',
+            cursor: timeView ? 'crosshair' : 'default',
+            tap: timeView ? (e) => { const r = e.currentTarget.getBoundingClientRect(); if (act) act('chartTouch', seconds * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))); } : () => {},
+            label: chartLabel(timeView ? 'time' : 'speed', a.stars, lost),
+            gapNote: chartGapNote(lost),
+          };
+        }
+      }
+    }
+    const guide = v.guide || { page: 1, from: 'link' };
+    const tab = (n, label) => {
+      const here = guide.page === n;
+      return { n: String(n), label: label, current: here ? 'step' : 'false', go: on('guidePage', n),
+        border: here ? ON_BORDER : OK_BORDER, bg: here ? 'var(--accent-tint)' : 'var(--white)', numBg: here ? 'var(--accent)' : 'var(--line)', numColor: here ? 'var(--white)' : 'var(--ink)' };
+    };
+    const precise = v.promptPrecise !== false;
+// system:off, the device’s own
+    const SEL_RING = '3px solid #3A5BA0', NO_RING = '3px solid transparent';
+// system:on
+    return {
+      uid: this.uid,
+      ts: String(v.textScale),
+      frameHeight: full ? 'auto' : '988px',
+      scrollerHeight: full ? 'auto' : kbShown ? (988 - KB_HEIGHT) + 'px' : '100%',
+      scrollY: full ? 'visible' : 'auto',
+      showFold: full,
+      // why the app asks for location, at the first launch and at Start (B44)
+      onLocation: v.screen === 'welcome' || v.screen === 'location',
+      locationFirst: v.screen === 'welcome',
+      locationWords: LOCATION_WORDS.map((t) => ({ text: t })),
+      locationAgree: on('locationAgree'),
+      locationNotNow: on('locationNotNow'),
+      onCheck: v.screen === 'check',
+      onVehicles: v.screen === 'vehicles',
+      onForm: v.screen === 'form',
+      onGuide: v.screen === 'guide',
+      onReading: v.screen === 'reading',
+      onResults: v.screen === 'results',
+      onHow: v.screen === 'how',
+      onAnswer: v.screen === 'answer',
+      // the first launch's sending page and Settings (B36)
+      onSending: v.screen === 'sending',
+      onSettings: v.screen === 'settings',
+      sendPage: v.screen === 'sending' || v.screen === 'settings',
+      sendMinHeight: v.screen === 'sending' ? '100%' : '0',
+      sendPadding: v.screen === 'sending' ? 'var(--space-4xl) var(--space-3xl)' : 'var(--space-2xs) var(--space-2xl) var(--space-4xl)',
+      sendLead: SEND_LEAD[v.screen === 'sending' ? 'first' : 'settings'],
+      sendLeadMargin: v.screen === 'sending' ? 'calc(var(--space-sm) * -1) 0 0' : '0 var(--space-2xs)',
+      keepOn: v.keep !== false,
+      keepLine: keepLine(v.keep !== false, v.screen === 'sending' ? 'first' : 'settings'),
+      switchBg: v.keep !== false ? 'var(--accent)' : 'var(--line-dark)',
+      switchSide: v.keep !== false ? 'flex-end' : 'flex-start',
+      toggleKeep: on('toggleKeep'),
+      sentItems: SENT.map((t) => ({ text: t })),
+      neverItems: NEVER_SENT.map((t) => ({ text: t })),
+      sendingDone: on('sendingDone'),
+      openSettings: on('openSettings'),
+      closeSettings: on('closeSettings'),
+      // the privacy policy, in the device's browser (B43)
+      openPrivacy: on('openPrivacy'),
+      onBrowser: v.sheet === 'browser',
+      closeBrowser: on('closeBrowser'),
+      browserLines: ['92%', '84%', '96%', '58%', '88%', '94%', '72%', '90%', '40%'].map((w) => ({ width: w })),
+      // every other way the app can fail, and Report it (B48)
+      onBroken: v.screen === 'broken',
+      brokenText: ERRORS.screen.text,
+      brokenRecording: s && s.recording ? ERRORS.screen.recording : null,
+      reload: on('reload'),
+      onTooOldDevice: v.screen === 'too-old-device',
+      tooOldDeviceText: ERRORS['too-old-device'].text,
+      startFailed: v.startError === 'start',
+      stopError: v.stopFailed ? ERRORS.stop.text : null,
+      listError: v.listFailed ? ERRORS.list.text : null,
+      listAgain: on('listAgain'),
+      saveError: form.saveFailed ? ERRORS.save.text : null,
+      removeError: v.removeFailed ? ERRORS.save.remove : null,
+      browserError: v.browserFailed ? ERRORS.browser.text : null,
+      canReport: !v.noMail,
+      reportAddress: v.noMail ? SUPPORT_ADDRESS : null,
+      reportStart: on('report', 'start'), reportStop: on('report', 'stop'), reportList: on('report', 'list'), reportOpen: on('report', 'open'), reportScreen: on('report', 'screen'),
+      onMail: v.sheet === 'mail',
+      mailTo: SUPPORT_ADDRESS,
+      mailText: reportText(v.reporting, v.appVersion || '1.0'),
+      closeMail: on('closeMail'),
+      // the example drive (B42)
+      exampleShows: exampleShown(!!(s && s.recording)),
+      openExample: on('openExample'),
+      isExample: !!v.example,
+      exampleNote: EXAMPLE_NOTE,
+      // the check screen
+      recording: !!(s && s.recording),
+      idle: !(s && s.recording),
+      heading: checkHeading(s),
+      headingColor: s && s.recording ? 'var(--warn)' : 'var(--ink)',
+      lead: checkLead(s),
+      startError: startErrorText(v.startError),
+      vehicleLine: v.vehicleName || '2004 Chevy Silverado',
+      timeLine: s && s.recording ? timeLine(s) : '',
+      timePct: s && s.recording ? timeShare(s) : '0%',
+      gpsNow: s && s.recording ? gpsNow(s) : '',
+      liveWarnings: s && s.recording ? liveWarnings(s).map((t) => ({ text: t })) : [],
+      listNote: v.listNote || null,
+      listEmpty: !v.listFailed && v.list.length === 0,
+      entries: (v.listFailed ? v.list.filter((r) => r.recording) : v.list).map(row),
+      openVehicles: on('openVehicles'),
+      openGuide: on('openGuide'),
+      start: on('start'),
+      stop: on('stop'),
+      // the vehicles (B14: nothing selected)
+      noVehicles: vehicles.length === 0,
+      vehicleRows: vehicles.map((x) => ({ name: x.name, describe: describe(x), edit: on('editVehicle', x.id), remove: on('askRemove', x.id) })),
+      addBorder: vehicles.length === 0 ? '0' : '1px solid var(--accent)',
+      addBg: vehicles.length === 0 ? 'var(--accent)' : 'var(--white)',
+      addColor: vehicles.length === 0 ? 'var(--white)' : 'var(--accent)',
+      back: on('back'),
+      addVehicle: on('addVehicle'),
+      // the form
+      formTitle: form.mode === 'edit' ? 'Edit the vehicle' : 'Add a vehicle',
+      formLead: form.from === 'start' ? 'Add the vehicle this drive is on, then Start.' : null,
+      editing: form.mode === 'edit',
+      typed: a, err: err, hint: hint, bad: bad, border: border, ring: ring,
+      asksAxle: asksAxle(a.layout),
+      driveRows: DRIVES.slice(0, 4).map((d) => Object.assign({ label: d.short, full: d.full, checked: a.layout === d.key, pick: on('field', 'layout', d.key) }, tile(a.layout === d.key))),
+      beltRow: DRIVES.slice(4).map((d) => Object.assign({ label: d.short, full: d.full, checked: a.layout === d.key, pick: on('field', 'layout', d.key) }, tile(a.layout === d.key))),
+      gearRows: TRANSMISSIONS.map((t) => Object.assign({ label: t.label, checked: a.transmission === t.key, pick: on('field', 'transmission', t.key) }, tile(a.transmission === t.key))),
+      setName: onValue('field', 'name'), setTire: onValue('field', 'tire'), setAxle: onValue('field', 'axle'), setCylinders: onValue('field', 'cylinders'),
+      fieldFocus: (e) => { if (e.target && e.target.type === 'text' && !this.state.kbFocus) this.setState({ kbFocus: true }); },
+      fieldBlur: (e) => { if (e.target && e.target.type === 'text' && this.state.kbFocus) this.setState({ kbFocus: false }); },
+      save: on('save'),
+      cancelForm: on('cancelForm'),
+      askRemoveForm: on('askRemove', form.id),
+      // the keyboard, the device's (B15)
+      kbShown: kbShown,
+      kbHeight: KB_HEIGHT + 'px',
+      kbRows: KB_ROWS,
+      // the guide (B18, B19)
+      guidePage1: guide.page === 1,
+      guidePage2: guide.page === 2,
+      guideTabs: [tab(1, 'Where the device goes'), tab(2, 'The road test')],
+      railRules: RAIL_RULES.map((t) => ({ text: t })),
+      floorRules: FLOOR_RULES.map((t) => ({ text: t })),
+      spotNever: SPOT_NEVER,
+      driveTips: DRIVE_TIPS,
+      parkedSteps: PARKED_STEPS.map((t, i) => ({ n: String(i + 1), text: t })),
+      guideButton: guide.page === 1 ? 'Next' : guideEnds(guide.from),
+      guideNext: on('guideNext'),
+      closeGuide: on('closeGuide'),
+      // the drive on its way (B40), the results and how they were read (B20)
+      way: way,
+      shown: shown,
+      res: res,
+      how: how,
+      closeResults: on('closeResults'),
+      openHow: on('openHow'),
+      closeHow: on('closeHow'),
+      ans: ans,
+      chart: chart,
+      closeAnswer: on('closeAnswer'),
+      // the sheets
+      hasSheet: v.sheet === 'pick' || v.sheet === 'delete' || v.sheet === 'remove',
+      onPick: v.sheet === 'pick',
+      onDelete: v.sheet === 'delete',
+      onRemove: v.sheet === 'remove',
+      pickHasVehicles: vehicles.length > 0,
+      pickRows: pickRows,
+      spotRows: spotRows,
+      startHeld: startHeld(pickSpot),
+      addFromPick: on('addFromPick'),
+      startRecording: on('startRecording'),
+      cancelSheet: on('cancelSheet'),
+      del: deleting ? { title: recordingTitle(deleting), started: startedText(deleting.startedAt), length: lengthText(deleting) } : { title: '', started: '', length: null },
+      deleteIt: on('deleteIt'),
+      removing: removing ? removing.name : '',
+      removeIt: on('removeIt'),
+      // the device's own prompt, a stand-in (B17)
+      onPrompt: v.sheet === 'prompt',
+      preciseOn: precise, approxOn: !precise,
+      preciseWeight: precise ? '600' : '400', approxWeight: precise ? '400' : '600',
+      preciseRing: precise ? SEL_RING : NO_RING, approxRing: precise ? NO_RING : SEL_RING,
+      promptPreciseOn: on('promptPrecise', true), promptApproxOn: on('promptPrecise', false),
+      promptWhile: on('promptAnswer', 'while'),
+      promptOnce: on('promptAnswer', 'once'),
+      promptDeny: on('promptAnswer', 'deny'),
+    };
+  }
+}
+</script>
+</body>
+</html>

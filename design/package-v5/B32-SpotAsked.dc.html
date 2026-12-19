@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B32 spot-asked</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v4 · B32 spot-asked</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">Which spot the device is in, asked with the vehicle at Start</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">Start’s pick asks for the spot under the vehicles: Seat rail or Floor. It starts on what the picked vehicle’s last drive used; on a vehicle’s first drive nothing is chosen and Start waits. “How it was read” says which spot the drive was read as; a recording made before this carries none and is read as the floor. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":2961}}'>
+const OPTIONS = [
+  { id: 'B32a', line: 'A vehicle’s first drive: no spot chosen, Start held', view: { sheet: 'pick', vehicles: 'several', pickId: 'c10', list: 'some' } },
+  { id: 'B32b', line: 'Seat rail chosen: where the 2004 Chevy Silverado’s last drive was', view: { sheet: 'pick', vehicles: 'several', pickId: 'silverado', list: 'some' } },
+  { id: 'B32c', line: 'Floor chosen: where the 2016 Nissan Rogue’s last drive was', view: { sheet: 'pick', vehicles: 'several', pickId: 'rogue', list: 'some' } },
+  { id: 'B32d', line: 'How it was read: on a seat rail', view: { screen: 'how', vehicles: 'several', list: 'some', showing: 'b72e0d15.csv', reading: 'mixed', fit: 'full' } },
+  { id: 'B32e', line: 'How it was read: on the floor', view: { screen: 'how', vehicles: 'several', list: 'afterStop', showing: '4b19e2d7.csv', reading: 'rogue', fit: 'full' } },
+  { id: 'B32f', line: 'How it was read: a recording from before, read as on the floor', view: { screen: 'how', vehicles: 'several', list: 'some', showing: '9f3c21aa.csv', reading: 'rogue', fit: 'full' } },
+  { id: 'B32g', line: '200%: no spot chosen, Start held', view: { sheet: 'pick', vehicles: 'several', pickId: 'c10', list: 'some', textScale: 2 } },
+  { id: 'B32h', line: '200%: Seat rail chosen', view: { sheet: 'pick', vehicles: 'several', pickId: 'silverado', list: 'some', textScale: 2 } },
+];
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>

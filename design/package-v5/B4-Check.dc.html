@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B4 check-screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v1 · B4 check-screen</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">The check screen as it is on the phone</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">Every state the check screen shows today. Each option is one state, drawn at the Pixel 9’s 485 × 988, a long one drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":3728}}'>
+const REFUSALS = {
+  denied: "Your speed comes from precise location, and every result is read against it, so without it there's nothing to diagnose. Tap Start and allow it, or allow it in the app's settings, under Permissions, Location.",
+  approximate: "Your speed comes from precise location, and every result is read against it, so with approximate there's nothing to diagnose. Tap Start and choose Precise, or turn on Use precise location in the app's settings, under Permissions, Location.",
+  off: 'Location is turned off on this device. Your speed comes from it, so turn it on, then tap Start.',
+  space: 'The device is too full to record: a drive needs 100 MB free. Free some space, then tap Start.',
+  sensor: 'This device has no accelerometer.',
+};
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      options: [
+        { id: 'B4a', line: 'Ready, with no recordings yet', view: {} },
+        { id: 'B4b', line: 'Ready, the list', view: { list: 'some', fit: 'full' } },
+        { id: 'B4c', line: 'Recording: GPS speed, against the 30-minute limit', view: { status: 'gps', vehicleName: '2004 Chevy Silverado', list: 'some', fit: 'full' } },
+        { id: 'B4d', line: 'Recording: waiting for a fix', view: { status: 'waiting', vehicleName: '2004 Chevy Silverado', list: 'some' } },
+        { id: 'B4e', line: 'Recording: GPS lost for now', view: { status: 'lost', vehicleName: '2004 Chevy Silverado', list: 'some' } },
+        { id: 'B4f', line: 'Recording: location switched off', view: { status: 'locationOff', vehicleName: '2004 Chevy Silverado', list: 'some' } },
+        { id: 'B4g', line: 'Start refused: precise location denied', view: { startError: REFUSALS.denied, list: 'some' } },
+        { id: 'B4h', line: 'Start refused: only approximate location', view: { startError: REFUSALS.approximate, list: 'some' } },
+        { id: 'B4i', line: 'Start refused: location off', view: { startError: REFUSALS.off, list: 'some' } },
+        { id: 'B4j', line: 'Start refused: too little space', view: { startError: REFUSALS.space, list: 'some' } },
+        { id: 'B4k', line: 'Start refused: no accelerometer', view: { startError: REFUSALS.sensor, list: 'some' } },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B28 radius-scale</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2236px; box-sizing: border-box; padding: 64px; background: #E4E8EB; font-family: Inter, system-ui, sans-serif; color: #14191F; display: flex; flex-direction: column; gap: 40px">
+<header style="display: flex; flex-direction: column; gap: 8px; max-width: 1400px">
+<p style="margin: 0; font-size: 16px; font-weight: 600; color: #0B4A60">Round v3 · B28 radius-scale</p>
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">Four radii</h1>
+<p style="margin: 0; font-size: 18px; color: #3F4A54">Every corner is small (3 px: a mark, a bar), control (12 px: a button, a field, a tile, a row, an icon’s ground), card (16 px: a card, a sheet, an alert, a note band) or full (a pill, a circle, a badge, a sheet’s handle). Buttons come in from 14 px and fields out from 10 px to the one control corner; alerts and bands go from 12 px to the card’s; a sheet’s top from 22 px to the card’s. Each option is one state, drawn at the Pixel 9’s 485 × 988; a long one is drawn whole, the dashed line where the screen ends and it scrolls.</p>
+</header>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 56px; align-items: start">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 14px">
+<figcaption style="display: flex; align-items: baseline; gap: 12px; min-height: 52px"><span style="flex: none; font-size: 20px; font-weight: 700; color: #FFFFFF; background: #0E5A75; padding: 2px 10px; border-radius: 8px">{{ o.id }}</span><span style="font-size: 18px; font-weight: 500">{{ o.line }}</span></figcaption>
+<div style="box-shadow: 0 1px 2px rgba(20,25,31,0.12), 0 8px 24px rgba(20,25,31,0.10); border-radius: 4px; overflow: hidden; align-self: flex-start">
+<dc-import name="Phone" view="{{ o.view }}" hint-size="485px,988px"></dc-import>
+</div>
+</figure>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2236,"height":2486}}'>
+const A = (change) => Object.assign({ name: '', layout: 'rear', tire: 'LT265/70R17', axle: '3.73', cylinders: '8', transmission: 'stepped' }, change);
+const FORM = (answers, error) => ({ mode: 'add', answers: answers, error: error });
+const R = (showing, reading, extra) => Object.assign({ screen: 'results', vehicles: 'several', list: 'some', showing: showing, reading: reading, fit: 'full' }, extra || {});
+const OPTIONS = [
+  { id: 'B28a', line: 'Recording: buttons, pills, the dot and the badge', view: { status: 'gps', vehicleName: '2004 Chevy Silverado', list: 'some', fit: 'full' } },
+  { id: 'B28b', line: 'The form: fields and tiles on the control corner', view: { screen: 'form', vehicles: 'several', form: FORM(A({ name: 'Shop truck' }), null) } },
+  { id: 'B28c', line: 'The pick: a sheet’s top on the card corner, its rows on the control’s', view: { sheet: 'pick', vehicles: 'several', list: 'some' } },
+  { id: 'B28d', line: 'A refusal: an alert on the card corner', view: { vehicles: 'several', startError: 'Location is turned off on this device. Your speed comes from it, so turn it on, then tap Start.', list: 'some' } },
+  { id: 'B28e', line: 'The results: marks and bars on the small corner, rows on the control’s', view: R('b72e0d15.csv', 'silverado') },
+  { id: 'B28f', line: 'The guide: its tabs and bands', view: { screen: 'guide', guide: { page: 2, from: 'start' }, vehicles: 'several', fit: 'full' } },
+];
+class Component extends DCLogic {
+  renderVals() {
+    return { options: OPTIONS };
+  }
+}
+</script>
+</body>
+</html>
