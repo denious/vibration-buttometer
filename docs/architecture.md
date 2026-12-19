@@ -90,6 +90,7 @@ The design session draws and the builder builds, never the same session: a desig
 | The contracts | The recorder's example read by the format's reader; every example answer read by the app and drawn; answers from a newer server, with parts this app doesn't know | Every change |
 | The trip | The reader against a fake server: closed mid-send, closed mid-wait, no signal, a server that isn't taking drives, a drive the server lost, one it won't take, one that isn't kept, one whose recording can't be opened | Every change |
 | The words of a failure | The app's list against the newest design's | Every change |
+| The ways through the app | The app drawn on a device that isn't there, and every control on every screen pressed, with the phone's Back, on a new phone and on every kind of bad day: nothing dead, no dead end, nothing out of reach, and each one leading where [the map](navigation.md) says | Every change |
 | The screens | Each state beside its option of the design, in the browser (`/check.html`), and the design system's check | Every change to a screen |
 | All of the above that runs without a person | `npm run verify`, on the PC before a push and on GitHub after it, from a clean copy | Every push |
 | The phone | The debug app over USB (`npm run phone`), then real drives | Each version |

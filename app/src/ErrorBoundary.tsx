@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
 
 import { Recorder } from '@buttometer/recorder';
 
@@ -14,7 +15,7 @@ interface State {
 /**
  * React's own catch for a screen that throws while drawing: the page the design draws for it (B48) instead of a
  * blank one, and the real error with its component stack in the console. A recording keeps going, since the recorder
- * runs outside the page, and the page says so; Reload brings its check screen back.
+ * runs outside the page, and the page says so; Reload brings its check screen back. The system's Back leaves the app.
  */
 export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { failed: false, recording: false, noMail: false };
@@ -25,6 +26,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(error, info.componentStack);
+    // The app's own listener went with its screens, and where nothing listens, Back does nothing.
+    void CapacitorApp.addListener('backButton', () => void CapacitorApp.minimizeApp());
     Recorder.status().then(
       (s) => this.setState({ recording: s.recording }),
       (e: unknown) => console.error(e),

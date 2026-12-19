@@ -50,7 +50,7 @@ A build knows its server by `VITE_SERVER`, an address such as `https://drives.ex
 | `fixtures/` | An example recording written by the recorder's own code, and example answers |
 | `design/` | The newest design round: the spec the screens are built to |
 | `scripts/` | The design system's check, the phone over USB, and the check that this repository stands alone |
-| `docs/` | [How it is built](docs/architecture.md), [the recording format](docs/recording-format.md), [the server's calls](docs/server-calls.md), [the design system](docs/design/system.md) and [its rounds](docs/design/rounds.md) |
+| `docs/` | [How it is built](docs/architecture.md), [the recording format](docs/recording-format.md), [the server's calls](docs/server-calls.md), [every screen and where each button leads](docs/navigation.md), [the design system](docs/design/system.md) and [its rounds](docs/design/rounds.md) |
 
 ## Taking part
 
