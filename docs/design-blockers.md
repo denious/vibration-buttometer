@@ -42,4 +42,11 @@ It goes in a round when the work it draws is taken up.
 - **Built for now:** As drawn.
 - **Needed:** The form with the VIN, empty, being looked up, found, not found and with no signal; what it filled in told apart from what the owner typed; the axle ratio's choices, its "Don't know" and the all-wheel-drive note; the ask to double-check; and on the results, the message that the drive read another ratio, with the way to the vehicle's form to correct it.
 
-The next number is B49.
+### B49 first-open · The app opens on what it does
+
+- **App:** The first open is one page about what the app does for the owner: it finds which part shakes the vehicle, from one drive, and rates each part, worst first. It says in a few steps how that goes: fix the device in place, drive, park, read the answers. From it the owner can open the example result, or go on to the check screen. It asks for nothing, and says nothing about location, sending or keeping. It shows until the owner goes on, and never again. The page on why the app asks for location comes only at Start, right before the device's own prompt, and is a short notice: that the app collects location data, the road speed, from Start to Stop and with the screen off too; what for; that it is sent with the drive and kept unless that is turned off in Settings; and that the position is never saved or sent. Settings holds the switch for keeping each drive, with its one line, and a plain link to the privacy policy, last on the page. What is and isn't sent, item by item, is in the policy and on no screen.
+- **Design today:** Two pages at the first open, before anything says what the app does: why it asks for location, then what is sent, with the switch, both lists and the privacy policy's link. The same location page at Start, and the same lists and switch in Settings.
+- **Built for now:** As drawn.
+- **Needed:** The opening page, with its ways to the example and to the check screen, and back from the example; the location page at Start as a short notice, read at a glance while parked; Settings without its two lists; and the paths from the first open to the first recording, with location allowed, refused, and "Not now".
+
+The next number is B50.
