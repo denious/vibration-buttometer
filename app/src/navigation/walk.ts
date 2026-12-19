@@ -42,6 +42,8 @@ export interface Place {
   exits: Exit[];
   /** The controls seen here held back, such as a Start with no place chosen. */
   waiting: Set<string>;
+  /** The controls with no name a screen reader can read. */
+  unnamed: Set<string>;
 }
 
 interface Known {
@@ -107,6 +109,7 @@ export async function walk(is: Circumstances, stage: Stage, leads: Leads = new M
     for (const t of here.todo) if (path.length < t.path.length && onward(t.control)) t.path = [...path];
     for (const c of controlsOf(page)) {
       if (c.waits) here.place.waiting.add(c.kind);
+      if (c.el && !nameOf(c.el)) here.place.unnamed.add(c.name || c.el.outerHTML.slice(0, 80));
       if (is.drivesOnly && NOT_THE_DRIVES.includes(c.kind)) continue;
       if (c.set || c.waits || before.get(`${here.place.name} · ${c.kind}`) === false || here.kinds.has(c.kind + c.name) || (here.kinds.has(c.kind) && here.place !== seen)) continue;
       here.kinds.add(c.kind).add(c.kind + c.name);
@@ -224,6 +227,12 @@ function touch(el: HTMLElement, device: Device): void {
   el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: (++device.touches * 37) % 300 }));
 }
 
+/** The name Android's accessibility tree is sure to get: an input's own, since a label alone left a switch with none. A chart to touch is a picture, named as one. */
+function nameOf(el: HTMLElement): string {
+  if (el.classList.contains('touchable')) return el.closest('[role="img"]')?.getAttribute('aria-label') ?? '';
+  return el.getAttribute('aria-label') ?? (el instanceof HTMLInputElement ? '' : (el.textContent ?? '').trim());
+}
+
 /** What a control is called: its own name, else its label's words, else its own. */
 function saidBy(el: HTMLElement): string {
   const label = el instanceof HTMLInputElement ? (el.labels?.[0] ?? el.closest('label')) : null;
@@ -267,7 +276,7 @@ function placeOf(view: View | null, page: HTMLElement, device: Device): Place {
   const texts = (selector: string) => [...page.querySelectorAll(selector)].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim());
   const heading = texts('[role="dialog"] h2')[0] ?? texts('h1')[0] ?? '';
   const said = [...texts('h1, h2, [role="alert"], [role="status"], .alert, .row-state, .rec-plain, .lead, .readout')];
-  const at = (name: string, ...more: unknown[]): Place => ({ name, key: [name, ...more.filter((m) => m !== null && m !== undefined && m !== false && m !== '')].join(' · '), view, heading, said, exits: [], waiting: new Set() });
+  const at = (name: string, ...more: unknown[]): Place => ({ name, key: [name, ...more.filter((m) => m !== null && m !== undefined && m !== false && m !== '')].join(' · '), view, heading, said, exits: [], waiting: new Set(), unnamed: new Set() });
   if (device.did.at(-1) === 'reloads') return at(AGAIN);
   if (!view) return at('Something went wrong', device.is.recording && 'while recording', texts('.address')[0]);
   const { flow: f, garage } = view;

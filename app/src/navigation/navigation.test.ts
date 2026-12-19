@@ -142,6 +142,10 @@ describe('every control', () => {
     expect(dead.map(named)).toEqual([]);
   });
 
+  it('has a name that a screen reader gets', () => {
+    expect(everywhere().flatMap(({ place }) => [...place.unnamed].map((name) => `${place.name}: ${name}`))).toEqual([]);
+  });
+
   it('that waits for something comes free', () => {
     const pressed = new Set(presses().map(({ place, exit }) => `${place.name}: ${exit.kind}`));
     const never = everywhere().flatMap(({ place }) => [...place.waiting].map((kind) => `${place.name}: ${kind}`)).filter((x) => !pressed.has(x));

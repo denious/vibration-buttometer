@@ -94,8 +94,8 @@ export type Tap =
   | { type: 'listAgain' }
   | { type: 'report'; name: Reported };
 
-// Each radio is named for its choice as well as wrapped in its label: the system's accessibility tree, which
-// TalkBack and the device checks read, otherwise gets a radio with no name.
+// Each input has a name of its own as well as its label: the system's accessibility tree, which TalkBack and the
+// device checks read, otherwise gets a radio or a switch with no name.
 
 export function Phone({ view, act }: { view: View; act: (t: Tap) => void }) {
   const { flow } = view;
@@ -539,6 +539,7 @@ function FormScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
       <input
         id={`${uid}-${f}`}
         type="text"
+        aria-label={label}
         autoComplete="off"
         inputMode={inputMode}
         value={a[f]}
@@ -777,7 +778,7 @@ function SendingScreen({ view, act, where }: { view: View; act: (t: Tap) => void
         <section aria-label="Keeping" className="card send">
           <label className="switch-row">
             <span className="switch-name">Keep each drive</span>
-            <input type="checkbox" role="switch" checked={view.keep} onChange={() => act({ type: 'toggleKeep' })} />
+            <input type="checkbox" role="switch" aria-label="Keep each drive" checked={view.keep} onChange={() => act({ type: 'toggleKeep' })} />
             <span aria-hidden="true" className={view.keep ? 'switch on' : 'switch'}>
               <span />
             </span>
