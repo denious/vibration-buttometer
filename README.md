@@ -8,11 +8,13 @@ It is a guide, not a certified measurement.
 
 **Where it stands:** in development, with no release yet.
 
-## Why the code is public
+## Open on purpose
 
-**So anyone can check what it takes.** The app chooses what leaves the phone, and all of the app is here. The server that reads the drives is private, but it gets only what this code sends it, so all it can know is in plain sight. A drive holds the shake, the GPS speed, the phone's model and the answers about the vehicle. It holds no position, no date or time of day, no name, and no ID for the person, the phone or the install. [The list of what is sent](app/src/sending.ts) is short and a test holds it, what a recording holds is an [open format](docs/recording-format.md), and what the app and the server say to each other is [written down](docs/server-calls.md). The one thing a phone shows any server it calls, its IP address, isn't kept.
+This app is made for the people who use it. Its code is public so that anyone can see that it is safe.
 
-**Because nothing in it is a secret.** An Android app can be taken apart and read by anyone who has it, whether its code is public or not. So there is no key, token or password in this one, and nothing about it counts on the code being hard to see: [the rules it is built to](docs/architecture.md#nothing-in-the-app-is-secret).
+**You can see everything it sends.** The app alone chooses what leaves the phone, and the whole app is here. A drive holds the shake, the GPS speed, the phone's model and the answers about the vehicle. It holds no position, no date or time of day, no name, and no ID for you, your phone or the install, and no IP address is kept. [The list of what is sent](app/src/sending.ts) is short and a test holds it, what a recording holds is an [open format](docs/recording-format.md), and what the app and the server say to each other is [written down](docs/server-calls.md).
+
+**There is nothing in it to steal.** Anyone who has an Android app can take it apart and read it, so this one has no key, token or password inside. What keeps it safe is how it is built, and that is [written down too](docs/architecture.md#nothing-in-the-app-is-secret).
 
 ## How it works
 

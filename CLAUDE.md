@@ -19,7 +19,7 @@
 
 | Command | Does |
 |---|---|
-| `npm run verify` | The gate before every push: that the repository stands alone, the type check, the design system's check, then the TypeScript and Kotlin tests |
+| `npm run verify` | The gate before every push: that the repository stands alone, the type check, the design system's check, then the TypeScript and Kotlin tests. GitHub runs it again on every push (`.github/workflows/checks.yml`) |
 | `npm run dev` | The app's screens in the desktop browser, with the recorder's stand-in and an example answer; `/check.html` draws each option of the newest design round with them, to check beside the round's pages |
 | `npm run design` | The design system's check, with its score: the newest round's Phone against its `drift.json`, and the app's styles against `app/drift.json`. Its other ways (`--allowed`, `--save`, `--json`) are on the system page |
 | `npm run alone` | That nothing here comes from outside: no import that leaves the folder, no package that isn't here or on npm, no link to a page that isn't here, no path on somebody's own machine |
