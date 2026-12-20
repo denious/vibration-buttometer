@@ -81,7 +81,7 @@ The design is HTML and CSS in the repo: one folder a round, `design/package-v<N>
 | QA | The app runs in the desktop browser with the stand-in recorder, then on the phone |
 | Close | The round and its build land together, on the maintainer's word, and the round before it leaves the repository. What the build or the QA finds goes back to the design session as a point release (v1.1) |
 
-The design session draws and the builder builds, never the same session: a design drawn to match the code its session is about to write isn't a design. Design rounds have their own versions (v1, then v1.1 for a point release).
+The design session draws and the builder builds, never the same session: a design drawn to match the code its session is about to write isn't a design. The rounds are files here, rather than a hosted design canvas, so that each is reviewed with its build and checked by its text, where a canvas is drawn from one account and checked only by screenshots. Design rounds have their own versions (v1, then v1.1 for a point release).
 
 ## How it is tested
 
@@ -92,5 +92,5 @@ The design session draws and the builder builds, never the same session: a desig
 | The words of a failure | The app's list against the newest design's | Every change |
 | The ways through the app | The app drawn on a device that isn't there, and every control on every screen pressed, with the phone's Back, on a new phone and on every kind of bad day: nothing dead, no dead end, nothing out of reach, and each one leading where [the map](navigation.md) says | Every change |
 | The screens | Each state beside its option of the design, in the browser (`/check.html`), and the design system's check | Every change to a screen |
-| All of the above that runs without a person | `npm run verify`, on the PC before a push that changes more than pages, and on GitHub after every push, from a clean copy | Every push |
+| All of the above that runs without a person | `npm run verify`, on the PC before a push that changes more than pages, and on GitHub after every push, from a clean copy. GitHub runs it free for a public repository, and `main` there can't be rewritten or deleted | Every push |
 | The phone | The debug app over USB (`npm run phone`), then real drives | Each version |

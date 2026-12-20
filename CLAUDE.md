@@ -6,7 +6,7 @@
 |---|---|---|
 | 1 | The app records, asks, sends and draws. It never reads a drive: what comes back from the server is drawn as it came | [docs/architecture.md](docs/architecture.md#the-modules) |
 | 2 | This repository stands alone: it builds, runs and passes its tests from a fresh clone, and takes nothing from outside it | `npm run alone` |
-| 3 | Nothing about how the server reads or stores a drive is written here, and no path on somebody's own machine. Publishing can't be undone | policy; `npm run alone` for the paths |
+| 3 | Nothing about how the server reads or stores a drive is written here, and no path on somebody's own machine. Commits carry GitHub's no-reply address. Publishing can't be undone | policy; `npm run alone` for the paths |
 | 4 | The recording format and the server's calls are contracts: old recordings are read for good, and old apps stay on phones for years. Parts are only added; anything else is a new version | [docs/recording-format.md](docs/recording-format.md), [docs/server-calls.md](docs/server-calls.md); the tests read `fixtures/` |
 | 5 | What is sent is named: a note goes with a drive only when it is listed in `app/src/sending.ts`. Never a position, a date or a time of day, the vehicle's name, or an ID for the phone, the install or the person | `app/src/sending.test.ts` |
 | 6 | Recordings stay out of the repository | `.gitignore` |
