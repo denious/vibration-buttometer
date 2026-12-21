@@ -1,6 +1,7 @@
 """Vibration Buttometer, 8-bit logo: a 32x32 icon (a tach-style dial with the
 needle in the red and a spectrum with one tall spike) and a banner with the
-name in a 5x7 pixel font. Writes SVG (one rect per run of pixels) and PNG.
+name in a 5x7 pixel font. Writes SVG (one rect per run of pixels) and PNG, and the
+app's own icon into its Android project.
 """
 import math
 import os
@@ -8,6 +9,7 @@ import os
 from PIL import Image
 
 OUT = os.path.dirname(os.path.abspath(__file__))
+ANDROID = os.path.join(OUT, "..", "app", "android", "app", "src", "main", "res", "drawable")
 
 BG = (26, 28, 44)
 RIM = (51, 60, 87)
@@ -167,12 +169,60 @@ def save(g, name, scale):
             x = x1
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w * scale}" height="{h * scale}" '
            f'shape-rendering="crispEdges">\n' + "\n".join(rects) + "\n</svg>\n")
-    with open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8") as f:
+    with open(os.path.join(OUT, name + ".svg"), "w", encoding="utf-8", newline="\n") as f:
         f.write(svg)
+
+
+def android():
+    """The app's icon as Android takes it, a drawing over a ground it cuts to any shape, and a one-color drawing for a
+    home screen that tints its icons. The icon's frame and ground are left out: the ground is the color in
+    res/values/ic_launcher_background.xml. A pixel here is 2 dp of the 108, so it is sharp at every density, and all of
+    it lies in the 66 dp circle that no shape cuts into.
+    """
+    g = icon()
+    n = len(g)
+    # the frame, by where it is, since the spectrum's floor has its color
+    drawn = {
+        (x, y): g[y][x]
+        for y in range(3, n - 3)
+        for x in range(3, n - 3)
+        if g[y][x] not in (None, BG)
+    }
+    xs, ys = [x for x, _ in drawn], [y for _, y in drawn]
+    left = (54 - (min(xs) + max(xs) + 1)) // 2
+    top = (54 - (min(ys) + max(ys) + 1)) // 2
+    hub = {(15, 18), (16, 18), (15, 19), (16, 19)}
+    one = {at: WHITE for at, c in drawn.items() if c != FACE and (c != WHITE or at in hub)}
+
+    def write(name, cells):
+        paths = []
+        for c in dict.fromkeys(cells.values()):
+            runs = []
+            for y in range(n):
+                x = 0
+                while x < n:
+                    x1 = x
+                    while cells.get((x1, y)) == c:
+                        x1 += 1
+                    if x1 > x:
+                        runs.append(f"M{x + left},{y + top}h{x1 - x}v1h-{x1 - x}z")
+                    x = max(x1, x + 1)
+            paths.append(f'    <path android:fillColor="#{c[0]:02X}{c[1]:02X}{c[2]:02X}" android:pathData="{"".join(runs)}" />')
+        xml = (
+            '<?xml version="1.0" encoding="utf-8"?>\n<!-- Drawn by logo/logo.py: change it there. -->\n'
+            '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"'
+            ' android:viewportWidth="54" android:viewportHeight="54">\n' + "\n".join(paths) + "\n</vector>\n"
+        )
+        with open(os.path.join(ANDROID, name + ".xml"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(xml)
+
+    write("ic_launcher_foreground", drawn)
+    write("ic_launcher_monochrome", one)
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     save(icon(), "icon", 16)
     save(banner(), "banner", 6)
+    android()
     print("written:", sorted(os.listdir(OUT)))

@@ -20,4 +20,16 @@ describe('the Android shell wears the design system', () => {
     expect(styles).toContain('<item name="android:windowBackground">@color/ground</item>');
     expect(styles).toContain('<item name="windowSplashScreenBackground">@color/ground</item>');
   });
+
+  it('has the logo for its icon, on the home screen and at the start', () => {
+    const logo = read('../../logo/icon.svg').toUpperCase();
+    const colors = (xml: string) => [...xml.matchAll(/#[0-9A-F]{6}/gi)].map((m) => m[0].toUpperCase());
+    for (const file of ['values/ic_launcher_background.xml', 'drawable/ic_launcher_foreground.xml'])
+      for (const color of colors(read(`${RES}/${file}`))) expect(logo).toContain(color);
+    for (const name of ['ic_launcher', 'ic_launcher_round']) {
+      const icon = read(`${RES}/mipmap-anydpi-v26/${name}.xml`);
+      for (const part of ['@color/ic_launcher_background', '@drawable/ic_launcher_foreground', '@drawable/ic_launcher_monochrome']) expect(icon).toContain(part);
+    }
+    expect(read(`${RES}/values/styles.xml`)).toContain('<item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>');
+  });
 });

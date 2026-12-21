@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn by logo/logo.py: change it there. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="54" android:viewportHeight="54">
+    <path android:fillColor="#FFCD75" android:pathData="M25,16h4v1h-4zM22,17h10v1h-10zM23,18h9v1h-9zM31,19h1v1h-1z" />
+    <path android:fillColor="#73EFF7" android:pathData="M15,18h1v1h-1zM38,18h1v1h-1zM14,19h1v1h-1zM39,19h1v1h-1zM14,20h1v1h-1zM39,20h1v1h-1zM14,21h1v1h-1zM39,21h1v1h-1zM15,22h1v1h-1zM38,22h1v1h-1z" />
+    <path android:fillColor="#38B764" android:pathData="M20,18h3v1h-3zM19,19h4v1h-4zM18,20h4v1h-4zM17,21h3v1h-3zM17,22h3v1h-3zM16,23h3v1h-3zM16,24h2v1h-2zM16,25h2v1h-2zM15,26h3v1h-3zM15,27h3v1h-3zM15,28h3v1h-3zM21,34h1v1h-1zM18,35h1v1h-1zM21,35h1v1h-1zM24,35h1v1h-1zM28,35h1v1h-1zM33,35h1v1h-1zM17,36h3v1h-3zM21,36h2v1h-2zM24,36h2v1h-2zM27,36h2v1h-2zM32,36h2v1h-2zM35,36h2v1h-2z" />
+    <path android:fillColor="#EF7D57" android:pathData="M32,18h2v1h-2zM32,19h3v1h-3zM32,20h4v1h-4zM34,21h3v1h-3zM34,22h3v1h-3zM35,23h3v1h-3zM36,24h2v1h-2zM36,25h2v1h-2zM36,26h3v1h-3zM36,27h3v1h-3zM36,28h3v1h-3zM30,31h1v1h-1zM30,32h1v1h-1zM30,33h1v1h-1zM30,34h1v1h-1zM30,35h1v1h-1zM30,36h1v1h-1z" />
+    <path android:fillColor="#252C4E" android:pathData="M23,19h8v1h-8zM22,20h5v1h-5zM28,20h4v1h-4zM20,21h3v1h-3zM24,21h6v1h-6zM31,21h3v1h-3zM20,22h12v1h-12zM19,23h12v1h-12zM33,23h2v1h-2zM18,24h2v1h-2zM21,24h8v1h-8zM32,24h1v1h-1zM34,24h2v1h-2zM18,25h10v1h-10zM30,25h6v1h-6zM18,26h9v1h-9zM29,26h7v1h-7zM18,27h1v1h-1zM20,27h6v1h-6zM28,27h6v1h-6zM35,27h1v1h-1zM18,28h8v1h-8zM28,28h8v1h-8z" />
+    <path android:fillColor="#F4F4F4" android:pathData="M27,20h1v1h-1zM23,21h1v1h-1zM30,21h1v1h-1zM20,24h1v1h-1zM33,24h1v1h-1zM19,27h1v1h-1zM26,27h2v1h-2zM34,27h1v1h-1zM26,28h2v1h-2z" />
+    <path android:fillColor="#B13E53" android:pathData="M32,22h2v1h-2zM31,23h2v1h-2zM29,24h3v1h-3zM28,25h2v1h-2zM27,26h2v1h-2z" />
+    <path android:fillColor="#333C57" android:pathData="M16,37h22v1h-22z" />
+</vector>
