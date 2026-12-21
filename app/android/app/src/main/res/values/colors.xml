@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The design system's ground, for what Android draws around the screens: the system bars and the splash. A resource
+     can't read design/tokens.css, so shell.test.ts holds this one and values-night's to it. -->
+<resources>
+    <color name="ground">#FFFFFF</color>
+</resources>
