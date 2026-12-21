@@ -13,7 +13,7 @@
     "typecheck": "npm run typecheck -w @buttometer/format && npm run build -w @buttometer/recorder && tsc -b app && tsc -p tsconfig.tests.json",
     "test": "vitest run",
     "test:android": "npm run build && npx -w @buttometer/app cap sync android && node scripts/gradlew.mjs app/android :buttometer-recorder:testDebugUnitTest",
-    "design": "node scripts/design_drift.mjs && node scripts/design_drift.mjs --allowed app/drift.json app/src/index.css app/src/Phone.tsx app/src/results.ts",
+    "design": "node scripts/design_drift.mjs",
     "alone": "node scripts/alone.mjs",
     "verify": "npm run alone && npm run typecheck && npm run design && npm test && npm run test:android",
     "apk": "npm run build -w @buttometer/recorder && npm run apk -w @buttometer/app",

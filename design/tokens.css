@@ -1,0 +1,166 @@
+/*
+ * The design system's tokens: the one source of every value the app's screens are drawn in, by these names.
+ * The system page, docs/design/system.md, says what each is for and how a value maps onto one.
+ * A size is multiplied by the text scale where it is used: calc(var(--text-body) * var(--ts)).
+ *
+ * Two themes. The light is the default. The dark is drawn under data-theme="dark", and by the device's own setting
+ * where no data-theme is forced. Its values stand twice, since a media query and a selector can't share a rule:
+ * a change to one block is made in the other.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* color: grounds, and the shade behind a sheet */
+  --ground: #FFFFFF;
+  --ground-soft: #F7F7F8;
+  --surface: #FFFFFF;
+  --scrim: rgba(0, 0, 0, 0.4);
+
+  /* color: ink */
+  --ink: #101014;
+  --ink-soft: #5C5C66;
+  --ink-faint: #71717B;
+
+  /* color: lines */
+  --line: #E5E5E7;
+  --line-strong: #949498;
+
+  /* color: the accent; its tint is the accent at 8% on the surface */
+  --accent: #0078D4;
+  --accent-ink: #106EBE;
+  --accent-tint: #EBF4FC;
+  --on-accent: #FFFFFF;
+
+  /* color: a warning or a refusal; its ground is the red at 8% on the surface, its line at 45% */
+  --warn: #B91C1C;
+  --warn-ink: #991B1B;
+  --warn-ground: #F9EDED;
+  --warn-line: #E09999;
+
+  /* color: a chart's bands behind an answer's line, by its stars, five green to one red: five hues at 16% on the surface */
+  --band-5: #DCF6E5;
+  --band-4: #EBF7DA;
+  --band-3: #FCF3D7;
+  --band-2: #FEE9DA;
+  --band-1: #FCE1E1;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* color: grounds, and the shade behind a sheet */
+  --ground: #0B0B0D;
+  --ground-soft: #131316;
+  --surface: #17171A;
+  --scrim: rgba(0, 0, 0, 0.4);
+
+  /* color: ink */
+  --ink: #F4F4F5;
+  --ink-soft: #A1A1AA;
+  --ink-faint: #7F7F88;
+
+  /* color: lines */
+  --line: #26262B;
+  --line-strong: #5D5D64;
+
+  /* color: the accent; its tint is the accent at 16% on the surface */
+  --accent: #4DA3E8;
+  --accent-ink: #7CC0F0;
+  --accent-tint: #202D3B;
+  --on-accent: #06131F;
+
+  /* color: a warning or a refusal; its ground is the red at 16% on the surface, its line at 45% */
+  --warn: #F87171;
+  --warn-ink: #FCA5A5;
+  --warn-ground: #3B2528;
+  --warn-line: #7C4041;
+
+  /* color: a chart's bands behind an answer's line, by its stars, five green to one red: five hues at 16% on the surface */
+  --band-5: #193325;
+  --band-4: #283419;
+  --band-3: #393017;
+  --band-2: #3B2619;
+  --band-1: #3A1E21;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --ground: #0B0B0D;
+    --ground-soft: #131316;
+    --surface: #17171A;
+    --scrim: rgba(0, 0, 0, 0.4);
+
+    --ink: #F4F4F5;
+    --ink-soft: #A1A1AA;
+    --ink-faint: #7F7F88;
+
+    --line: #26262B;
+    --line-strong: #5D5D64;
+
+    --accent: #4DA3E8;
+    --accent-ink: #7CC0F0;
+    --accent-tint: #202D3B;
+    --on-accent: #06131F;
+
+    --warn: #F87171;
+    --warn-ink: #FCA5A5;
+    --warn-ground: #3B2528;
+    --warn-line: #7C4041;
+
+    --band-5: #193325;
+    --band-4: #283419;
+    --band-3: #393017;
+    --band-2: #3B2619;
+    --band-1: #3A1E21;
+  }
+}
+
+:root {
+  /* type: sizes at 100% text */
+  --text-small: 15px;
+  --text-body: 18px;
+  --text-title: 22px;
+  --text-display: 26px;
+
+  /* type: weights */
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* spacing: gap, padding, margin, smallest to largest */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 6px;
+  --space-sm: 8px;
+  --space-md: 10px;
+  --space-lg: 12px;
+  --space-2xl: 16px;
+  --space-3xl: 20px;
+  --space-4xl: 32px;
+
+  /* radius: by what the part is */
+  --radius-small: 4px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-full: 9999px;
+}
+
+/* A web page's larger steps. The app's website takes them beside everything above; no screen of the app uses one. */
+:root {
+  /* type: a page's headline, on a phone; its size from 600px wide follows */
+  --text-page-display: 26px;
+
+  /* spacing: a page's gutters and the room between its parts, smallest to largest */
+  --space-page-sm: 24px;
+  --space-page-md: 48px;
+  --space-page-lg: 64px;
+  --space-page-xl: 80px;
+}
+
+@media (min-width: 600px) {
+  :root {
+    --text-page-display: 44px;
+  }
+}

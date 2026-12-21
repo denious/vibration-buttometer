@@ -57,7 +57,7 @@ export function starsLabel(stars: Stars | null): string {
 /** The pale band of a star count, five pale green to one pale red. */
 const BANDS: Record<number, string> = { 1: 'var(--band-1)', 2: 'var(--band-2)', 3: 'var(--band-3)', 4: 'var(--band-4)', 5: 'var(--band-5)' };
 export function bandColor(stars: number | null): string {
-  return stars == null ? 'var(--ground)' : BANDS[stars];
+  return stars == null ? 'var(--ground-soft)' : BANDS[stars];
 }
 /** Why an answer wasn't checked. */
 export function notCheckedText(why: AnswerReading['why']): string {

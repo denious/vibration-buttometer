@@ -49,9 +49,9 @@ A build knows its server by `VITE_SERVER`, an address such as `https://drives.ex
 | `recorder/` | The recorder: a Capacitor plugin, native Kotlin on Android, with a stand-in for the browser |
 | `format/` | What the app shares with the server: the recording format's reader, the vehicle's profile, the result's shape, the calls |
 | `fixtures/` | An example recording written by the recorder's own code, and example answers |
-| `design/` | The newest design round: the spec the screens are built to |
+| `design/` | The design system's tokens: every color, type size, weight, space and radius the screens are drawn in |
 | `scripts/` | The design system's check, the phone over USB, and the check that this repository stands alone |
-| `docs/` | [How it is built](docs/architecture.md), [the recording format](docs/recording-format.md), [the server's calls](docs/server-calls.md), [every screen and where each button leads](docs/navigation.md), [the design system](docs/design/system.md) and [its rounds](docs/design/rounds.md) |
+| `docs/` | [How it is built](docs/architecture.md), [the recording format](docs/recording-format.md), [the server's calls](docs/server-calls.md), [every screen and where each button leads](docs/navigation.md), [the design system](docs/design/system.md) |
 
 ## Taking part
 

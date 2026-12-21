@@ -41,11 +41,6 @@ recordings/
 *.zip
 !/fixtures/recording-v1.csv
 
-# The design pages' runtime and its guide: they come with the design tool and aren't this repository's to publish
-# (docs/design/rounds.md, step 0)
-/design/*/support.js
-/docs/design/format.md
-
 # Claude Code: only the preview settings anyone can use
 CLAUDE.local.md
 .claude/*

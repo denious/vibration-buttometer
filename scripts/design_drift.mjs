@@ -1,14 +1,15 @@
 // The design system's check: every color, type size, weight, spacing and radius in the given files is a token
-// of the newest design folder's tokens.css, or a value its drift.json already lists. docs/design/system.md owns the rules.
+// of design/tokens.css, or a value their allowed list already holds. docs/design/system.md owns the rules.
 //
-//   node scripts/design_drift.mjs                      the newest design folder's Phone.dc.html
+//   node scripts/design_drift.mjs                      the app's styles against app/drift.json
 //   node scripts/design_drift.mjs --save               the same, and write what is written out as the allowed list
-//   node scripts/design_drift.mjs --allowed <json> <file>...   other files, such as the app's styles, against their own list
+//   node scripts/design_drift.mjs --allowed <json> <file>...   other files against a list of their own
+//   node scripts/design_drift.mjs --tokens <css> ...   against other tokens, such as a design's that is still being drawn
 //   node scripts/design_drift.mjs --json               the report as JSON
 //
 // Exits 1 when a value is written out that the allowed list doesn't hold, or more often than it holds it,
 // or when a var() names no token.
-import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,22 +17,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CATEGORIES = ['color', 'size', 'weight', 'space', 'radius'];
 /** Custom properties that are no tokens: set where they are used. */
 const LOCAL_VARS = new Set(['ts']);
-
-/** The newest design/package-v<N>/, by version number. */
-export function newestPackage(root = ROOT) {
-  const versions = readdirSync(join(root, 'design'))
-    .map((name) => ({ name, v: /^package-v(\d+(?:\.\d+)*)$/.exec(name) }))
-    .filter((x) => x.v)
-    .map((x) => ({ name: x.name, parts: x.v[1].split('.').map(Number) }));
-  versions.sort((a, b) => {
-    for (let i = 0; i < Math.max(a.parts.length, b.parts.length); i++) {
-      const d = (a.parts[i] || 0) - (b.parts[i] || 0);
-      if (d) return d;
-    }
-    return 0;
-  });
-  return join(root, 'design', versions[versions.length - 1].name);
-}
+/** The app's own: the tokens, the files drawn in them, and what they still write out. */
+const TOKENS = join(ROOT, 'design', 'tokens.css');
+const APP_FILES = ['app/src/index.css', 'app/src/Phone.tsx', 'app/src/results.ts'].map((f) => join(ROOT, f));
+const APP_ALLOWED = join(ROOT, 'app', 'drift.json');
 
 /** A token's category, from its name: text-, weight-, space-, radius-; anything else is a color. */
 export function categoryOf(name) {
@@ -210,10 +199,9 @@ function main(argv) {
   const option = (name) => { const i = args.indexOf(name); if (i < 0) return null; return args.splice(i, 2)[1]; };
   const save = flag('--save');
   const json = flag('--json');
-  const pkg = newestPackage();
-  const tokensFile = join(pkg, 'tokens.css');
-  const allowedFile = resolve(option('--allowed') || join(pkg, 'drift.json'));
-  const files = (args.length ? args : [join(pkg, 'Phone.dc.html')]).map((f) => resolve(f));
+  const tokensFile = resolve(option('--tokens') || TOKENS);
+  const allowedFile = resolve(option('--allowed') || APP_ALLOWED);
+  const files = args.length ? args.map((f) => resolve(f)) : APP_FILES;
   const tokens = parseTokens(readFileSync(tokensFile, 'utf8'));
   const rep = report(files, tokens);
   if (save) writeFileSync(allowedFile, JSON.stringify(allowedFrom(rep), null, 2) + '\n');

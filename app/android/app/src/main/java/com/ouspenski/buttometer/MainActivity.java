@@ -1,5 +1,6 @@
 package com.ouspenski.buttometer;
 
+import android.content.res.Configuration;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -20,5 +21,12 @@ public class MainActivity extends BridgeActivity {
                 }
             });
         }
+    }
+
+    /** The device went light or dark with the app open (the manifest takes uiMode): the system bars' icons follow it. */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        EdgeToEdge.enable(this);
     }
 }

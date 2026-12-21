@@ -913,12 +913,12 @@ function GuideScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               </div>
               <figure className="spot-figure">
                 <svg viewBox="0 0 400 180" width="100%" role="img" aria-label="A front seat from the side: the device lies against the inner side of the seat’s rail, on the part bolted to the floor, held by two zip ties around the rail." style={{ display: 'block' }}>
-                  <rect x="10" y="150" width="380" height="20" rx="4" style={{ fill: 'var(--line-strong)' }} />
-                  <path d="M286 104L318 18a10 10 0 0 1 12-6l8 3a10 10 0 0 1 6 12l-30 86z" strokeWidth="2" style={{ fill: 'var(--white)', stroke: 'var(--line-dark)' }} />
-                  <rect x="64" y="72" width="246" height="46" rx="18" strokeWidth="2" style={{ fill: 'var(--white)', stroke: 'var(--line-dark)' }} />
-                  <rect x="104" y="116" width="12" height="22" style={{ fill: 'var(--line-dark)' }} />
-                  <rect x="262" y="116" width="12" height="22" style={{ fill: 'var(--line-dark)' }} />
-                  <rect x="56" y="134" width="290" height="16" rx="3" style={{ fill: 'var(--line-dark)' }} />
+                  <rect x="10" y="150" width="380" height="20" rx="4" style={{ fill: 'var(--line)' }} />
+                  <path d="M286 104L318 18a10 10 0 0 1 12-6l8 3a10 10 0 0 1 6 12l-30 86z" strokeWidth="2" style={{ fill: 'var(--surface)', stroke: 'var(--line-strong)' }} />
+                  <rect x="64" y="72" width="246" height="46" rx="18" strokeWidth="2" style={{ fill: 'var(--surface)', stroke: 'var(--line-strong)' }} />
+                  <rect x="104" y="116" width="12" height="22" style={{ fill: 'var(--line-strong)' }} />
+                  <rect x="262" y="116" width="12" height="22" style={{ fill: 'var(--line-strong)' }} />
+                  <rect x="56" y="134" width="290" height="16" rx="3" style={{ fill: 'var(--line-strong)' }} />
                   <circle cx="74" cy="142" r="4" style={{ fill: 'var(--ink-faint)' }} />
                   <circle cx="328" cy="142" r="4" style={{ fill: 'var(--ink-faint)' }} />
                   <rect x="150" y="128" width="78" height="28" rx="5" style={{ fill: 'var(--accent)' }} />
@@ -926,7 +926,7 @@ function GuideScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
                   <rect x="208" y="124" width="6" height="36" rx="2" style={{ fill: 'var(--ink)' }} />
                   <g transform="translate(240 112)">
                     <circle r="12" style={{ fill: 'var(--accent)' }} />
-                    <path d="M-5 0.5l3.5 3.5L5.5-4" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--white)' }} />
+                    <path d="M-5 0.5l3.5 3.5L5.5-4" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--on-accent)' }} />
                   </g>
                 </svg>
               </figure>
@@ -941,14 +941,14 @@ function GuideScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               </div>
               <figure className="spot-figure">
                 <svg viewBox="0 0 400 180" width="100%" role="img" aria-label="A front footwell from above: the device on the floor beside the tunnel, wedged against the mat, with a weight on it." style={{ display: 'block' }}>
-                  <rect x="10" y="10" width="380" height="160" rx="20" strokeWidth="2" style={{ fill: 'var(--ground)', stroke: 'var(--line-dark)' }} />
+                  <rect x="10" y="10" width="380" height="160" rx="20" strokeWidth="2" style={{ fill: 'var(--ground-soft)', stroke: 'var(--line-strong)' }} />
                   <path d="M10 30a20 20 0 0 1 20-20h52v160H30a20 20 0 0 1-20-20z" style={{ fill: 'var(--line-strong)' }} />
-                  <rect x="134" y="28" width="230" height="124" rx="14" strokeWidth="2" style={{ fill: 'var(--line)', stroke: 'var(--line-dark)' }} />
+                  <rect x="134" y="28" width="230" height="124" rx="14" strokeWidth="2" style={{ fill: 'var(--line)', stroke: 'var(--line-strong)' }} />
                   <rect x="92" y="54" width="38" height="72" rx="6" style={{ fill: 'var(--accent)' }} />
                   <rect x="86" y="74" width="50" height="32" rx="9" style={{ fill: 'var(--ink-faint)' }} />
                   <g transform="translate(146 44)">
                     <circle r="12" style={{ fill: 'var(--accent)' }} />
-                    <path d="M-5 0.5l3.5 3.5L5.5-4" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--white)' }} />
+                    <path d="M-5 0.5l3.5 3.5L5.5-4" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--on-accent)' }} />
                   </g>
                 </svg>
               </figure>

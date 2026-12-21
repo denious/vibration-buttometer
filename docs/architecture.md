@@ -49,7 +49,7 @@ Every failure is drawn by the design, with its words, its place and its way out,
 | A vehicle's answer refused | `app/src/vehicles.ts` |
 | A recording that ended early | `app/src/screen.ts` |
 | A drive not sent, or not read | `app/src/way.ts` |
-| Anything else: a Start, a Stop, the list, a Save, a link, a screen that fails to draw, a device too old | `app/src/errors.ts`, the same list as the design's `ERRORS`, held to it by a test |
+| Anything else: a Start, a Stop, the list, a Save, a link, a screen that fails to draw, a device too old | `app/src/errors.ts`, the design's `ERRORS` word for word |
 
 Where the owner can't fix it, Report it opens the device's mail app with the failure's name and the app's version, and nothing else. The device's web view has to be as new as `app/capacitor.config.ts` says, which the build aims at too; an older one gets `app/public/too-old.html`, plain enough to draw there.
 
@@ -64,24 +64,29 @@ Where the owner can't fix it, Report it opens the device's mail app with the fai
 
 ## The version
 
-The app has one version, `app/package.json`'s, written `0.MINOR.PATCH` until the first store release. The Android build reads it there: `versionName` is the version, with `-debug` on a debug build, and `versionCode` is MAJOR×10000 + MINOR×100 + PATCH, so each version installs over the one before. The minor goes up when a build with something new goes on a phone or to testers, the patch for a fix to one. Every recording's `app` note carries the `versionName`, so each drive says which build made it. The internal packages keep their own numbers.
+The app has one version, `app/package.json`'s, `MAJOR.MINOR.PATCH`, set before a build is made and never after, since the build and every recording carry it:
+
+- **Major:** a major release. 1 is the first public one, so it stays 0 until then.
+- **Minor:** a build made for the store, for testers or the public.
+- **Patch:** any other build that goes on a phone: a design round, or a fix.
+
+The Android build reads it there: `versionName` is the version, with `-debug` on a debug build, and `versionCode` is MAJOR×10000 + MINOR×100 + PATCH, so each version installs over the one before, and the minor and the patch stay under 100. Every recording's `app` note carries the `versionName`, so each drive says which build made it. The internal packages keep their own numbers.
 
 A build that goes to testers or to a store is made from a commit that is already here, with nothing changed beside it, and that commit is tagged with the version, as `v1.0.0`. `npm run release` makes such a build and refuses any other; it is signed by hand afterwards, so the key and its password are never the build's. Anyone can open the code a version was made from and compare it with the app on their phone.
 
 ## The design loop
 
-The design is HTML and CSS in the repo: one folder a round, `design/package-v<N>/`, and the newest is the spec the screens are built to. A screen draws only what the design draws; a need it doesn't draw is an entry on the [design blockers](design-blockers.md) page, never improvised in the code. Logic with no pixels is exempt, and looks come second to the data: a round never holds up the recorder.
+The screens are designed outside this repository, in rounds of HTML and CSS boards. A round reaches it only as the design system's tokens, `design/tokens.css` ([the design system](design/system.md)), and the screens built from its boards. A screen draws only what the design draws; a need it doesn't draw waits for a round, never improvised in the code. Logic with no pixels is exempt, and looks come second to the data: a round never holds up the recorder.
 
 | Step | What happens |
 |---|---|
-| Entries | The builder writes each need as an entry on the blockers page, with its rule decided by the maintainer: what the app does, what the design draws today, what the code does meanwhile, what is needed in every state |
-| Design | The builder starts a design session itself, a fresh one sharing the checkout. It copies the newest folder to the next version, draws the answers there with every state and way out, checks its own rendering by page text, and hands over ([design/rounds.md](design/rounds.md)) |
-| Logic | While the round is drawn, the builder builds what the entries decide with no pixels |
-| Build | The builder checks the round against its answers, builds each screen from its file, and puts every state beside its option in the desktop browser |
+| A need | What a screen needs and the design doesn't draw goes to the design with its rule decided: what the app does, in every case. Until a round answers it, the code does only what the rule says, or leaves the part out |
+| Logic | While the round is drawn, what the rule decides with no pixels is built |
+| Build | The round's tokens become `design/tokens.css`, and each screen is built from its board, then drawn by the app beside it in the desktop browser |
 | QA | The app runs in the desktop browser with the stand-in recorder, then on the phone |
-| Close | The round and its build land together, on the maintainer's word, and the round before it leaves the repository. What the build or the QA finds goes back to the design session as a point release (v1.1) |
+| Close | The round's build lands on the maintainer's word. What the build or the QA finds goes back to the design as a point release |
 
-The design session draws and the builder builds, never the same session: a design drawn to match the code its session is about to write isn't a design. The rounds are files here, rather than a hosted design canvas, so that each is reviewed with its build and checked by its text, where a canvas is drawn from one account and checked only by screenshots. Design rounds have their own versions (v1, then v1.1 for a point release).
+Whoever draws a round doesn't build it: a design drawn to match the code its author is about to write isn't a design. A round takes the version of the app it is built into, such as 0.10.2; the first five, before that, were v1 to v5.
 
 ## How it is tested
 
@@ -89,8 +94,8 @@ The design session draws and the builder builds, never the same session: a desig
 |---|---|---|
 | The contracts | The recorder's example read by the format's reader; every example answer read by the app and drawn; answers from a newer server, with parts this app doesn't know | Every change |
 | The trip | The reader against a fake server: closed mid-send, closed mid-wait, no signal, a server that isn't taking drives, a drive the server lost, one it won't take, one that isn't kept, one whose recording can't be opened | Every change |
-| The words of a failure | The app's list against the newest design's | Every change |
+| The words of a failure | The app's list against the design's, sentence for sentence | Every round's build |
 | The ways through the app | The app drawn on a device that isn't there, and every control on every screen pressed, with the phone's Back, on a new phone and on every kind of bad day: nothing dead, no dead end, nothing out of reach, and each one leading where [the map](navigation.md) says | Every change |
-| The screens | Each state beside its option of the design, in the browser (`/check.html`), and the design system's check | Every change to a screen |
-| All of the above that runs without a person | `npm run verify`, on the PC before a push that changes more than pages, and on GitHub after every push, from a clean copy. GitHub runs it free for a public repository, and `main` there can't be rewritten or deleted | Every push |
+| The screens | Each state drawn by the app beside its option of the design, in the browser, and the design system's check, `npm run design` | Every change to a screen |
+| All of the above that runs without a person and needs only this repository | `npm run verify`, on the PC before a push that changes more than pages, and on GitHub after every push, from a clean copy. GitHub runs it free for a public repository, and `main` there can't be rewritten or deleted | Every push |
 | The phone | The debug app over USB (`npm run phone`), then real drives | Each version |

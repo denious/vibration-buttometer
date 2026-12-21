@@ -3,7 +3,8 @@
   <!--
     Shown in the app's place on a device whose web view is older than the app needs (capacitor.config.ts, design
     blocker B48). Such a web view may know neither the styles' variables nor the newer layouts, so this page is plain
-    blocks with each token's value written out; errors.test.ts holds both the words and the values to the design.
+    blocks with each token's value written out, the dark theme's where the web view can tell; errors.test.ts holds both
+    the words and the values to the design.
   -->
   <head>
     <meta charset="UTF-8" />
@@ -13,22 +14,31 @@
       body {
         margin: 0;
         padding: 32px 20px;
-        background: #F2F4F5;
-        color: #14191F;
+        background: #FFFFFF;
+        color: #101014;
         font-family: Inter, system-ui, sans-serif;
-        font-size: 15px;
+        font-size: 18px;
         line-height: 1.45;
       }
       p {
         margin: 0;
-        color: #0B4A60;
+        color: #106EBE;
         font-weight: 600;
       }
       h1 {
         margin: 16px 0 0;
-        font-size: 20px;
+        font-size: 22px;
         font-weight: 600;
         line-height: 1.4;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0B0B0D;
+          color: #F4F4F5;
+        }
+        p {
+          color: #7CC0F0;
+        }
       }
     </style>
   </head>

@@ -1,6 +1,6 @@
 # Navigation
 
-Every screen and popup in the app, every control on each, and where it leads. How the screens look is the [design's](design/rounds.md); how a drive moves behind them is in [How it is built](architecture.md#a-drive-from-stop-to-its-answer).
+Every screen and popup in the app, every control on each, and where it leads. How the screens look is the [design system's](design/system.md); how a drive moves behind them is in [How it is built](architecture.md#a-drive-from-stop-to-its-answer).
 
 Four things hold everywhere:
 
