@@ -22,7 +22,6 @@ import {
   describe,
   DRIVES,
   type Field,
-  heightText,
   MISSING_MARK,
   missingIn,
   NAME_EXAMPLE,
@@ -100,6 +99,7 @@ import {
   recordingLabel,
   recordingTitle,
   refusalScroll,
+  refusalScrolls,
   SPOT_ASKED,
   SPOTS,
   startedText,
@@ -229,7 +229,7 @@ function Alert({ children }: { children: ReactNode }) {
 /** B48: Report it, a message in the device's mail app; with no mail app, the address it would go to. */
 function Report({ noMail, onReport }: { noMail?: boolean; onReport: () => void }) {
   const letter = (
-    <svg className="mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M3 6h18v12H3zM3 7l9 6 9-6" />
     </svg>
   );
@@ -675,7 +675,7 @@ function FormScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   const beside = (f: 'axle' | 'cylinders', label: string, closed: boolean, inputMode: 'decimal' | 'numeric', placeholder = '') => {
     const bad = missing(f) || !!refused(f);
     return (
-      <div className="field beside" data-field={`${uid}-${f}`}>
+      <div className={f === 'cylinders' ? 'field beside marks' : 'field beside'} data-field={`${uid}-${f}`}>
         <label htmlFor={inputId(uid, f)} className={closed ? 'field-label closed' : 'field-label'}>
           {label}
           {required(f)}
@@ -709,10 +709,7 @@ function FormScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
     const closed = end === 'rear' && !a.tire.two;
     return (
       <div data-field={`${uid}-${f}`} role="group" aria-label={`${whose} tire size`} className={closed ? 'size closed' : 'size'}>
-        <div className="size-head">
-          <span className="size-end">{whose}</span>
-          <span role="status">{heightText(kind, boxes)}</span>
-        </div>
+        <span className="size-end">{whose}</span>
         <div className="size-boxes">
           {SIZE_BOXES[kind].map((b, i) => {
             const bad = !closed && (refused(f)?.box === i || missing(f));
@@ -782,7 +779,7 @@ function FormScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           <div className="tiles four">{DRIVES.slice(0, 4).map(drive)}</div>
           {DRIVES.slice(4).map(drive)}
         </fieldset>
-        <div className="field beside" data-field={`${uid}-power`} role="radiogroup" aria-labelledby={`${uid}-power`} aria-invalid={missing('power')}>
+        <div className="field beside marks" data-field={`${uid}-power`} role="radiogroup" aria-labelledby={`${uid}-power`} aria-invalid={missing('power')}>
           <span id={`${uid}-power`} className="field-label">
             Power
             {required('power')}
@@ -920,17 +917,41 @@ function ReadySteps({ view, act, uid, spot }: { view: View; act: (t: Tap) => voi
   );
 }
 
+/** B50: why the last tap on Start recording didn't start one. */
+function Refusal({ view, act }: { view: View; act: (t: Tap) => void }) {
+  const why = view.flow.startError;
+  return (
+    <>
+      {why && <Alert>{startErrorText(why)}</Alert>}
+      {why === 'start' && <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'start' })} />}
+    </>
+  );
+}
+
+/** B77: the same at the largest text, at the end of what scrolls. Each tap clears it before it says why again, so it comes into view each time. */
+function RefusalInside({ view, act }: { view: View; act: (t: Tap) => void }) {
+  const said = useRef<HTMLDivElement>(null);
+  const shows = refusalScrolls(view.textScale ?? 1) && !!view.flow.startError;
+  useEffect(() => {
+    if (shows) said.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [shows]);
+  if (!shows) return null;
+  return (
+    <div ref={said} className="refusal">
+      <Refusal view={view} act={act} />
+    </div>
+  );
+}
+
 /**
  * B50: Start recording, under what has to be known right before it, and over it why the last tap didn't start one.
  * B74: with `goesOn`, Next stands in its place and the line's room is empty: the vehicle picked lacks something, and
  * the foot is as tall as for one that doesn't.
  */
 function StartRecording({ view, act, uid, back, goesOn }: { view: View; act: (t: Tap) => void; uid: string; back: { word: string; tap: Tap }; goesOn?: boolean }) {
-  const why = view.flow.startError;
   return (
     <div className="sheet-foot">
-      {why && <Alert>{startErrorText(why)}</Alert>}
-      {why === 'start' && <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'start' })} />}
+      {!refusalScrolls(view.textScale ?? 1) && <Refusal view={view} act={act} />}
       <div className="last-tap">
         <p id={`${uid}-last`} className={goesOn ? 'room' : undefined}>
           {LAST_TAP}
@@ -975,6 +996,7 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
             <div className="between ready">
               <ReadySteps view={view} act={act} uid={uid} spot={flow.pickSpot ?? 'rail'} />
               <Tick label="Don’t show again" on={!view.getReady} onTick={() => act({ type: 'toggleGetReady' })} />
+              <RefusalInside view={view} act={act} />
             </div>
             <StartRecording view={view} act={act} uid={uid} back={{ word: 'Back', tap: { type: 'readyBack' } }} />
           </>
@@ -1013,6 +1035,7 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
                 </div>
                 <p className="lead">{SPOT_ASKED}</p>
               </fieldset>
+              <RefusalInside view={view} act={act} />
             </div>
             {footRecords ? (
               <StartRecording view={view} act={act} uid={uid} goesOn={!records} back={{ word: 'Cancel', tap: { type: 'cancelSheet' } }} />
@@ -1122,19 +1145,17 @@ function FirstScreens({ view, act }: { view: View; act: (t: Tap) => void }) {
       </div>
       <h1 className="six-title">{here.title}</h1>
       {here.words?.map((w) => (
-        <p key={w} className="six-words">
-          {w}
-        </p>
+        <p key={w}>{w}</p>
       ))}
       {here.items && (
         <div className="six-items">
-          {here.itemsLead && <p className="six-lead">{here.itemsLead}</p>}
+          {here.itemsLead && <p className="lead">{here.itemsLead}</p>}
           <ul>
             {here.items.map((it) => (
               <li key={it.text}>
                 <span aria-hidden="true" className="six-dot" />
                 <span>
-                  <span className="six-words">{it.text}</span>
+                  <span>{it.text}</span>
                   {it.note && <span className="six-note">{it.note}</span>}
                 </span>
               </li>
@@ -1177,9 +1198,7 @@ function UnderstandScreen({ view, act }: { view: View; act: (t: Tap) => void }) 
       <p className="first-app">Vibration Buttometer</p>
       <h1 className="first-title">{UNDERSTAND_TITLE}</h1>
       {UNDERSTAND_LINES.map((line) => (
-        <p key={line} className="understand-line">
-          {line}
-        </p>
+        <p key={line}>{line}</p>
       ))}
       <div className="grow" />
       <div className="understand-tick">
@@ -1493,7 +1512,7 @@ function ReadingScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           </div>
           {now.state === 'sending' && (
             <div className="time">
-              <span className="strong small">{percentSent(now.share)}% sent</span>
+              <span className="strong">{percentSent(now.share)}% sent</span>
               <span role="progressbar" aria-label="Sent" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentSent(now.share)} className="bar-track">
                 <span className="bar-fill" style={{ width: `${percentSent(now.share)}%` }} />
               </span>
@@ -1661,8 +1680,10 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
         </div>
       )}
       {c.readout && (
-        <p aria-live="polite" className={`readout${c.touched ? ' touched' : ''}${c.axisNote ? ' two-lines' : ''}`}>
-          {c.touched ? <strong>{c.readout}</strong> : c.readout}
+        <p aria-live="polite" className="readout">
+          <span className={c.readout.touch ? 'hint unseen' : 'hint'}>{c.readout.hint}</span>
+          <span className="strong unseen">{c.readout.longest}</span>
+          {c.readout.touch && <span className="strong">{c.readout.touch}</span>}
         </p>
       )}
       <div role="img" aria-label={c.label} className="plot">
@@ -1713,7 +1734,7 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
           </div>
         )}
         <div aria-hidden="true" className="plot-ticks">
-          <span className="band-stars-gap" />
+          <span className="axis-unit">{VIEWS[c.view].unit}</span>
           <div className="ticks">
             {c.ticks.map((k) => (
               <span key={k.text} style={{ left: k.left, transform: k.shift }}>
@@ -1724,10 +1745,10 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
         </div>
         {c.light && (
           <div className="plot-row plot-sides">
-            <span className="band-stars-gap" />
+            <span className="axis-unit" />
             <div>
               {(c.light.at === 'right' ? (['rated', 'light'] as const) : (['light', 'rated'] as const)).map((side) => (
-                <span key={side} className={side} style={side === 'light' ? { width: c.light!.width } : undefined}>
+                <span key={side} className={side} style={{ width: side === 'light' ? c.light!.width : `calc(100% - ${c.light!.width})` }}>
                   {EFFORT_SIDES[side]}
                 </span>
               ))}

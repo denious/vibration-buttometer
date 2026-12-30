@@ -139,6 +139,10 @@ export function startingSpot(vehicle: Vehicle | undefined): Spot | null {
 export function pickScrollsAsOne(recordsHere: boolean, textScale: number): boolean {
   return recordsHere && textScale > 1.4;
 }
+/** B77: at the largest text, why a recording can't start ends what scrolls, right over the foot, which keeps its line and its button. With the reason there too, the foot was taller than the popup. */
+export function refusalScrolls(textScale: number): boolean {
+  return textScale > 1.6;
+}
 /** B32, B74: what each spot is, under the three. It stands whichever is chosen, and with none, so that nothing on the pick moves. */
 export const SPOT_ASKED = 'Tie it to a seat rail, set it on the floor with a weight on it, or strap it to the frame.';
 

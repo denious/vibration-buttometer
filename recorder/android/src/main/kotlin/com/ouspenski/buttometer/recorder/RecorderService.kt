@@ -87,7 +87,11 @@ class RecorderService : Service() {
 
         private var crashNoteSet = false
 
-        /** Starts recording: the session first, so the call can fail plainly, then the service that keeps it alive. */
+        /**
+         * Starts recording: the session first, so the call can fail plainly, then the service that keeps it alive.
+         * Throws when Android refuses the service, as it does behind the lock screen, and leaves nothing of the
+         * recording.
+         */
         fun start(context: Context, session: RecordingSession) {
             current = session
             last = null
@@ -95,6 +99,14 @@ class RecorderService : Service() {
             val app = context.applicationContext
             val sending = SendingJob.on(app)
             sending.recording(session.file.name)
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, RecorderService::class.java))
+            } catch (e: Exception) {
+                session.stop("error")
+                sending.neverBegan(session.file.name)
+                current = null
+                throw e
+            }
             session.whenFinished { status ->
                 // A recording that ends on its own, at the limit or on a failure, takes the service with it.
                 if (current === session) {
@@ -105,7 +117,6 @@ class RecorderService : Service() {
                 // Stop and the system's own stop come this way too, before Stop's call is answered.
                 sending.ended(session.file.name)
             }
-            ContextCompat.startForegroundService(context, Intent(context, RecorderService::class.java))
         }
 
         /** If the app crashes mid-recording, the file gets an `error` note before the process ends. */

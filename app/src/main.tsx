@@ -16,4 +16,4 @@ const start = () =>
 
 // The font comes with the app, and is loaded before the first screen: drawn in the device's own font for a moment, a
 // heading of one line becomes two and moves all below it. Where the font can't be loaded, the device's stands.
-Promise.all([400, 500, 600].map((weight) => document.fonts.load(`${weight} 18px Inter`))).then(start, start)
+Promise.all([400, 600].map((weight) => document.fonts.load(`${weight} 18px Inter`))).then(start, start)

@@ -11,7 +11,6 @@ import {
   broughtForward,
   describe,
   halfShaftsOf,
-  heightText,
   missingIn,
   type PartKey,
   PARTS,
@@ -146,12 +145,6 @@ group('the tire size (B52)', () => {
     expect(problem('mm', '265', '50', '101')).toMatchObject({ box: 2 });
     expect(problem('in', '', '3.25', '19')).toEqual({ box: 0, message: 'Enter the tire height. Measure it if it isn’t on the sidewall.' });
     for (const x of ['1e2', '0x10', '12.', 'R20', '-5']) expect(problem('mm', x, '50', '20'), x).toMatchObject({ box: 0 });
-  });
-
-  it('says how tall the tire is once all three are in', () => {
-    expect(heightText('mm', ['265', '50', '20'])).toBe('30.4 in tall');
-    expect(heightText('in', ['33', '12.50', '15'])).toBe('33.0 in tall');
-    expect(heightText('mm', ['265', '', '20'])).toBe('');
   });
 
   it('the rear follows the front until it has its own, and each kind keeps its numbers', () => {

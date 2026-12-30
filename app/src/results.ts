@@ -143,12 +143,11 @@ export function gAxis(hardest: number): number {
 export function gPlace(view: 'braking' | 'pulling', g: number, axisMax: number): number {
   return view === 'braking' ? 1 - g / axisMax : g / axisMax;
 }
-/** A tick every 0.1, or every 0.2 past 0.6 and at large text, where they would run together, from the left; the highest says "g". */
+/** A tick every 0.1, or every 0.2 past 0.6 and at large text, where they would run together, from the left. */
 export function gTicks(view: 'braking' | 'pulling', axisMax: number, textScale: number): { at: number; text: string }[] {
   const step = axisMax > 0.65 || textScale > 1.4 ? 2 : 1;
   const out: { at: number; text: string }[] = [];
   for (let k = 0; k <= Math.round(10 * axisMax); k += step) out.push({ at: gPlace(view, k / 10, axisMax), text: k ? (k / 10).toFixed(1) : '0' });
-  out[out.length - 1].text += ' g';
   return view === 'braking' ? out.reverse() : out;
 }
 /** The line under the axis. */
@@ -214,16 +213,19 @@ export function nearestAt(places: readonly number[], at: number): number {
 export function touchText(t: number, mph: number): string {
   return `${clock(t)} into the drive, ${Math.round(mph)} mph`;
 }
-/** Ticks along the time: every 1, 2, 5, 10, 15, 20 or 30 minutes, at most six; the last says "min". */
+/** The longest of some lines, which the room above a chart is kept for. */
+export function longestOf(lines: readonly string[]): string {
+  return lines.reduce((longest, line) => (line.length > longest.length ? line : longest), '');
+}
+/** Ticks along the time: every 1, 2, 5, 10, 15, 20 or 30 minutes, at most six. */
 export function timeTicks(seconds: number): { at: number; text: string }[] {
   const minutes = seconds / 60;
   const step = [1, 2, 5, 10, 15, 20, 30].find((s) => minutes / s <= 5) ?? 30;
   const out: { at: number; text: string }[] = [];
   for (let m = 0; m <= minutes + 1e-9; m += step) out.push({ at: (60 * m) / seconds, text: String(m) });
-  out[out.length - 1].text += ' min';
   return out;
 }
-/** The speed axis: to the next 10 mph over the fastest, ticks every 10 or 20; the last says "mph". */
+/** The speed axis: to the next 10 mph over the fastest, ticks every 10 or 20. */
 export function speedAxis(maxMph: number): number {
   return Math.max(10, Math.ceil((maxMph + 0.5) / 10) * 10);
 }
@@ -231,7 +233,6 @@ export function speedTicks(axisMax: number): { at: number; text: string }[] {
   const step = axisMax > 60 ? 20 : 10;
   const out: { at: number; text: string }[] = [];
   for (let m = 0; m <= axisMax; m += step) out.push({ at: m / axisMax, text: String(m) });
-  out[out.length - 1].text += ' mph';
   return out;
 }
 /** A line as a path on a 1000-square, broken where there's no reading. */
@@ -250,11 +251,12 @@ export function linePath(points: readonly { x: number | null; y: number | null }
 }
 
 export type ChartView = 'time' | 'speed' | 'braking' | 'pulling';
-export const VIEWS: Record<ChartView, { label: string; against: string }> = {
-  time: { label: 'Time', against: 'time' },
-  speed: { label: 'Speed', against: 'speed' },
-  braking: { label: 'Braking', against: 'how hard the vehicle braked, with one dot for each braking' },
-  pulling: { label: 'Pulling away', against: 'how hard the vehicle pulled away, with one dot for each time' },
+/** `unit`: what the axis is in. It stands left of the axis: on the last number, it ran into the one before (B77). */
+export const VIEWS: Record<ChartView, { label: string; against: string; unit: string }> = {
+  time: { label: 'Time', against: 'time', unit: 'min' },
+  speed: { label: 'Speed', against: 'speed', unit: 'mph' },
+  braking: { label: 'Braking', against: 'how hard the vehicle braked, with one dot for each braking', unit: 'g' },
+  pulling: { label: 'Pulling away', against: 'how hard the vehicle pulled away, with one dot for each time', unit: 'g' },
 };
 export function chartLabel(view: ChartView, stars: Stars | null, lost: boolean): string {
   const rating = stars == null ? 'The vibration isn’t rated.' : `The rating is ${starsLabel(stars)}.`;
@@ -298,8 +300,8 @@ export interface ChartModel {
   touchX: string;
   touchOnLine: boolean;
   touchY: string;
-  /** Null where a touch says nothing: against speed. */
-  readout: string | null;
+  /** The line over the chart: what a touch is for, the longest words one can bring, whose room is kept from the start, and the touch's own. Null where a touch says nothing: against speed. */
+  readout: { hint: string; longest: string; touch: string | null } | null;
   label: string;
   gapNote: string | null;
   /** The time a touch that far along stands for, s; null where a touch says nothing. */
@@ -333,7 +335,7 @@ export function chartModel(a: AnswerReading, wanted: ChartView, touch: number | 
       ticks: placed(gTicks(view, axis, textScale)),
       axisNote: G_NOTES[view],
       ...(on ? { touched: true, touchX: pct(place(on)), touchOnLine: true, touchY: pct(y(on.x)) } : {}),
-      readout: on ? effortText(view, on) : 'Touch a dot to see its time and speed.',
+      readout: { hint: 'Touch a dot to see its time and speed.', longest: longestOf(efforts.map((e) => effortText(view, e))), touch: on && effortText(view, on) },
       label: chartLabel(view, a.stars, false),
       // a touch takes the nearest braking or pull, and passes when it was
       timeAt: (share) => efforts[nearestAt(efforts.map(place), share)].t,
@@ -365,7 +367,7 @@ export function chartModel(a: AnswerReading, wanted: ChartView, touch: number | 
     speedLine: sp.length ? `M${sp.join('L')}` : '',
     speedTop: String(axisMax),
     ...(at == null ? {} : { touched: true, touchX: pct(c.t[at] / seconds), touchOnLine: c.x[at] != null, touchY: c.x[at] == null ? '0%' : pct(y(c.x[at]!)) }),
-    readout: at == null ? 'Touch the line to see the time and speed.' : touchText(c.t[at], c.mph[at]),
+    readout: { hint: 'Touch the line to see the time and speed.', longest: touchText(seconds, axisMax), touch: at == null ? null : touchText(c.t[at], c.mph[at]) },
     timeAt: (share) => share * seconds,
   };
 }

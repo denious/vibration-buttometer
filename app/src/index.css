@@ -1,15 +1,14 @@
 /*
  * The app's look, each value a token of the design system, design/tokens.css (docs/design/system.md); what is still
- * written out is listed in app/drift.json. What has to grow with the text, such as a chart's scales, is the design's
- * size times --ts, the device's text size. A font size is times --fs, which stays 1 on the device, since the web view
- * already draws text at the system's size; only a page that draws the app larger sets both. Controls take a
- * min-height, so a label on two lines grows them.
+ * written out is listed in app/drift.json. Every text has one size, letter spacing and line height, set once, on .phone;
+ * a part sets only its color, and semibold where it stands out (B77). What has to grow with the text, such as a chart's
+ * scales, is the design's size times --ts, the device's text size. The font size is times --fs, which stays 1 on the
+ * device, since the web view already draws text at the system's size; only a page that draws the app larger sets both.
+ * Controls take a min-height, so a label on two lines grows them.
  */
 @import '../../design/tokens.css';
 @import '@fontsource/inter/latin-400.css';
-@import '@fontsource/inter/latin-500.css';
 @import '@fontsource/inter/latin-600.css';
-@import '@fontsource/inter/latin-700.css';
 
 html,
 body {
@@ -17,9 +16,17 @@ body {
   background: var(--ground);
 }
 
+h1,
+h2,
+h3,
 button,
 input {
   font: inherit;
+  letter-spacing: inherit;
+}
+
+button,
+input {
   color: inherit;
 }
 
@@ -48,11 +55,6 @@ dd {
   margin: 0;
 }
 
-/* What tells is a step under what names (B70): every paragraph, unless its own class says otherwise. */
-:where(p) {
-  font-size: calc(var(--text-small) * var(--fs));
-}
-
 .phone {
   --fs: 1;
   --ts: 1;
@@ -61,6 +63,7 @@ dd {
   color: var(--ink);
   font-family: Inter, system-ui, sans-serif;
   font-size: calc(var(--text-body) * var(--fs));
+  letter-spacing: -0.01em;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   box-sizing: border-box;
@@ -70,9 +73,10 @@ dd {
   overflow-wrap: anywhere;
 }
 
+/* An alert's or a note's icon, as high as the first line beside it */
 .mark {
   flex: none;
-  margin-top: var(--space-3xs);
+  height: 1.45em;
 }
 
 /* Top bars */
@@ -99,13 +103,10 @@ dd {
 }
 
 .app-title {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.01em;
 }
 
 .screen-title {
-  font-size: calc(var(--text-title) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -118,8 +119,7 @@ dd {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-full);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--fs));
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 .round {
@@ -159,13 +159,12 @@ dd {
 .card.drives {
   padding: var(--space-3xl) var(--space-3xl) var(--space-2xl);
 }
-/* One empty line of the small text, where the words or the first row will stand (B75) */
+/* One empty line, where the words or the first row will stand (B75) */
 .list-unknown {
-  height: calc(1.45 * var(--text-small) * var(--ts));
+  height: calc(1.45 * var(--text-body) * var(--ts));
 }
 
 .card-title {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -185,9 +184,7 @@ dd {
 }
 
 .check-heading {
-  font-size: calc(var(--text-title) * var(--fs));
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
@@ -205,7 +202,6 @@ dd {
   border: 0;
   border-radius: var(--radius-control);
   color: var(--on-accent);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -254,7 +250,6 @@ dd {
 /* Report it's address, where the device has no mail app (B48) */
 .link.address {
   box-sizing: border-box;
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink);
 }
 .link.address .wrap {
@@ -293,8 +288,7 @@ dd {
 
 .readings dt {
   flex: none;
-  min-width: 84px;
-  font-size: calc(var(--text-small) * var(--fs));
+  min-width: max(84px, calc(64px * var(--ts)));
   color: var(--ink-faint);
 }
 
@@ -332,7 +326,6 @@ dd {
 }
 
 .rec-title {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -341,7 +334,6 @@ dd {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3xs) var(--space-lg);
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 
@@ -352,13 +344,11 @@ dd {
 }
 
 .rec-plain {
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
 }
 
 
 .tag {
-  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -400,8 +390,7 @@ dd {
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: calc(var(--text-small) * var(--fs));
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   color: var(--ink-soft);
 }
 
@@ -419,7 +408,6 @@ dd {
 }
 
 .empty-title {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -458,13 +446,11 @@ dd {
 }
 
 .vehicle-title {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
 .vehicle-line {
   color: var(--ink-soft);
-  font-size: calc(var(--text-small) * var(--fs));
 }
 
 
@@ -486,7 +472,6 @@ dd {
   border-left: 1px solid var(--line);
   background: transparent;
   color: var(--warn-ink);
-  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -501,7 +486,6 @@ dd {
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--accent);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -534,6 +518,10 @@ dd {
   align-items: center;
   gap: var(--space-xs) var(--space-lg);
 }
+/* Two lines high from the start, where "Required" goes under the label, so that a mark moves nothing (B77) */
+.field.beside.marks {
+  min-height: calc(2 * 1.45 * var(--text-body) * var(--ts));
+}
 .field.beside > .field-label {
   flex: 1 0 calc(130px * var(--ts));
   flex-wrap: wrap;
@@ -564,7 +552,7 @@ legend.field-label {
 }
 
 .required {
-  font-size: calc(var(--text-small) * var(--fs));
+  font-weight: normal;
   color: var(--warn-ink);
 }
 
@@ -575,7 +563,6 @@ legend.field-label {
   padding: var(--space-sm) var(--space-2xl);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--fs));
   border: 1px solid var(--line-strong);
 }
 
@@ -598,7 +585,6 @@ legend.field-label {
 
 .field-error {
   color: var(--warn-ink);
-  font-weight: var(--weight-medium);
 }
 
 .powers {
@@ -650,16 +636,8 @@ legend.field-label {
   flex-direction: column;
   gap: var(--space-3xs);
 }
-.size-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  font-size: calc(var(--text-small) * var(--fs));
-  color: var(--ink-soft);
-}
 .size-end {
-  font-weight: var(--weight-medium);
+  color: var(--ink-soft);
 }
 .size-boxes {
   display: flex;
@@ -676,10 +654,9 @@ legend.field-label {
   flex: none;
   width: calc(14px * var(--ts));
   text-align: center;
-  font-weight: var(--weight-semibold);
   color: var(--ink-soft);
 }
-.size.closed .size-head,
+.size.closed .size-end,
 .size.closed .size-after {
   color: var(--ink-faint);
 }
@@ -766,7 +743,6 @@ legend.field-label {
   border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -776,7 +752,6 @@ legend.field-label {
   border: 0;
   background: transparent;
   color: var(--warn-ink);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -851,9 +826,6 @@ legend.field-label {
   flex-direction: column;
   gap: var(--space-2xs);
 }
-.ready-part .numbered {
-  font-size: calc(var(--text-body) * var(--fs));
-}
 .ready-part .dots {
   gap: var(--space-3xs);
 }
@@ -876,6 +848,13 @@ legend.field-label {
 .last-tap p.room {
   visibility: hidden;
 }
+/* Why the last tap started nothing, at the end of what scrolls (B77) */
+.refusal {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
 
 .grip {
   flex: none;
@@ -888,7 +867,6 @@ legend.field-label {
 
 .sheet-title {
   flex: none;
-  font-size: calc(var(--text-title) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -952,7 +930,6 @@ legend.field-label {
 }
 
 .pick-line {
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 
@@ -966,7 +943,6 @@ legend.field-label {
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -992,7 +968,6 @@ legend.field-label {
   border: 0;
   border-radius: var(--radius-control);
   color: var(--on-accent);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -1011,8 +986,7 @@ legend.field-label {
   padding: var(--space-xs) var(--space-2xl);
   border: 0;
   background: transparent;
-  font-size: calc(var(--text-body) * var(--fs));
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   color: var(--ink-soft);
 }
 
@@ -1023,7 +997,6 @@ legend.field-label {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -1040,12 +1013,9 @@ figure {
 .strong {
   font-weight: var(--weight-semibold);
 }
-.small {
-  font-size: calc(var(--text-small) * var(--fs));
-}
-/* A finished recording's row opens its results (B20) */
+/* A finished recording's row opens its results (B20). Delete stands beside it, or under it where the text is large, so that the date stays whole (B77). */
 .rec-open {
-  flex: 1 1 280px;
+  flex: 1 1 calc(224px * var(--ts));
   min-width: 0;
   min-height: 44px;
   display: flex;
@@ -1075,7 +1045,6 @@ figure {
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   text-align: left;
 }
@@ -1092,15 +1061,11 @@ figure {
   padding: var(--space-4xl) var(--space-3xl);
 }
 .first-app {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   color: var(--accent-ink);
 }
 .first-title {
-  font-size: calc(var(--text-display) * var(--fs));
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.015em;
-  line-height: 1.25;
 }
 .note {
   display: flex;
@@ -1110,7 +1075,6 @@ figure {
   border-radius: var(--radius-card);
   background: var(--accent-tint);
   color: var(--accent-ink);
-  font-weight: var(--weight-semibold);
 }
 .two-ways {
   display: flex;
@@ -1123,7 +1087,6 @@ figure {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .ask-icon {
@@ -1169,8 +1132,6 @@ figure {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-lg);
-  font-size: calc(var(--text-small) * var(--fs));
-  font-weight: var(--weight-semibold);
   color: var(--ink-faint);
 }
 .skip {
@@ -1181,7 +1142,6 @@ figure {
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--accent);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .six-marks {
@@ -1199,24 +1159,10 @@ figure {
 }
 .six-title {
   margin: var(--space-md) 0 0;
-  font-size: calc(var(--text-title) * var(--fs));
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.01em;
-  line-height: 1.25;
   color: var(--accent-ink);
 }
-.six-words,
-.six-lead {
-  font-size: calc(var(--text-body) * var(--fs));
-}
-.six-words {
-  font-weight: var(--weight-medium);
-}
-.six-lead {
-  color: var(--ink-soft);
-}
 .six-note {
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 .six-items,
@@ -1274,16 +1220,12 @@ figure {
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   text-align: left;
 }
 /* The page to understand (B57) */
 .first.understand {
   gap: var(--space-3xl);
-}
-.understand-line {
-  font-size: calc(var(--text-body) * var(--fs));
 }
 .understand-tick {
   display: flex;
@@ -1343,14 +1285,12 @@ figure {
   gap: var(--space-2xs);
 }
 .steps-part h3 {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .numbered {
   display: flex;
   align-items: center;
   gap: var(--space-md);
-  font-size: calc(var(--text-title) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .num {
@@ -1363,7 +1303,6 @@ figure {
   justify-content: center;
   background: var(--accent-tint);
   color: var(--accent-ink);
-  font-size: calc(var(--text-small) * var(--fs));
 }
 .ready-part .num {
   min-width: calc(24px * var(--ts));
@@ -1380,13 +1319,12 @@ figure {
   display: flex;
   gap: var(--space-md);
   align-items: flex-start;
-  font-size: calc(var(--text-small) * var(--fs));
 }
 .dot-mark {
   flex: none;
   width: 6px;
   height: 6px;
-  margin-top: calc(var(--space-sm) * var(--ts));
+  margin-top: calc(var(--space-md) * var(--ts));
   border-radius: var(--radius-full);
   background: var(--ink-faint);
 }
@@ -1413,7 +1351,6 @@ figure {
   padding: var(--space-3xs) var(--space-sm);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
-  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .row-state.quiet {
@@ -1484,7 +1421,6 @@ figure {
   width: 100%;
   padding: 0;
   margin-bottom: var(--space-2xs);
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 /* As wide as the others' border, so that a pick moves no word (B74) */
@@ -1493,6 +1429,7 @@ figure {
 }
 
 /* Settings (B39, B49), a link that leaves the app (B43), and one to a page of the app (B73) */
+.link svg,
 .out svg {
   flex: none;
 }
@@ -1533,11 +1470,9 @@ figure {
   gap: var(--space-3xs);
 }
 .library-name {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .library-line {
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 .card.notice {
@@ -1571,7 +1506,6 @@ figure {
   margin: 0;
 }
 .switch-name {
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .switch {
@@ -1634,17 +1568,15 @@ figure {
   text-align: left;
 }
 .answer-name {
-  flex: 1 1 calc(170px * var(--ts));
+  flex: 1 1 calc(160px * var(--ts));
   min-width: 0;
-  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 /* Whose the rating is, where the front and the rear weren't told apart (B54) */
 .answer-of {
   display: block;
-  font-size: calc(var(--text-small) * var(--fs));
-  font-weight: var(--weight-medium);
+  font-weight: normal;
   color: var(--ink-soft);
 }
 .answer-end {
@@ -1660,7 +1592,6 @@ figure {
   border-radius: var(--radius-full);
   background: var(--ground-soft);
   color: var(--ink-soft);
-  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .answer-end .not-checked {
@@ -1685,7 +1616,6 @@ figure {
   display: flex;
   gap: var(--space-md);
   align-items: flex-start;
-  font-weight: var(--weight-medium);
 }
 .ratio-note .second {
   min-height: 48px;
@@ -1705,20 +1635,18 @@ figure {
   padding: var(--space-3xl) var(--space-2xl) var(--space-2xl);
   gap: var(--space-lg);
 }
+/* The hint, the longest words a touch can bring and the touch's own lie in one place, so that the room is there before the touch, and the chart stays where it is under the finger (B61, B77) */
 .readout {
-  min-height: calc(20px * var(--ts));
-  font-size: calc(var(--text-small) * var(--fs));
+  display: grid;
+}
+.readout > * {
+  grid-area: 1 / 1;
+}
+.readout .hint {
   color: var(--ink-faint);
 }
-/* A touched dot's words take two lines, so the room is there before the touch, and the chart stays where it is under the finger (B61) */
-.readout.two-lines {
-  min-height: calc(2 * 1.45 * var(--text-small) * var(--ts));
-}
-.readout.touched {
-  color: var(--ink);
-}
-.readout strong {
-  font-weight: var(--weight-semibold);
+.readout .unseen {
+  visibility: hidden;
 }
 .plot {
   display: flex;
@@ -1780,29 +1708,29 @@ figure {
   right: 0;
   border-left: 2px dashed var(--ink-soft);
 }
-.plot-sides {
-  font-size: calc(var(--text-small) * var(--fs));
-  line-height: 1.25;
-}
+/* Each as wide as its side, and wrapped in it; where a word is wider than its side, the second goes under the first, at the right (B77) */
 .plot-sides > div {
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
+}
+.plot-sides > div > span {
+  flex: none;
+  min-width: min-content;
+  box-sizing: border-box;
 }
 .plot-sides .light {
-  flex: none;
-  box-sizing: border-box;
   color: var(--ink-soft);
 }
 .plot-sides .rated {
-  flex: 1;
-  min-width: 0;
   font-weight: var(--weight-semibold);
 }
 .plot-sides > div > span:first-child {
   padding-right: var(--space-2xs);
 }
 .plot-sides > div > span:last-child {
+  margin-left: auto;
   padding-left: var(--space-2xs);
 }
 .plot-svg {
@@ -1856,9 +1784,7 @@ figure {
   position: relative;
   width: calc(50px * var(--ts));
   height: calc(56px * var(--ts));
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
-  line-height: 1.1;
 }
 .speed-top,
 .speed-unit {
@@ -1891,18 +1817,18 @@ figure {
 .plot-ticks {
   display: flex;
   gap: var(--space-xs);
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
 }
-.band-stars-gap {
+/* Under the bands' stars: what the axis is in, or nothing */
+.axis-unit {
   flex: none;
   width: calc(50px * var(--ts));
+  text-align: right;
 }
 .ticks {
   position: relative;
   flex: 1;
   min-width: 0;
-  height: calc(18px * var(--ts));
 }
 .ticks span {
   position: absolute;
@@ -1910,6 +1836,5 @@ figure {
   white-space: nowrap;
 }
 .gap-note {
-  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }

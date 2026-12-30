@@ -27,12 +27,12 @@ describe('every error (B48)', () => {
     }
     for (const line of [
       `padding: ${token('space-4xl')} ${token('space-3xl')};`,
-      `font-size: ${token('text-body')};`,
-      `font-size: ${token('text-title')};`,
       `font-weight: ${token('weight-semibold')};`,
       `margin: ${token('space-2xl')} 0 0;`,
     ])
       expect(style).toContain(line);
+    // One size, its heading's too (B77), which a browser would draw larger by itself.
+    expect(style.match(/font-size: [^;]+/g)).toEqual(Array(2).fill(`font-size: ${token('text-body')}`));
     // Nothing a web view from before the app's own would trip over.
     expect(page).not.toMatch(/<script|var\(--|display:|@import/);
   });

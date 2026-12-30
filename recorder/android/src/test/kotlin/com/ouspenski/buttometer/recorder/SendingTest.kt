@@ -85,6 +85,24 @@ class SendingTest {
     }
 
     @Test
+    fun aRecordingThatTheSystemDidNotLetBeginLeavesNothingAndIsNotSent() {
+        val sending = opened()
+        val file = recording(A)
+        running = A
+        sending.recording(A)
+        sending.neverBegan(A)
+        running = null
+        assertFalse(file.exists())
+        // In this process, and in one started later, which takes up what was cut off.
+        for (s in listOf(sending, opened())) {
+            assertEquals(emptyList<Told>(), s.drives())
+            assertEquals(Next.Nothing, s.round())
+        }
+        assertEquals(emptyList<Long>(), jobs)
+        assertEquals(emptyList<String>(), server.urls)
+    }
+
+    @Test
     fun aRecordingThatEndsIsSentByItselfCutToWhatIsNamed() {
         val sending = opened()
         recording(A)

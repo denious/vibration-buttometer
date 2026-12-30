@@ -36,13 +36,10 @@ There are two themes, and a color has a value in each. The light is the default,
 | `--warn` | A warning's icon; the destructive action; the heading and the dot while recording; a refused field's border |
 | `--warn-ink`, `--warn-ground`, `--warn-line` | An alert: its text, its ground, its border. The ground is also the recording dot's ring and badge |
 | `--band-5` to `--band-1` | The bands behind an answer's chart, by its stars, five green to one red |
-| `--text-small` | What tells: a paragraph, a list's item, a step, a note, an alert, a hint, a row's detail, a graph's label |
-| `--text-body` | What names: a vehicle, a part, a card's heading, a button, a field's value, a choice. The words of the six first screens and of "I understand" too, each alone on its page |
-| `--text-title` | A screen's title; the check screen's state |
-| `--text-display` | The first open's headline |
-| `--weight-medium`, `--weight-semibold` | A weight; regular is the page's own and is never set |
+| `--text-body` | Every text. It is set once, on the screen's root, with its letter spacing and its line height |
+| `--weight-semibold` | What stands out: a heading, a name or a value, a button, a link, a choice, a label, a line not to miss. All else is regular, which has no token |
 | `--space-3xs`, `-2xs`, `-xs`, `-sm`, `-md`, `-lg`, `-2xl`, `-3xl`, `-4xl` | A gap, a padding, a margin, smallest to largest. `2xl` is a screen's side and the gap between cards, `3xl` a card's padding, `4xl` a screen's top and foot |
-| `--space-page-sm` to `--space-page-xl`, `--text-page-display` | The larger steps of the app's website, whose pages take the same tokens. No screen of the app uses one |
+| `--text-page-small`, `-title`, `-heading`, `-display`, and `--space-page-sm` to `--space-page-xl` | The sizes and the larger steps of the app's website, whose pages take the same tokens. No screen of the app uses one |
 | `--radius-small` | A mark, a bar, a picture's detail |
 | `--radius-control` | A button, a field, a tile, a row, an icon's ground |
 | `--radius-card` | A card, a sheet's top, an alert, a note band |
@@ -53,7 +50,8 @@ There are two themes, and a color has a value in each. The light is the default,
 | Rule | Why |
 |---|---|
 | Every color, type size, weight, gap, padding, margin and radius in the app's own screens is a token | A value written out is a second system growing beside the first |
-| A type size is multiplied by `--fs` where it is used, `calc(var(--text-body) * var(--fs))`, and what has to grow with the text, such as a chart's scale, by `--ts`. Both are set on the screen's root and are no tokens | `--ts` is the device's text size. Its web view has put that in every font already, and in nothing else, so on the device `--fs` stays 1; a page that draws the app larger sets both. A token can't read a value set below `:root` |
+| Every text has the one size. A part stands out by its color or by semibold, never by its size | Several sizes side by side left nothing to compare a change with |
+| The type size is multiplied by `--fs` on the screen's root, `calc(var(--text-body) * var(--fs))`, and what has to grow with the text, such as a chart's scale, by `--ts`. Both are set there and are no tokens | `--ts` is the device's text size. Its web view has put that in every font already, and in nothing else, so on the device `--fs` stays 1; a page that draws the app larger sets both. A token can't read a value set below `:root` |
 | A color on an SVG goes in its `style` (`style="stroke: var(--ink-faint)"`), or the SVG takes `currentColor` | A `fill` or `stroke` attribute can't read a token |
 | A value the script hands to a style is a token too: `'1px solid var(--line-strong)'` | The check reads the script's strings as it reads the styles |
 | A token is added, changed or removed only by a round: its build brings the round's tokens whole into `design/tokens.css` | A token is a decision about the look, and a round draws what is decided |
@@ -66,7 +64,7 @@ Each screen writes a part's style where it is used; no part is a component of it
 
 | Part | Variants drawn | States drawn | Not drawn |
 |---|---|---|---|
-| Button | Main (accent), Stop (ink), destructive (warn), outlined, pill, text link, text link with an icon, icon | Focus ring; disabled, dimmed | Pressed. The main button comes in two heights and two type sizes |
+| Button | Main (accent), Stop (ink), destructive (warn), outlined, pill, text link, text link with an icon, icon | Focus ring; disabled, dimmed | Pressed. The main button comes in two heights |
 | Card | One: `--surface`, `--line` border, `--radius-card`, `--space-3xl` padding | n/a | Two cards differ in padding alone |
 | Field | Text; a number box, three in a row for a tire size | Default, focused, missing and marked Required, refused with its message, disabled | n/a |
 | Choice | A tile in a row, a row in a list, a checkbox | Selected, focused, missing; a checkbox disabled, ticked or not. On the pick, selecting moves nothing: the border stays 1px, a row's second pixel drawn inside it | A tile disabled |

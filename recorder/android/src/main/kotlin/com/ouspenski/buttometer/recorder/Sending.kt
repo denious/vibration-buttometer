@@ -121,6 +121,14 @@ class Sending(
         synchronized(this) { note(Drive(file, id, Step.RECORDING)) }
     }
 
+    /** A recording the system didn't let begin: nothing is left of it, and nothing is sent. */
+    fun neverBegan(file: String) {
+        synchronized(this) {
+            Recordings.find(recordings, file)?.delete()
+            drop(file)
+        }
+    }
+
     /** A recording has ended, however it ended: it is to be sent. */
     fun ended(file: String) {
         val id = SendingFiles.idOf(file) ?: return

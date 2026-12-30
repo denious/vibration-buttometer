@@ -115,16 +115,32 @@ describe('an answer’s chart (B35)', () => {
       { mph: 17.5, x: null },
       { mph: 22.5, x: 7 },
     ]);
-    expect(timeTicks(900).map((k) => k.text)).toEqual(['0', '5', '10', '15 min']);
+    expect(timeTicks(900).map((k) => k.text)).toEqual(['0', '5', '10', '15']);
   });
 
   it('a touch reads the time and the speed on the time view, and nothing against speed', () => {
     const chart = { t: [0, 10, 20, 30, 40], mph: [0, 20, 30, 20, 0], x: [null, 4, null, 5, null], lost: true };
     const wheel: AnswerReading = { key: 'wheel-balance', stars: 4, why: null, edges: [20, 40, 80, 160], chart };
     const time = chartModel(wheel, 'time', 31, 40)!;
-    expect([time.touched, time.readout, time.timeAt!(0.5)]).toEqual([true, '0:30 into the drive, 20 mph', 20]);
+    expect([time.touched, time.readout!.touch, time.timeAt!(0.5)]).toEqual([true, '0:30 into the drive, 20 mph', 20]);
+    expect(chartModel(wheel, 'time', null, 40)!.readout!.touch).toBeNull();
     const speed = chartModel(wheel, 'speed', 31, 40)!;
     expect(speed).toMatchObject({ views: ['time', 'speed'], view: 'speed', timeView: false, touched: false, readout: null, timeAt: null, gapNote: 'The line breaks where the vibration couldn’t be measured.' });
+  });
+
+  it('keeps the room for the longest words a touch can bring, touched or not (B77)', () => {
+    const drive = read('pickup');
+    for (const a of drive.answers) {
+      for (const view of chartViews(a)) {
+        const c = chartModel(a, view, null, drive.seconds)!;
+        if (!c.timeAt) continue;
+        for (let share = 0; share <= 1; share += 0.05) {
+          const { longest, touch } = chartModel(a, view, c.timeAt(share), drive.seconds)!.readout!;
+          expect(longest).toBe(c.readout!.longest);
+          expect(touch!.length, touch!).toBeLessThanOrEqual(longest.length);
+        }
+      }
+    }
   });
 });
 
@@ -159,26 +175,26 @@ describe('a chart by how hard, in g (B55)', () => {
       ['35.00%', 'effort'],
     ]);
     expect(c.light).toEqual({ width: '60.00%', at: 'right' });
-    expect(c.ticks.map((k) => k.text)).toEqual(['0.4 g', '0.3', '0.2', '0.1', '0']);
+    expect(c.ticks.map((k) => k.text)).toEqual(['0.4', '0.3', '0.2', '0.1', '0']);
     expect(c.timeAt!(0.4)).toBe(250);
     const touched = chartModel(brakes, 'braking', 250, 900)!;
-    expect(touched).toMatchObject({ touched: true, touchX: '35.00%', readout: 'Moderate or harder braking at 4:10 into the drive, from 35 mph' });
-    expect(chartModel(brakes, 'braking', 130, 900)!.readout).toBe('Light braking at 2:10 into the drive, from 44 mph');
+    expect(touched).toMatchObject({ touched: true, touchX: '35.00%', readout: { touch: 'Moderate or harder braking at 4:10 into the drive, from 35 mph' } });
+    expect(chartModel(brakes, 'braking', 130, 900)!.readout!.touch).toBe('Light braking at 2:10 into the drive, from 44 mph');
   });
 
   it('runs from light to hard for pulling away, where braking runs from hard to light (B62)', () => {
     const pulls = { ...brakes, key: 'axle-joints' as const };
     const c = chartModel(pulls, 'pulling', 130, 900)!;
-    expect(c).toMatchObject({ light: { width: '60.00%', at: 'left' }, touchX: '40.00%', readout: 'Light acceleration at 2:10 into the drive, up to 44 mph' });
-    expect(c.ticks.map((k) => k.text)).toEqual(['0', '0.1', '0.2', '0.3', '0.4 g']);
+    expect(c).toMatchObject({ light: { width: '60.00%', at: 'left' }, touchX: '40.00%', readout: { touch: 'Light acceleration at 2:10 into the drive, up to 44 mph' } });
+    expect(c.ticks.map((k) => k.text)).toEqual(['0', '0.1', '0.2', '0.3', '0.4']);
     expect(c.timeAt!(0.6)).toBe(250);
-    expect(chartModel(pulls, 'pulling', 250, 900)!.readout).toBe('Moderate or harder acceleration at 4:10 into the drive, up to 35 mph');
+    expect(chartModel(pulls, 'pulling', 250, 900)!.readout!.touch).toBe('Moderate or harder acceleration at 4:10 into the drive, up to 35 mph');
   });
 
   it('reaches to 0.4 g, and further where a drive did', () => {
     expect([gAxis(0.12), gAxis(0.37), gAxis(0.47)]).toEqual([0.4, 0.4, 0.5]);
-    expect(gTicks('pulling', 0.4, 2).map((k) => k.text)).toEqual(['0', '0.2', '0.4 g']);
-    expect(gTicks('braking', 0.4, 2).map((k) => [k.text, k.at])).toEqual([['0.4 g', 0], ['0.2', 0.5], ['0', 1]]);
+    expect(gTicks('pulling', 0.4, 2).map((k) => k.text)).toEqual(['0', '0.2', '0.4']);
+    expect(gTicks('braking', 0.4, 2).map((k) => [k.text, k.at])).toEqual([['0.4', 0], ['0.2', 0.5], ['0', 1]]);
   });
 });
 

@@ -241,7 +241,12 @@ class RecorderPlugin : Plugin() {
             call.reject("This device has no accelerometer.", "NO_SENSOR")
             return
         }
-        RecorderService.start(context, session)
+        try {
+            RecorderService.start(context, session)
+        } catch (e: Exception) {
+            call.reject(Fault.OPEN_FAILED, "OPEN_FAILED", e)
+            return
+        }
         call.resolve(JSObject().put("file", session.file.name))
     }
 

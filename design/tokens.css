@@ -119,14 +119,10 @@
 }
 
 :root {
-  /* type: sizes at 100% text */
-  --text-small: 15px;
+  /* type: the one size, at 100% text. A part stands out by its color or by semibold, never by its size */
   --text-body: 18px;
-  --text-title: 22px;
-  --text-display: 26px;
 
-  /* type: weights */
-  --weight-medium: 500;
+  /* type: the one weight beside regular, which has no token since it is what a text is without one */
   --weight-semibold: 600;
 
   /* spacing: gap, padding, margin, smallest to largest */
@@ -147,8 +143,13 @@
   --radius-full: 9999px;
 }
 
-/* A web page's larger steps. The app's website takes them beside everything above; no screen of the app uses one. */
+/* A web page's own sizes, and its larger steps. The app's website takes them beside everything above; no screen of the app uses one. */
 :root {
+  /* type: a page's sizes beside --text-body, smallest to largest */
+  --text-page-small: 15px;
+  --text-page-title: 22px;
+  --text-page-heading: 26px;
+
   /* type: a page's headline, on a phone; its size from 600px wide follows */
   --text-page-display: 26px;
 

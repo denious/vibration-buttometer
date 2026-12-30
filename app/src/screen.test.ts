@@ -20,6 +20,7 @@ import {
   pickScrollsAsOne,
   recordingLabel,
   recordingTitle,
+  refusalScrolls,
   startedText,
   startingSpot,
   timeLine,
@@ -121,5 +122,9 @@ describe('the pick', () => {
     // One that lacks something leads to its form from the same foot.
     expect(pickLeadsTo(true, false, true)).toBe('form');
     expect([pickScrollsAsOne(true, 2), pickScrollsAsOne(true, 1.3), pickScrollsAsOne(false, 2)]).toEqual([true, false, false]);
+  });
+
+  it('says why a recording can’t start at the foot, and at the largest text at the end of what scrolls (B77)', () => {
+    expect([refusalScrolls(1), refusalScrolls(1.3), refusalScrolls(1.6), refusalScrolls(2)]).toEqual([false, false, false, true]);
   });
 });

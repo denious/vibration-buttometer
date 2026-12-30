@@ -16,7 +16,6 @@ import {
   profileOf,
   readSize,
   type SizeBoxes,
-  sizeInches,
   type SizeKind,
   type Spot,
 } from '@buttometer/format';
@@ -235,12 +234,6 @@ export function sizeProblem(kind: SizeKind, boxes: SizeBoxes): { box: number; me
     if (!(NUMBER.test(x) && Number(x) >= 1 && Number(x) <= b.max)) return { box: i, message: b.refused };
   }
   return null;
-}
-/** The tire's height, once all three numbers are in and right. */
-export function heightText(kind: SizeKind, boxes: SizeBoxes): string {
-  if (sizeEmpty(boxes) || sizeProblem(kind, boxes)) return '';
-  const h = sizeInches({ kind, boxes });
-  return h == null ? '' : `${h.toFixed(1)} in tall`;
 }
 /** What stands before the wheel: a motorcycle's or a scooter's sidewall has a dash, any other an R. It makes no difference to the size. */
 export function beforeWheel(layout: Layout | ''): string {
