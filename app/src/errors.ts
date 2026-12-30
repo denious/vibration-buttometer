@@ -17,8 +17,8 @@ export const ERRORS = {
   busy: { text: 'The server is unavailable. The drive will be sent automatically later.' },
   /** Above Save; `remove`, on the remove sheet. */
   save: { text: 'The vehicle couldn’t be saved: the device is out of space. Free some space, then tap Save.', remove: 'The vehicle couldn’t be removed. Tap Remove it to try again.' },
-  /** Under the privacy policy's link. */
-  browser: { text: 'No browser could open the privacy policy. It is at buttometer.ouspenski.com/privacy.' },
+  /** Under the privacy policy's link; `steps`, under the steps', which is their address (B69). */
+  browser: { text: 'No browser could open the privacy policy. It is at buttometer.ouspenski.com/privacy.', steps: 'No browser could open the steps. Open the address on another device.' },
   /** A page of its own; `recording`, with one under way. */
   screen: { text: 'This screen couldn’t be shown. Tap Reload.', recording: 'The recording continues.' },
   /** A page of its own, before anything else: app/public/too-old.html, which a web view too old for the app can draw. */

@@ -48,6 +48,11 @@ dd {
   margin: 0;
 }
 
+/* What tells is a step under what names (B70): every paragraph, unless its own class says otherwise. */
+:where(p) {
+  font-size: calc(var(--text-small) * var(--fs));
+}
+
 .phone {
   --fs: 1;
   --ts: 1;
@@ -237,7 +242,6 @@ dd {
 
 .alert.small {
   padding: var(--space-md) var(--space-lg);
-  font-size: calc(var(--text-small) * var(--fs));
 }
 
 
@@ -281,12 +285,14 @@ dd {
 .readings > div {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: var(--space-3xs) var(--space-2xl);
 }
 
 .readings dt {
   flex: none;
   min-width: 84px;
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
 }
 
@@ -797,22 +803,43 @@ legend.field-label {
   box-sizing: border-box;
 }
 
-/* At large text the pick scrolls as one, so that the line over Start recording is in sight wherever the button is (B50). */
-.sheet.as-one {
+/* The pick and Get ready are one height, so that the top edge and the title stay where they are from one to the other: the title over what scrolls, and the buttons at the foot (B68). */
+.sheet.on-the-way {
+  gap: var(--space-lg);
+  height: 88%;
+}
+.between {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xl);
+}
+.between.ready {
+  gap: var(--space-lg);
+}
+.between.ready,
+.as-one > .between {
   overflow-y: auto;
 }
-.sheet.as-one .sheet-body {
+/* At large text, with Start recording at the pick's foot, the vehicles and the spots scroll as one. */
+.as-one .sheet-body {
   flex: none;
   overflow: visible;
 }
-/* Get ready (B50): nearly the whole screen, with every step in view at the usual text size */
-.sheet.ready {
+.sheet-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-lg);
-  max-height: 97%;
-  overflow-y: auto;
 }
-.sheet > .check-row,
-.sheet > .link,
+/* A rule over the foot wherever what scrolls ends right above it; on the pick the spots have one of their own. */
+.between.ready + .sheet-foot,
+.as-one > .sheet-foot {
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--line);
+}
+.between > .check-row,
 .last-tap {
   flex: none;
 }
@@ -830,12 +857,8 @@ legend.field-label {
 }
 .ready-elsewhere {
   flex: none;
-  font-size: calc(var(--text-small) * var(--fs));
-  color: var(--ink-soft);
-}
-.web {
-  font-weight: var(--weight-semibold);
-  user-select: text;
+  display: flex;
+  flex-direction: column;
 }
 .last-tap {
   display: flex;
@@ -996,7 +1019,7 @@ legend.field-label {
   font-weight: var(--weight-semibold);
 }
 
-/* The first open, Instructions, a drive on its way, the results, How it was read */
+/* The first open, Instructions, a drive on its way, the results */
 h3,
 ul,
 ol,
@@ -1008,6 +1031,9 @@ figure {
 }
 .strong {
   font-weight: var(--weight-semibold);
+}
+.small {
+  font-size: calc(var(--text-small) * var(--fs));
 }
 /* A finished recording's row opens its results (B20) */
 .rec-open {
@@ -1171,13 +1197,18 @@ figure {
   line-height: 1.25;
   color: var(--accent-ink);
 }
-.six-words {
-  font-size: calc(var(--text-display) * var(--fs));
-  font-weight: var(--weight-medium);
-  letter-spacing: -0.015em;
-  line-height: 1.35;
+.six-words,
+.six-lead {
+  font-size: calc(var(--text-body) * var(--fs));
 }
-.six-words.quiet {
+.six-words {
+  font-weight: var(--weight-medium);
+}
+.six-lead {
+  color: var(--ink-soft);
+}
+.six-note {
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 .six-items,
@@ -1204,7 +1235,7 @@ figure {
   flex: none;
   width: 6px;
   height: 6px;
-  margin-top: calc(var(--space-2xl) * var(--ts));
+  margin-top: calc(var(--space-md) * var(--ts));
   border-radius: var(--radius-full);
   background: var(--accent);
 }
@@ -1244,8 +1275,7 @@ figure {
   gap: var(--space-3xl);
 }
 .understand-line {
-  font-size: calc(var(--text-title) * var(--fs));
-  line-height: 1.4;
+  font-size: calc(var(--text-body) * var(--fs));
 }
 .understand-tick {
   display: flex;
@@ -1288,9 +1318,13 @@ figure {
   padding: var(--space-2xl) var(--space-3xl);
   gap: var(--space-md);
 }
-.card.steps.looks {
+.card.steps.looks,
+.card.steps.away {
   padding-bottom: var(--space-sm);
   gap: 0;
+}
+.card.steps.away .alert {
+  margin-bottom: var(--space-sm);
 }
 .card.steps.looks > p {
   margin: var(--space-md) 0 var(--space-2xs);
@@ -1303,9 +1337,6 @@ figure {
 .steps-part h3 {
   font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
-}
-.steps .web {
-  color: var(--ink);
 }
 .numbered {
   display: flex;
@@ -1341,12 +1372,13 @@ figure {
   display: flex;
   gap: var(--space-md);
   align-items: flex-start;
+  font-size: calc(var(--text-small) * var(--fs));
 }
 .dot-mark {
   flex: none;
   width: 6px;
   height: 6px;
-  margin-top: calc(var(--space-md) * var(--ts));
+  margin-top: calc(var(--space-sm) * var(--ts));
   border-radius: var(--radius-full);
   background: var(--ink-faint);
 }
@@ -1418,81 +1450,6 @@ figure {
   padding: var(--space-2xl) var(--space-3xl);
   gap: var(--space-3xs);
 }
-.card .screen-title.tall {
-  line-height: 1.3;
-}
-.how-link {
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  padding: var(--space-lg) var(--space-2xl) var(--space-lg) var(--space-3xl);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  font-size: calc(var(--text-body) * var(--fs));
-  font-weight: var(--weight-semibold);
-  text-align: left;
-}
-.guide-line {
-  margin: var(--space-2xs) 0 0;
-  font-size: calc(var(--text-small) * var(--fs));
-  color: var(--ink-faint);
-  text-align: center;
-}
-/* How it was read (B20) */
-.how {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xl);
-}
-.how > div {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3xs);
-}
-.how dt {
-  font-weight: var(--weight-semibold);
-}
-.how > div.ruled {
-  padding-top: var(--space-2xl);
-  border-top: 1px solid var(--line);
-}
-.from {
-  font-size: calc(var(--text-small) * var(--fs));
-  color: var(--ink-soft);
-}
-.from.muted {
-  color: var(--ink-faint);
-}
-.found-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3xs);
-}
-.found {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  padding-top: var(--space-lg);
-  border-top: 1px solid var(--line);
-}
-.found h3 {
-  font-size: calc(var(--text-body) * var(--fs));
-  font-weight: var(--weight-semibold);
-}
-.found ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3xs);
-  color: var(--ink-soft);
-}
-.card.close {
-  gap: var(--space-2xs);
-}
 .card.unread {
   gap: var(--space-sm);
 }
@@ -1528,7 +1485,7 @@ figure {
 }
 
 /* Settings (B39, B49), and a link that leaves the app (B43) */
-.link.out svg {
+.out svg {
   flex: none;
 }
 .card.send {
@@ -1595,15 +1552,13 @@ figure {
   fill: var(--ink);
   stroke: var(--ink);
 }
-.card.all-five {
-  gap: var(--space-sm);
-}
 .card.answers {
-  padding: var(--space-2xl) var(--space-2xl) var(--space-sm) var(--space-3xl);
+  padding: var(--space-2xs) var(--space-2xl) var(--space-2xs) var(--space-3xl);
   gap: 0;
 }
-.card.answers .card-title {
-  margin-bottom: var(--space-sm);
+/* The first heads the card, with no rule over it (B64) */
+.answer-row:first-child {
+  border-top: 0;
 }
 .answer-row {
   min-height: 56px;
@@ -1655,9 +1610,6 @@ figure {
 .card.causes {
   gap: var(--space-md);
 }
-.causes-text {
-  font-size: calc(var(--text-body) * var(--fs));
-}
 /* What the axle ratio was read as, and the way to enter it (B58) */
 .ratio-note {
   display: flex;
@@ -1696,6 +1648,10 @@ figure {
   min-height: calc(20px * var(--ts));
   font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
+}
+/* A touched dot's words take two lines, so the room is there before the touch, and the chart stays where it is under the finger (B61) */
+.readout.two-lines {
+  min-height: calc(2 * 1.45 * var(--text-small) * var(--ts));
 }
 .readout.touched {
   color: var(--ink);
@@ -1747,15 +1703,21 @@ figure {
   right: 0;
   border-top: 1px solid var(--surface);
 }
-/* Brakings too light to rate the brakes by stand on plain ground, left of the dashed line (B55) */
+/* Brakings and pulls too light to rate by stand on plain ground, past a dashed line: at the right for braking, which runs from hard to light, and at the left for pulling away (B55, B61, B62) */
 .plot-light {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
   box-sizing: border-box;
   background: var(--ground-soft);
+}
+.plot-light.at-left {
+  left: 0;
   border-right: 2px dashed var(--ink-soft);
+}
+.plot-light.at-right {
+  right: 0;
+  border-left: 2px dashed var(--ink-soft);
 }
 .plot-sides {
   font-size: calc(var(--text-small) * var(--fs));
@@ -1766,17 +1728,21 @@ figure {
   min-width: 0;
   display: flex;
 }
-.plot-sides > div > span:first-child {
+.plot-sides .light {
   flex: none;
   box-sizing: border-box;
-  padding-right: var(--space-2xs);
   color: var(--ink-soft);
 }
-.plot-sides > div > span:last-child {
+.plot-sides .rated {
   flex: 1;
   min-width: 0;
-  padding-left: var(--space-2xs);
   font-weight: var(--weight-semibold);
+}
+.plot-sides > div > span:first-child {
+  padding-right: var(--space-2xs);
+}
+.plot-sides > div > span:last-child {
+  padding-left: var(--space-2xs);
 }
 .plot-svg {
   position: absolute;

@@ -11,18 +11,13 @@ import {
   type Effort,
   type HalfShafts,
   type Layout,
-  type Line,
-  type Spot,
-  type Stages,
   type Stars,
   startingParts,
-  type TireTurns,
   type Together,
 } from '@buttometer/format';
 
 import { axleLabel } from './form.ts';
-import { A_GUIDE } from './opening.ts';
-import { clock, SPOTS } from './screen.ts';
+import { clock } from './screen.ts';
 import type { Unreadable } from './way.ts';
 
 /** What the results' screen draws: the server's answers, or why there are none (B40). */
@@ -30,9 +25,6 @@ export type Shown = DriveReading | { unreadable: Unreadable };
 
 /** Feature flag (B56): the engine's answers, stages and lines. With it off no screen shows or asks anything of the engine. */
 export const ENGINE_SHOWN = false;
-
-/** The results' last line, in the shop's words. */
-export const GUIDE_LINE = `${A_GUIDE} Check the part before replacing it.`;
 
 /** The vehicle as the drive was recorded on it: what an answer's name and causes go by. */
 export interface Car {
@@ -89,7 +81,7 @@ export const FOR_ALL = {
   opened: {
     driving: 'This rating covers all four tires. The drive had too little steady driving to separate the front from the rear.',
     sizes: 'This rating covers all four tires. The front and rear sizes are too close in height to separate.',
-    smooth: 'This rating covers all four tires. The drive couldn’t separate the front from the rear.',
+    smooth: 'This rating covers all four tires. They vibrated too little to separate the front from the rear.',
   } satisfies Record<Together, string>,
 } as const;
 export function forAllFour(a: Told, r: DriveReading): Together | null {
@@ -109,6 +101,8 @@ export function ratioWay(r: DriveReading): string {
   return `Enter the ${axleLabel(r).toLowerCase()}`;
 }
 
+/** B64: the list has no heading on screen; this is its name for a screen reader. */
+export const ANSWERS_LABEL = 'Rated parts, lowest rating first';
 /** Worst first: fewest stars first, the order above between equals and the front before the rear, the not-checked ones last. */
 export function orderAnswers<T extends Told & { stars: Stars | null }>(answers: readonly T[]): T[] {
   const at = (a: T) => 2 * ORDER.indexOf(a.key) + (a.axle === 'rear' ? 1 : 0);
@@ -116,11 +110,6 @@ export function orderAnswers<T extends Told & { stars: Stars | null }>(answers: 
     .filter((a) => ANSWER_KEYS.includes(a.key))
     .sort((a, b) => Number(a.stars == null) - Number(b.stars == null) || (a.stars ?? 0) - (b.stars ?? 0) || at(a) - at(b));
 }
-/** The top says so plainly only when every answer listed is at five stars. */
-export function allAtFive(answers: readonly { stars: Stars | null }[]): boolean {
-  return answers.length > 0 && answers.every((a) => a.stars === 5);
-}
-export const ALL_AT_FIVE = 'All parts are rated five stars. No faults were found.';
 /** Five stars, that many filled. */
 export function starMarks(stars: number): boolean[] {
   return [1, 2, 3, 4, 5].map((i) => i <= stars);
@@ -150,13 +139,17 @@ export function notCheckedText(a: Pick<AnswerReading, 'key' | 'why'>): string | 
 export function gAxis(hardest: number): number {
   return Math.max(0.4, Math.ceil(10 * hardest + 0.2) / 10);
 }
-/** A tick every 0.1, or every 0.2 past 0.6 and at large text, where they would run together; the last says "g". */
-export function gTicks(axisMax: number, textScale: number): { at: number; text: string }[] {
+/** B62: how far along its axis a braking or a pull stands, 0 at the left to 1 at the right: brakings from the hardest to the lightest, pulls from light to hard. */
+export function gPlace(view: 'braking' | 'pulling', g: number, axisMax: number): number {
+  return view === 'braking' ? 1 - g / axisMax : g / axisMax;
+}
+/** A tick every 0.1, or every 0.2 past 0.6 and at large text, where they would run together, from the left; the highest says "g". */
+export function gTicks(view: 'braking' | 'pulling', axisMax: number, textScale: number): { at: number; text: string }[] {
   const step = axisMax > 0.65 || textScale > 1.4 ? 2 : 1;
   const out: { at: number; text: string }[] = [];
-  for (let k = 0; k <= Math.round(10 * axisMax); k += step) out.push({ at: k / 10 / axisMax, text: k ? (k / 10).toFixed(1) : '0' });
+  for (let k = 0; k <= Math.round(10 * axisMax); k += step) out.push({ at: gPlace(view, k / 10, axisMax), text: k ? (k / 10).toFixed(1) : '0' });
   out[out.length - 1].text += ' g';
-  return out;
+  return view === 'braking' ? out.reverse() : out;
 }
 /** The line under the axis. */
 const G_NOTES = { braking: 'Shows how hard the vehicle braked.', pulling: 'Shows how hard the vehicle pulled away.' } as const;
@@ -291,8 +284,8 @@ export interface ChartModel {
   view: ChartView;
   timeView: boolean;
   bands: { stars: number; bottom: string; height: string; mid: string; bg: string }[];
-  /** Where the bands begin: a braking or a pull is rated only from here on; null where they all stand. */
-  ratedFrom: string | null;
+  /** The share of the axis whose brakings or pulls were too light to rate, and the end it stands at; the bands take the rest. Null where they take it all. */
+  light: { width: string; at: 'left' | 'right' } | null;
   path: string;
   dots: { x: string; y: string; kind: 'point' | 'effort' | 'light' }[];
   ticks: { text: string; left: string; shift: string }[];
@@ -325,24 +318,25 @@ export function chartModel(a: AnswerReading, wanted: ChartView, touch: number | 
   const knee = chartKnee(a.edges);
   const y = (x: number) => chartY(x, top, knee);
   const bands = chartBands(a.edges, top, knee).map((b) => ({ stars: b.stars, bottom: pct(b.lo), height: pct(b.hi - b.lo), mid: pct((b.lo + b.hi) / 2), bg: bandColor(b.stars) }));
-  const plain = { views, view, timeView: false, bands, ratedFrom: null, path: '', dots: [], axisNote: null, speedArea: '', speedLine: '', speedTop: '', touched: false, touchX: '0%', touchOnLine: false, touchY: '0%', readout: null, gapNote: null, timeAt: null };
+  const plain = { views, view, timeView: false, bands, light: null, path: '', dots: [], axisNote: null, speedArea: '', speedLine: '', speedTop: '', touched: false, touchX: '0%', touchOnLine: false, touchY: '0%', readout: null, gapNote: null, timeAt: null };
   const placed = (ticks: { at: number; text: string }[]) => ticks.map((k) => ({ text: k.text, ...tickPlace(k.at) }));
 
   if (byG) {
     const efforts = drawn(a);
     const axis = gAxis(Math.max(...efforts.map((e) => e.g)));
     const on = touch == null ? null : efforts[nearestAt(efforts.map((e) => e.t), touch)];
+    const place = (e: Effort) => gPlace(view, e.g, axis);
     return {
       ...plain,
-      ratedFrom: a.ratedFrom ? pct(a.ratedFrom / axis) : null,
-      dots: efforts.map((e) => ({ x: pct(e.g / axis), y: pct(y(e.x)), kind: e.rated ? 'effort' : 'light' })),
-      ticks: placed(gTicks(axis, textScale)),
+      light: a.ratedFrom ? { width: pct(a.ratedFrom / axis), at: view === 'braking' ? 'right' : 'left' } : null,
+      dots: efforts.map((e) => ({ x: pct(place(e)), y: pct(y(e.x)), kind: e.rated ? 'effort' : 'light' })),
+      ticks: placed(gTicks(view, axis, textScale)),
       axisNote: G_NOTES[view],
-      ...(on ? { touched: true, touchX: pct(on.g / axis), touchOnLine: true, touchY: pct(y(on.x)) } : {}),
+      ...(on ? { touched: true, touchX: pct(place(on)), touchOnLine: true, touchY: pct(y(on.x)) } : {}),
       readout: on ? effortText(view, on) : 'Touch a dot to see its time and speed.',
       label: chartLabel(view, a.stars, false),
       // a touch takes the nearest braking or pull, and passes when it was
-      timeAt: (share) => efforts[nearestAt(efforts.map((e) => e.g), share * axis)].t,
+      timeAt: (share) => efforts[nearestAt(efforts.map(place), share)].t,
     };
   }
 
@@ -374,73 +368,4 @@ export function chartModel(a: AnswerReading, wanted: ChartView, touch: number | 
     readout: at == null ? 'Touch the line to see the time and speed.' : touchText(c.t[at], c.mph[at]),
     timeAt: (share) => share * seconds,
   };
-}
-
-/** A recording made before the spot was asked carries none, and is read as the floor (B32). */
-export function spotText(spot: Spot | null): string {
-  return SPOTS.find((s) => s.key === (spot ?? 'floor'))!.read;
-}
-export function spotFrom(spot: Spot | null): string | null {
-  return spot ? null : 'The recording doesn’t say where the device was. It was read as on the floor.';
-}
-
-/** "How it was read". */
-const SOURCE_WORDS = { tire: 'Tire', driveshaft: 'Driveshaft', engine: 'Engine' } as const;
-const FOUND_NAMES: readonly (['hold' | 'pull' | 'brake', string])[] = [
-  ['hold', 'Steady speeds'],
-  ['pull', 'Speeding up'],
-  ['brake', 'Braking'],
-];
-/** An order in the shop's words: 1st, 2nd, 3rd, 4th. */
-export function ordinal(n: number): string {
-  const t = n % 100;
-  return n + (t >= 11 && t <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] || 'th');
-}
-/** A line in the shop's words, GM's "order": "Tire, 1st order", "Driveshaft, 2nd order". */
-export function lineName(l: Line): string {
-  return l.order ? `${SOURCE_WORDS[l.source]}, ${ordinal(l.order)} order` : SOURCE_WORDS[l.source];
-}
-export function tireText(t: TireTurns): string {
-  return `${Math.round(t.turnsPerMile)} turns per mile`;
-}
-export function tireFrom(t: TireTurns): string {
-  if (t.from === 'measured') {
-    const measured = 'Measured from the tire’s vibration and GPS speed.';
-    return t.sidewallOver == null ? measured : `${measured} The sidewall size gives ${Math.abs(t.sidewallOver).toFixed(1)}% ${t.sidewallOver >= 0 ? 'more' : 'fewer'}.`;
-  }
-  // B23: no tire size entered, and the drive didn’t measure it: a mid-size tire.
-  return t.from === 'sidewall'
-    ? 'Calculated from the sidewall size, because the drive couldn’t measure it.'
-    : 'Assumed from a mid-size tire, because the drive couldn’t measure it and the vehicle has no tire size.';
-}
-/** B54: "How it was read" has the tire, or each axle's with its size, or all of them together where the drive couldn't tell them apart. */
-export function tiresRead(r: DriveReading): { name: string; turns: string; from: string }[] {
-  const two = r.tires;
-  const row = (name: string, t: TireTurns) => ({ name, turns: tireText(t), from: tireFrom(t) });
-  if (!two) return [row('Tire', r.tire)];
-  const { front, rear } = two.sizes;
-  if (two.together === null) return [row(`Front tires, ${front}`, two.front), row(`Rear tires, ${rear}`, two.rear)];
-  const why = {
-    driving: `The drive had too little steady driving to separate the front, ${front}, from the rear, ${rear}.`,
-    sizes: `The front, ${front}, and the rear, ${rear}, are too close in height to separate.`,
-    smooth: `The drive couldn’t separate the front, ${front}, from the rear, ${rear}.`,
-  }[two.together];
-  return [{ name: FOR_ALL.row, turns: tireText(r.tire), from: r.tire.from === 'measured' ? `Measured over all four tires. ${why}` : tireFrom(r.tire) }];
-}
-export function axleFrom(a: NonNullable<DriveReading['axle']>): string {
-  return a.from === 'entered' ? 'Entered for this vehicle.' : 'Calculated from the driveshaft’s vibration.';
-}
-function stageItem(kind: 'hold' | 'pull' | 'brake', s: number[]): string {
-  const span = `${clock(s[0])}–${clock(s[1])}`;
-  if (kind === 'hold') return `${span}, ${s[2].toFixed(1)} mph`;
-  if (kind === 'pull') return `${span}, to ${s[2]} mph`;
-  return `${span}, ${s[2]} to ${s[3]} mph`;
-}
-export function stagesFound(r: { stages: Stages }): { name: string; items: string[] }[] {
-  return FOUND_NAMES.filter(([k]) => r.stages[k].length).map(([k, n]) => ({ name: n, items: (r.stages[k] as number[][]).map((s) => stageItem(k, s)) }));
-}
-/** B56: while the engine is hidden, a pair with one of its lines isn't listed. */
-export function tooCloseText(pairs: readonly [Line, Line][]): string {
-  const listed = pairs.filter((p) => ENGINE_SHOWN || p.every((l) => l.source !== 'engine'));
-  return listed.length ? listed.map((p) => `${lineName(p[0])} and ${lineName(p[1])}`).join('. ') : 'None.';
 }

@@ -36,8 +36,8 @@ There are two themes, and a color has a value in each. The light is the default,
 | `--warn` | A warning's icon; the destructive action; the heading and the dot while recording; a refused field's border |
 | `--warn-ink`, `--warn-ground`, `--warn-line` | An alert: its text, its ground, its border. The ground is also the recording dot's ring and badge |
 | `--band-5` to `--band-1` | The bands behind an answer's chart, by its stars, five green to one red |
-| `--text-small` | A line under a text: a hint, a caption, a row's detail, a graph's label |
-| `--text-body` | Text; a field's value; a button, a link; in semibold, a card's heading |
+| `--text-small` | What tells: a paragraph, a list's item, a step, a note, an alert, a hint, a row's detail, a graph's label |
+| `--text-body` | What names: a vehicle, a part, a card's heading, a button, a field's value, a choice. The words of the six first screens and of "I understand" too, each alone on its page |
 | `--text-title` | A screen's title; the check screen's state |
 | `--text-display` | The first open's headline |
 | `--weight-medium`, `--weight-semibold` | A weight; regular is the page's own and is never set |

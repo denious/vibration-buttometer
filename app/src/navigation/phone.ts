@@ -17,7 +17,7 @@ import { Refused, type Server } from '../server.ts';
 import { GARAGE_KEY, type KeyStore, RECORDINGS_KEY } from '../vehicles.ts';
 
 /** A recording already on the device, by what its row says of it, or by the vehicle and what its drive read as. */
-export type Row = 'opened' | 'new' | 'five stars' | 'gps' | 'short' | 'vehicle' | 'not read' | 'not opened' | 'not sent' | 'two sizes' | 'no ratio' | 'no ratio, its vehicle removed';
+export type Row = 'opened' | 'new' | 'gps' | 'short' | 'vehicle' | 'not read' | 'not opened' | 'not sent' | 'two sizes' | 'no ratio' | 'no ratio, its vehicle removed';
 
 export interface Circumstances {
   /** What is so on this device, as a failing walk names it. */
@@ -54,13 +54,12 @@ export interface Circumstances {
 export const TODAY = Date.UTC(2026, 11, 18, 15, 30);
 
 const READ = { shape: pickup.shape, results: pickup.results as unknown as Results };
-const FIVE = { shape: pickup.shape, results: { ...pickup.results, answers: pickup.results.answers.filter((a) => a.stars === 5) } as unknown as Results };
 const unread = (unreadable: 'gps' | 'short' | 'vehicle') => ({ shape: RESULTS_VERSION, results: { unreadable } as Results });
 
 const answered = (a: { shape: number; results: object }) => ({ shape: a.shape, results: a.results as Results });
 
 const KEPT: Partial<Record<Row, { shape: number; results: Results }>> = {
-  opened: READ, new: READ, 'five stars': FIVE, gps: unread('gps'), short: unread('short'), vehicle: unread('vehicle'),
+  opened: READ, new: READ, gps: unread('gps'), short: unread('short'), vehicle: unread('vehicle'),
   'two sizes': answered(twoSizes), 'no ratio': answered(noRatio), 'no ratio, its vehicle removed': answered(noRatio),
 };
 const DRIVE: Record<Row, Omit<Drive, 'id' | 'keep'>> = {
@@ -69,7 +68,6 @@ const DRIVE: Record<Row, Omit<Drive, 'id' | 'keep'>> = {
   'no ratio, its vehicle removed': { state: 'in' },
   opened: { state: 'in' },
   new: { state: 'in', isNew: true },
-  'five stars': { state: 'in' },
   gps: { state: 'in' },
   short: { state: 'in' },
   vehicle: { state: 'in' },

@@ -1,4 +1,5 @@
 // The phone over USB, for checking the debug app on it: node scripts/phone.mjs <command>
+//   ready         whether one phone is connected and lets this computer in; it fails when not, and changes nothing
 //   install       install the debug APK built by `npm run apk`, keeping the app's recordings
 //   open          open the app
 //   screen        the text on screen: the app's own and the system permission dialog's, never another app's
@@ -47,6 +48,9 @@ function nodes() {
 
 const [command, ...rest] = process.argv.slice(2);
 switch (command) {
+  case 'ready':
+    adb(['get-state']);
+    break;
   case 'install':
     if (!existsSync(APK)) throw new Error(`No APK at ${APK}: run npm run apk first.`);
     adb(['install', '-r', APK]);

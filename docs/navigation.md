@@ -47,7 +47,6 @@ flowchart TD
   recording -->|Settings| settings
   recording -->|Delete, on a row| delete
   results -->|an answer| answer["An answer"]
-  results -->|How it was read| how["How it was read"]
   answer -->|Enter the axle ratio| editanswer["Edit the vehicle, from an answer"]
   editanswer -->|Save| answer
   vehicles -->|Add a vehicle| add["Add a vehicle, from Vehicles"]
@@ -143,7 +142,6 @@ The last tap before a recording is always Start recording: on Get ready, or on t
 |---|---|---|---|
 | A drive on its way | Back / Back to Recordings / The phone’s Back | The check screen | The drive goes on |
 | Results | An answer’s row | An answer | |
-| Results | How it was read | How it was read | |
 | Results | Report it | the device’s mail app | The recording couldn't be opened |
 | Results | Report it | stays | There is no mail app: the address takes its place |
 | Results | Back / The phone’s Back | The check screen | |
@@ -152,7 +150,7 @@ The last tap before a recording is always Start recording: on Get ready, or on t
 | An answer | Enter the axle ratio | Edit the vehicle, from an answer | None was entered, and the vehicle is still saved. The cursor goes to its box |
 | Edit the vehicle, from an answer | Save | An answer | The next drive is read with it; this one isn't read again |
 | Edit the vehicle, from an answer | Cancel / The phone’s Back | An answer | Nothing is kept |
-| An answer / How it was read | Back / The phone’s Back | Results | |
+| An answer | Back / The phone’s Back | Results | |
 
 ### Vehicles, Instructions and Settings
 
@@ -173,6 +171,8 @@ The last tap before a recording is always Start recording: on Get ready, or on t
 | Remove the vehicle?, from Vehicles | Keep it / The phone’s Back | Vehicles | |
 | Remove the vehicle?, from its form | Keep it / The phone’s Back | Edit the vehicle / Edit the vehicle, from the pick / Edit the vehicle, from an answer | The form, as it was |
 | Instructions | See an example result | Results | The example's |
+| Instructions / Get ready | buttometer.ouspenski.com/steps | the device’s browser | |
+| Instructions / Get ready | buttometer.ouspenski.com/steps | stays | There is no browser: it says so under the address |
 | Instructions | Back / The phone’s Back | The check screen | |
 | Settings | Get ready before each recording / Keep each drive | stays | The switch turns |
 | Settings | Privacy policy | the device’s browser | |

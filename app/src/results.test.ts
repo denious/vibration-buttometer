@@ -4,7 +4,6 @@ import { type AnswerReading, type DriveAnswer, type DriveReading, type Effort } 
 import { describe, expect, it } from 'vitest';
 
 import {
-  allAtFive,
   ANSWER_KEYS,
   answerCauses,
   answerId,
@@ -20,21 +19,13 @@ import {
   forAllFour,
   gAxis,
   gTicks,
-  lineName,
   notCheckedText,
   orderAnswers,
-  ordinal,
   ratioNote,
   ratioWay,
-  spotFrom,
-  spotText,
-  stagesFound,
   starMarks,
   starsLabel,
-  tireFrom,
-  tiresRead,
   timeTicks,
-  tooCloseText,
 } from './results.ts';
 import { unreadableText } from './way.ts';
 
@@ -44,20 +35,6 @@ const named = (name: string) => {
   const r = read(name);
   return orderAnswers(r.answers).map((a) => `${answerName(a, carOf(r))}: ${a.stars ?? '-'}`);
 };
-
-describe('the shop’s words for the lines', () => {
-  it('names each line by its order', () => {
-    expect(lineName({ source: 'tire', order: 1 })).toBe('Tire, 1st order');
-    expect(lineName({ source: 'driveshaft', order: 2 })).toBe('Driveshaft, 2nd order');
-    expect([11, 12, 13, 21, 22].map(ordinal)).toEqual(['11th', '12th', '13th', '21st', '22nd']);
-  });
-
-  it('lists the pairs too close to separate, but for one with a line of the engine’s, which isn’t shown (B56)', () => {
-    const tire = { source: 'tire', order: 4 } as const;
-    expect(tooCloseText([[tire, { source: 'driveshaft', order: 1 }]])).toBe('Tire, 4th order and Driveshaft, 1st order');
-    expect(tooCloseText([[tire, { source: 'engine', firing: true }]])).toBe('None.');
-  });
-});
 
 describe('the round’s words for the answers (B34, B53, B54)', () => {
   const car = (layout: Car['layout'], halfShafts: Car['halfShafts'] = 'none'): Car => ({ layout, halfShafts });
@@ -88,8 +65,6 @@ describe('the round’s words for the answers (B34, B53, B54)', () => {
     ]);
     expect(a.map(answerId)).toEqual(['shaft-balance', 'wheel-balance-front', 'wheel-balance-rear', 'tire-round-front', 'brakes']);
     expect(ANSWER_KEYS).not.toContain('idle');
-    expect(allAtFive([{ stars: 5 }, { stars: 5 }])).toBe(true);
-    expect(allAtFive([{ stars: 5 }, { stars: null }])).toBe(false);
   });
 
   it('says why an answer wasn’t checked', () => {
@@ -103,12 +78,6 @@ describe('the round’s words for the answers (B34, B53, B54)', () => {
     // a newer server's own reason reads as that too
     expect(text('rain' as AnswerReading['why'])).toBe('This drive had too little data to rate this part.');
     expect(text('ratio', 'u-joints')).toBeNull();
-  });
-
-  it('the spot as How it was read says it, a recording from before read as the floor (B32)', () => {
-    expect([spotText('rail'), spotText('frame'), spotText(null)]).toEqual(['On a seat rail', 'On the frame', 'On the floor']);
-    expect(spotFrom(null)).toBe('The recording doesn’t say where the device was. It was read as on the floor.');
-    expect(spotFrom('floor')).toBeNull();
   });
 });
 
@@ -186,22 +155,30 @@ describe('a chart by how hard, in g (B55)', () => {
   it('has a dot a braking, hollow under where the bands begin, and a touch takes the nearest', () => {
     const c = chartModel(brakes, 'braking', null, 900)!;
     expect(c.dots.map((d) => [d.x, d.kind])).toEqual([
-      ['40.00%', 'light'],
-      ['65.00%', 'effort'],
+      ['60.00%', 'light'],
+      ['35.00%', 'effort'],
     ]);
-    expect(c.ratedFrom).toBe('60.00%');
-    expect(c.timeAt!(0.6)).toBe(250);
+    expect(c.light).toEqual({ width: '60.00%', at: 'right' });
+    expect(c.ticks.map((k) => k.text)).toEqual(['0.4 g', '0.3', '0.2', '0.1', '0']);
+    expect(c.timeAt!(0.4)).toBe(250);
     const touched = chartModel(brakes, 'braking', 250, 900)!;
-    expect(touched).toMatchObject({ touched: true, touchX: '65.00%', readout: 'Moderate or harder braking at 4:10 into the drive, from 35 mph' });
+    expect(touched).toMatchObject({ touched: true, touchX: '35.00%', readout: 'Moderate or harder braking at 4:10 into the drive, from 35 mph' });
     expect(chartModel(brakes, 'braking', 130, 900)!.readout).toBe('Light braking at 2:10 into the drive, from 44 mph');
-    expect(chartModel({ ...brakes, key: 'axle-joints' }, 'pulling', 130, 900)).toMatchObject({ ratedFrom: '60.00%', readout: 'Light acceleration at 2:10 into the drive, up to 44 mph' });
-    expect(chartModel({ ...brakes, key: 'axle-joints' }, 'pulling', 250, 900)!.readout).toBe('Moderate or harder acceleration at 4:10 into the drive, up to 35 mph');
+  });
+
+  it('runs from light to hard for pulling away, where braking runs from hard to light (B62)', () => {
+    const pulls = { ...brakes, key: 'axle-joints' as const };
+    const c = chartModel(pulls, 'pulling', 130, 900)!;
+    expect(c).toMatchObject({ light: { width: '60.00%', at: 'left' }, touchX: '40.00%', readout: 'Light acceleration at 2:10 into the drive, up to 44 mph' });
+    expect(c.ticks.map((k) => k.text)).toEqual(['0', '0.1', '0.2', '0.3', '0.4 g']);
+    expect(c.timeAt!(0.6)).toBe(250);
+    expect(chartModel(pulls, 'pulling', 250, 900)!.readout).toBe('Moderate or harder acceleration at 4:10 into the drive, up to 35 mph');
   });
 
   it('reaches to 0.4 g, and further where a drive did', () => {
     expect([gAxis(0.12), gAxis(0.37), gAxis(0.47)]).toEqual([0.4, 0.4, 0.5]);
-    expect(gTicks(0.4, 1).map((k) => k.text)).toEqual(['0', '0.1', '0.2', '0.3', '0.4 g']);
-    expect(gTicks(0.4, 2).map((k) => k.text)).toEqual(['0', '0.2', '0.4 g']);
+    expect(gTicks('pulling', 0.4, 2).map((k) => k.text)).toEqual(['0', '0.2', '0.4 g']);
+    expect(gTicks('braking', 0.4, 2).map((k) => [k.text, k.at])).toEqual([['0.4 g', 0], ['0.2', 0.5], ['0', 1]]);
   });
 });
 
@@ -216,8 +193,6 @@ describe('the server’s example answers, drawn', () => {
       expect(m.path).toMatch(/^M/);
       expect(m.bands).toHaveLength(5);
     }
-    expect(stagesFound(r).map((s) => s.name)).toEqual(['Steady speeds', 'Speeding up', 'Braking']);
-    expect(tireFrom(r.tire)).toMatch(/^Measured from the tire’s vibration and GPS speed\. The sidewall size gives \d\.\d% (more|fewer)\.$/);
     const brakes = r.answers.find((a) => a.key === 'brakes')!;
     expect(chartModel(brakes, 'braking', null, r.seconds)!.dots.map((d) => d.kind).sort()).toEqual(['effort', 'effort', 'effort', 'light']);
   });
@@ -232,7 +207,6 @@ describe('the server’s example answers, drawn', () => {
     expect(named('two-sizes')).toEqual([
       'Rear wheel and tire balance: 3', 'Front wheel and tire balance: 5', 'Front tire out of round: 5', 'Rear tire out of round: 5', 'Brakes: 5', 'Axle joints: 5',
     ]);
-    expect(tiresRead(r).map((t) => t.name)).toEqual(['Front tires, 265/50R20', 'Rear tires, 285/45R21']);
     for (const a of r.answers) expect(forAllFour(a, r)).toBeNull();
   });
 
@@ -241,8 +215,6 @@ describe('the server’s example answers, drawn', () => {
     const wheel = r.answers.find((a) => a.key === 'wheel-balance')!;
     expect(FOR_ALL.opened[forAllFour(wheel, r)!]).toContain('too little steady driving');
     expect(forAllFour(r.answers.find((a) => a.key === 'brakes')!, r)).toBeNull();
-    expect(tiresRead(r)).toHaveLength(1);
-    expect(tiresRead(r)[0].name).toBe('All four tires');
     for (const key of ['shaft-balance', 'u-joints'] as const) {
       const a = r.answers.find((x) => x.key === key)!;
       expect([a.stars, notCheckedText(a), chartModel(a, 'time', null, r.seconds)]).toEqual([null, null, null]);

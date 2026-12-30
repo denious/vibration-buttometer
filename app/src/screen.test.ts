@@ -33,11 +33,10 @@ const ROW: ListRow = { file: 'c41f07b2.csv', vehicle: '2004 Chevy Silverado', st
 const SILVERADO: Vehicle = { id: 'silverado', name: '2004 Chevy Silverado', layout: 'rear', power: 'gas', driveshaft: true, halfShafts: 'none', tire: '245/75R16', tireRear: null, axle: 4.1, cylinders: 8, usedAt: 1 };
 
 describe('the check card', () => {
-  it('says what to do first, then what is left to do before moving off (B50)', () => {
+  it('says once it records what is left to do before moving off, and nothing before that (B50, B67)', () => {
     expect([checkHeading(RECORDING), checkHeading({ ...RECORDING, recording: false }), checkHeading(null)]).toEqual(['Recording', 'Find what shakes your vehicle', 'Find what shakes your vehicle']);
-    expect(checkLead(RECORDING, [SILVERADO])).toBe('Secure the device before driving. Park, then tap Stop.');
-    expect(checkLead(null, [SILVERADO])).toBe('While parked, choose the vehicle and where the device goes.');
-    expect(checkLead(null, [])).toBe('While parked, add your vehicle and choose where the device goes.');
+    expect(checkLead(RECORDING)).toBe('Secure the device before driving. Park, then tap Stop.');
+    expect(checkLead(null)).toBeNull();
   });
 
   it('gives the time against the limit', () => {

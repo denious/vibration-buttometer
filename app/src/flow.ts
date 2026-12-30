@@ -32,10 +32,10 @@ import { type ListNote, offeredPick, pickLeadsTo, startingSpot } from './screen.
 import { type Garage, withoutVehicle, withRecordedOn, withVehicle } from './vehicles.ts';
 
 /** `first` is the six screens of the first open, `understand` the page after them (B49, B57); `reading` is a drive on its way (B40). */
-export type Screen = 'first' | 'understand' | 'instructions' | 'location' | 'settings' | 'check' | 'vehicles' | 'form' | 'reading' | 'results' | 'answer' | 'how';
+export type Screen = 'first' | 'understand' | 'instructions' | 'location' | 'settings' | 'check' | 'vehicles' | 'form' | 'reading' | 'results' | 'answer';
 export type Sheet = 'pick' | 'ready' | 'delete' | 'remove' | null;
-/** What failed on the screen or popup that is open, said there (errors.ts); Start recording's is said as its refusals are. */
-export type Failed = 'stop' | 'save' | 'remove' | 'browser';
+/** What failed on the screen or popup that is open, said there (errors.ts), `browser` and `steps` under the link that didn't open; Start recording's is said as its refusals are. */
+export type Failed = 'stop' | 'save' | 'remove' | 'browser' | 'steps';
 
 export interface Form {
   mode: 'add' | 'edit';
@@ -163,7 +163,6 @@ export type Action =
   | { type: 'touch'; at: number | null }
   /** From an answer's note on the axle ratio to the vehicle's form, at the ratio (B58). */
   | { type: 'openRatio'; id: string }
-  | { type: 'openHow' }
   | { type: 'askDelete'; file: string }
   | { type: 'deleted' }
   | { type: 'deleteRefused'; note: ListNote };
@@ -225,8 +224,8 @@ function move(st: State, a: Action, env: Env): State {
     case 'openVehicles':
       return flow({ screen: 'vehicles', ...SAID });
     case 'back':
-      // How it was read and an answer go back to their results, the example's results to where they were opened, the rest to the check screen.
-      if (f.screen === 'how' || f.screen === 'answer') return flow({ screen: 'results', answer: null, touchAt: null });
+      // An answer goes back to its results, the example's results to where they were opened, the rest to the check screen.
+      if (f.screen === 'answer') return flow({ screen: 'results', answer: null, touchAt: null });
       return flow({ screen: f.screen === 'results' && f.example ? f.example : 'check', results: null, example: null });
     case 'toggleGetReady':
       return { ...st, getReady: !st.getReady };
@@ -341,8 +340,6 @@ function move(st: State, a: Action, env: Env): State {
       return f.screen === 'answer' ? flow({ touchAt: a.at }) : st;
     case 'openRatio':
       return f.screen === 'answer' && vehicle(a.id) ? flow({ screen: 'form', form: { ...formOf(a.id, 'answer'), at: { field: 'axle', box: null } } }) : st;
-    case 'openHow':
-      return f.screen === 'results' ? flow({ screen: 'how' }) : st;
     case 'askDelete':
       return flow({ sheet: 'delete', deleting: a.file, listNote: null });
     case 'deleted':

@@ -372,11 +372,8 @@ function placeOf(view: View | null, page: HTMLElement, device: Device): Place {
     case 'results': {
       const read = view.results && 'answers' in view.results ? view.results : null;
       const ratio = read?.answers.some((a) => a.why === 'ratio') && (view.drivenOn ? 'no ratio' : 'no ratio, its vehicle removed');
-      return at('Results', example, view.results && 'unreadable' in view.results && view.results.unreadable, page.querySelector('.all-five') && 'all at five', read?.tires && 'two sizes', ratio, mail);
+      return at('Results', example, view.results && 'unreadable' in view.results && view.results.unreadable, read?.tires && 'two sizes', ratio, mail);
     }
     case 'answer':
-      return at('An answer', example, views || (page.querySelector('.plot') ? 'one chart' : 'no chart'), views && `by ${f.chartView}`, page.querySelector('.ratio-note button') && 'a ratio to enter', page.querySelector('.ratio-note') && 'a ratio’s note', f.touchAt !== null && 'touched');
-    case 'how':
-      return at('How it was read', example);
-  }
+      return at('An answer', example, views || (page.querySelector('.plot') ? 'one chart' : 'no chart'), views && `by ${f.chartView}`, page.querySelector('.ratio-note button') && 'a ratio to enter', page.querySelector('.ratio-note') && 'a ratio’s note', f.touchAt !== null && 'touched');  }
 }

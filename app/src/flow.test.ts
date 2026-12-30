@@ -269,13 +269,13 @@ describe('what failed (B48)', () => {
 });
 
 describe('the example result (B42)', () => {
-  it('opens from the check screen or Instructions, its answers and How it was read as a drive’s, and back the way it came', () => {
+  it('opens from the check screen or Instructions, its answers as a drive’s, and back the way it came', () => {
     for (const from of [OPENED, walk(OPENED, { type: 'openInstructions' })]) {
       const open = walk(from, { type: 'openExample' });
       expect([open.flow.screen, open.flow.example, open.flow.results]).toEqual(['results', from.flow.screen, null]);
-      const how = walk(open, { type: 'openAnswer', id: 'shaft-balance' }, { type: 'chartView', view: 'speed' }, { type: 'back' }, { type: 'openHow' });
-      expect(how.flow).toMatchObject({ screen: 'how', example: from.flow.screen });
-      expect(walk(how, { type: 'back' }, { type: 'back' }).flow).toMatchObject({ screen: from.flow.screen, example: null, answer: null });
+      const answer = walk(open, { type: 'openAnswer', id: 'shaft-balance' }, { type: 'chartView', view: 'speed' });
+      expect(answer.flow).toMatchObject({ screen: 'answer', example: from.flow.screen });
+      expect(walk(answer, { type: 'back' }, { type: 'back' }).flow).toMatchObject({ screen: from.flow.screen, example: null, answer: null });
     }
   });
 
@@ -311,13 +311,13 @@ describe('an answer and its chart (B34, B35, B58)', () => {
 });
 
 describe("a recording's results (B20)", () => {
-  it('after Stop: reading, then the results, then How it was read, and back the way it came', () => {
+  it('after Stop: reading, then the results, then an answer, and back the way it came', () => {
     const reading = walk(OPENED, { type: 'reading', file: 'a.csv' });
     expect([reading.flow.screen, reading.flow.results]).toEqual(['reading', 'a.csv']);
-    const how = walk(reading, { type: 'read', file: 'a.csv' }, { type: 'openHow' });
-    expect(how.flow.screen).toBe('how');
-    expect(walk(how, { type: 'back' }).flow.screen).toBe('results');
-    expect(walk(how, { type: 'back' }, { type: 'back' }).flow).toEqual(CLOSED);
+    const answer = walk(reading, { type: 'read', file: 'a.csv' }, { type: 'openAnswer', id: 'brakes' });
+    expect(answer.flow.screen).toBe('answer');
+    expect(walk(answer, { type: 'back' }).flow.screen).toBe('results');
+    expect(walk(answer, { type: 'back' }, { type: 'back' }).flow).toEqual(CLOSED);
   });
 
   it('left while reading, the results don’t pop up afterwards', () => {
@@ -345,6 +345,6 @@ describe("Android's Back button", () => {
     expect(back({ type: 'start' })).toEqual({ type: 'cancelSheet' });
     expect(back({ type: 'start' }, { type: 'pickNext' })).toEqual({ type: 'readyBack' });
     expect(back({ type: 'reading', file: 'a' })).toEqual({ type: 'back' });
-    expect(back({ type: 'openResults', file: 'a' }, { type: 'openHow' })).toEqual({ type: 'back' });
+    expect(back({ type: 'openResults', file: 'a' }, { type: 'openAnswer', id: 'brakes' })).toEqual({ type: 'back' });
   });
 });

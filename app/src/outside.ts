@@ -1,4 +1,4 @@
-/** What opens outside the app: the privacy policy in the device's browser, and Report it's message in its mail app. */
+/** What opens outside the app: the privacy policy and the steps in the device's browser, and Report it's message in its mail app. */
 import { Recorder } from '@buttometer/recorder';
 
 import { version } from '../package.json';

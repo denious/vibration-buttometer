@@ -13,6 +13,7 @@ import { openOutside, report } from './outside.ts';
 import { Phone, type Tap } from './Phone.tsx';
 import type { Shown } from './results.ts';
 import type { ListRow } from './screen.ts';
+import { STEPS_URL } from './opening.ts';
 import { keepOn, PRIVACY_URL, setKeep } from './sending.ts';
 import { chosenVehicle, type Garage, keepNotesFor, loadGarage, noteRecording, recordingNote, saveGarage, startOptions, vehicleOf } from './vehicles.ts';
 import { isOver, type Live, wayOf } from './way.ts';
@@ -318,9 +319,10 @@ export default function App() {
     }
   }
 
-  async function openPrivacy() {
-    const opened = await openOutside(PRIVACY_URL);
-    update(step(stateRef.current, { type: 'failed', what: opened ? null : 'browser' }, ENV));
+  /** A page in the device's browser; with none to open it, `failed` is said under the link. */
+  async function openPage(url: string, failed: 'browser' | 'steps') {
+    const opened = await openOutside(url);
+    update(step(stateRef.current, { type: 'failed', what: opened ? null : failed }, ENV));
   }
 
   async function reportIt(name: Reported) {
@@ -334,7 +336,9 @@ export default function App() {
       case 'removeIt':
         return update(step(stateRef.current, t, ENV), 'remove');
       case 'openPrivacy':
-        return void openPrivacy();
+        return void openPage(PRIVACY_URL, 'browser');
+      case 'openSteps':
+        return void openPage(STEPS_URL, 'steps');
       case 'listAgain':
         return void refresh();
       case 'report':

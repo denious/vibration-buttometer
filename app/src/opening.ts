@@ -7,15 +7,11 @@ import type { Spot } from '@buttometer/format';
 
 /** Where to put the device, in one sentence, wherever it is said. */
 const WHERE_IDEA = 'Fix the device to a solid surface near the vehicle’s frame, with nothing soft in between, so that it can’t move.';
-/** Wherever the results' limits are said. */
-export const A_GUIDE = 'The results are a guide, not a certified measurement.';
 
 export interface FirstScreen {
   title: string;
   /** Said large. */
   words?: readonly string[];
-  /** Said large, in a softer color. */
-  quiet?: readonly string[];
   itemsLead?: string;
   items?: readonly { text: string; note?: string }[];
   /** The example's worst answers stand on it. */
@@ -24,7 +20,7 @@ export interface FirstScreen {
 
 /** B49: the six, in order. The Instructions page holds the same, with the steps where the fourth and the fifth stand. */
 export const FIRST_SCREENS: readonly FirstScreen[] = [
-  { title: 'Vibration Buttometer', words: ['Records your vehicle’s vibration during a drive and identifies which part is causing it.'], quiet: [A_GUIDE] },
+  { title: 'Vibration Buttometer', words: ['Records your vehicle’s vibration during a drive and identifies which part is causing it.'] },
   {
     title: 'What it checks',
     items: [{ text: 'Wheel and tire balance' }, { text: 'Tire out of round' }, { text: 'Brakes' }, { text: 'Driveshaft balance' }, { text: 'U-joints' }, { text: 'Axle joints' }],
@@ -57,7 +53,7 @@ export const UNDERSTAND_TITLE = 'Your responsibility';
 export const UNDERSTAND_LINES: readonly string[] = [
   'You alone decide where the device goes, how it is secured, and how and where you drive.',
   'We aren’t responsible for injury, damage or loss from using or misusing the app. This includes any caused by where the device is placed in or on the vehicle.',
-  A_GUIDE,
+  'The results are a guide, not a certified measurement. Check the part before replacing it.',
 ];
 export const UNDERSTAND_REFUSAL = 'Tick “I understand” to continue.';
 
@@ -86,7 +82,7 @@ export const NEEDS: Record<Spot | 'all', readonly string[]> = {
   all: ['Seat rail: two zip ties, or a magnet', 'Floor: a weight, such as a bag of rice', 'Frame: straps, or zip ties', CUTTERS],
 };
 export const WHERE = `${WHERE_IDEA} Keep it clear of the pedals and of anything that turns.`;
-/** Said on Instructions alone; on Get ready the line over Start recording says it. */
+/** The last tap and what follows it: on Instructions, and over every Start recording. */
 export const HANDS_OFF = 'While parked, tap Start recording, then secure the device. Don’t touch it again until you’re parked.';
 export const DRIVE_LEAD = 'Drive normally. Include:';
 export const DRIVE_FOR: readonly string[] = ['A few steady speeds, up to 60 mph or more where legal', 'Moderate acceleration from a stop, twice or more', 'Moderate braking, three times or more'];
@@ -96,5 +92,7 @@ export const PARKED = 'Release the device, then tap Stop.';
 /** The address follows on the screen, broken only where it may be. */
 export const STEPS_ELSEWHERE = 'To print these steps or open them on another device, go to';
 export const STEPS_ADDRESS: readonly string[] = ['buttometer.', 'ouspenski.com/', 'steps'];
-/** B50: right over every Start recording. */
-export const LAST_TAP = 'Have your tools ready. After you tap Start recording, secure the device and don’t touch it until you’re parked.';
+/** B69: what the address opens, in the device's browser. */
+export const STEPS_URL = `https://${STEPS_ADDRESS.join('')}`;
+/** B50: right over every Start recording. B67: it says to be parked, since nothing on the way there does. */
+export const LAST_TAP = `Have your tools ready. ${HANDS_OFF}`;

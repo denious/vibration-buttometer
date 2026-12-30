@@ -1,9 +1,9 @@
 /**
  * The app's one screen, drawn from a view as the newest design round draws it (its Phone.dc.html): the first open and
  * the page to understand, Instructions, the page on location, Settings, the check screen, the vehicles and their form,
- * a drive on its way, the results as answers, an answer and its charts, How it was read, and the popups over them. It
- * only draws: what it shows is decided in opening.ts, screen.ts, form.ts, way.ts, results.ts and sending.ts, how it
- * moves in flow.ts, and the recorder's calls in App.tsx. The device's own prompt and browser are the device's.
+ * a drive on its way, the results as answers, an answer and its charts, and the popups over them. It only draws: what
+ * it shows is decided in opening.ts, screen.ts, form.ts, way.ts, results.ts and sending.ts, how it moves in flow.ts,
+ * and the recorder's calls in App.tsx. The device's own prompt and browser are the device's.
  */
 import type { AnswerReading, DriveReading, SizeBoxes, Spot } from '@buttometer/format';
 import type { RecorderStatus } from '@buttometer/recorder';
@@ -57,31 +57,23 @@ import {
   WHERE,
 } from './opening.ts';
 import {
-  ALL_AT_FIVE,
-  allAtFive,
+  ANSWERS_LABEL,
   answerCauses,
   answerId,
   answerName,
-  axleFrom,
   bandColor,
   carOf,
   chartModel,
   EFFORT_SIDES,
   FOR_ALL,
   forAllFour,
-  GUIDE_LINE,
   notCheckedText,
   orderAnswers,
   ratioNote,
   ratioWay,
   type Shown,
-  spotFrom,
-  spotText,
-  stagesFound,
   starMarks,
   starsLabel,
-  tiresRead,
-  tooCloseText,
   VIEWS,
 } from './results.ts';
 import { keepLine } from './sending.ts';
@@ -100,6 +92,7 @@ import {
   liveWarnings,
   opensResults,
   pickLeadsTo,
+  pickScrollsAsOne,
   recordingLabel,
   recordingTitle,
   refusalScroll,
@@ -148,6 +141,7 @@ export type Tap =
   | { type: 'openRow'; file: string }
   | { type: 'toggleKeep' }
   | { type: 'openPrivacy' }
+  | { type: 'openSteps' }
   | { type: 'listAgain' }
   | { type: 'report'; name: Reported };
 
@@ -191,15 +185,14 @@ export function Phone({ view: given, act }: { view: View; act: (t: Tap) => void 
       {flow.screen === 'reading' && <ReadingScreen view={view} act={act} />}
       {flow.screen === 'results' && <ResultsScreen view={view} act={act} />}
       {flow.screen === 'answer' && <AnswerScreen view={view} act={act} />}
-      {flow.screen === 'how' && <HowScreen view={view} act={act} />}
       {flow.sheet && <SheetOver view={view} act={act} />}
     </div>
   );
 }
 
-function Warning({ size = 20 }: { size?: number }) {
+function Warning() {
   return (
-    <svg className="mark" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 3l9.5 17h-19z" />
       <path d="M12 10v4.5M12 17.5v.01" />
     </svg>
@@ -269,7 +262,7 @@ function Note({ children }: { children: ReactNode }) {
 
 function Info() {
   return (
-    <svg className="mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v5M12 7.8v.01" />
     </svg>
@@ -373,7 +366,7 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               {checkHeading(s)}
             </h2>
           </div>
-          <p className="lead">{checkLead(s, view.garage.vehicles)}</p>
+          {checkLead(s) && <p className="lead">{checkLead(s)}</p>}
           {recording ? (
             <button type="button" className="big stop" onClick={() => act({ type: 'stop' })} disabled={view.busy}>
               <span aria-hidden="true" className="square" />
@@ -481,7 +474,7 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
                 </div>
                 {end?.early && (
                   <p className="alert small">
-                    <Warning size={18} />
+                    <Warning />
                     <span>{end.text}</span>
                   </p>
                 )}
@@ -834,25 +827,48 @@ function Dots({ items }: { items: readonly { text: string; note?: string }[] }) 
 }
 const lines = (texts: readonly string[]) => texts.map((text) => ({ text }));
 
-/** The web page's address, to type on another device: broken only at its dots and its slash. */
-function StepsElsewhere() {
+/** An arrow out of a box: what opens outside the app. */
+function Outside() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    </svg>
+  );
+}
+
+/** B69: the web page's address, to open here or to type on another device: broken only at its dots and its slash. */
+function StepsElsewhere({ view, act }: { view: View; act: (t: Tap) => void }) {
+  const failed = view.flow.failed === 'steps';
+  // What is said under the link comes into view, on the page or in the popup, by the least that shows it whole.
+  const said = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (failed) said.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [failed]);
   return (
     <>
-      {STEPS_ELSEWHERE}{' '}
-      <strong className="web">
-        {STEPS_ADDRESS.map((part, i) => (
-          <Fragment key={part}>
-            {i > 0 && <wbr />}
-            {part}
-          </Fragment>
-        ))}
-      </strong>
+      <p className="lead">{STEPS_ELSEWHERE}</p>
+      <button type="button" role="link" className="example-link out" onClick={() => act({ type: 'openSteps' })}>
+        <span className="shrink">
+          {STEPS_ADDRESS.map((part, i) => (
+            <Fragment key={part}>
+              {i > 0 && <wbr />}
+              {part}
+            </Fragment>
+          ))}
+        </span>
+        <Outside />
+      </button>
+      {failed && (
+        <div ref={said}>
+          <Alert>{ERRORS.browser.steps}</Alert>
+        </div>
+      )}
     </>
   );
 }
 
 /** B50: the steps for the spot picked, right before the recording. */
-function ReadySteps({ uid, spot }: { uid: string; spot: Spot }) {
+function ReadySteps({ view, act, uid, spot }: { view: View; act: (t: Tap) => void; uid: string; spot: Spot }) {
   return (
     <>
       <Numbered uid={uid} n={1} title="Set up" as="h3">
@@ -868,9 +884,9 @@ function ReadySteps({ uid, spot }: { uid: string; spot: Spot }) {
       <Numbered uid={uid} n={3} title="Parked" as="h3">
         <p>{PARKED}</p>
       </Numbered>
-      <p className="ready-elsewhere">
-        <StepsElsewhere />
-      </p>
+      <div className="ready-elsewhere">
+        <StepsElsewhere view={view} act={act} />
+      </div>
     </>
   );
 }
@@ -879,7 +895,7 @@ function ReadySteps({ uid, spot }: { uid: string; spot: Spot }) {
 function StartRecording({ view, act, uid, back }: { view: View; act: (t: Tap) => void; uid: string; back: { word: string; tap: Tap } }) {
   const why = view.flow.startError;
   return (
-    <>
+    <div className="sheet-foot">
       {why && <Alert>{startErrorText(why)}</Alert>}
       {why === 'start' && <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'start' })} />}
       <div className="last-tap">
@@ -891,12 +907,9 @@ function StartRecording({ view, act, uid, back }: { view: View; act: (t: Tap) =>
       <button type="button" className="sheet-cancel" onClick={() => act(back.tap)}>
         {back.word}
       </button>
-    </>
+    </div>
   );
 }
-
-/** Where the text is this large, the pick scrolls as one, so that the line over Start recording is never out of sight while the button is in it. */
-const LARGE_TEXT = 1.4;
 
 function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
   const { flow, garage } = view;
@@ -907,24 +920,20 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
   const picked = garage.vehicles.find((v) => v.id === flow.pickId);
   // B50: the pick ends on Start recording itself where nothing more comes before the recording.
   const records = flow.sheet === 'pick' && pickLeadsTo(view.allowed, view.getReady, !!picked && vehicleLacks(picked)) === 'record';
-  const ready = flow.sheet === 'ready';
-  const asOne = records && (view.textScale ?? 1) > LARGE_TEXT;
-  // A sheet opens at its top; one that says why nothing started goes to its foot, where that and the button are.
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (box.current) box.current.scrollTop = flow.startError ? box.current.scrollHeight : 0;
-  }, [flow.sheet, flow.startError]);
+  const asOne = pickScrollsAsOne(records, view.textScale ?? 1);
   return (
     <div className="scrim">
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className={ready ? 'sheet ready' : asOne ? 'sheet as-one' : 'sheet'}>
+      <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className={`sheet${flow.sheet === 'pick' || flow.sheet === 'ready' ? ' on-the-way' : ''}${asOne ? ' as-one' : ''}`}>
         <span aria-hidden="true" className="grip" />
-        {ready && (
+        {flow.sheet === 'ready' && (
           <>
             <h2 id={`${uid}-title`} className="sheet-title">
               Get ready
             </h2>
-            <ReadySteps uid={uid} spot={flow.pickSpot ?? 'rail'} />
-            <Tick label="Don’t show again" on={!view.getReady} onTick={() => act({ type: 'toggleGetReady' })} />
+            <div className="between ready">
+              <ReadySteps view={view} act={act} uid={uid} spot={flow.pickSpot ?? 'rail'} />
+              <Tick label="Don’t show again" on={!view.getReady} onTick={() => act({ type: 'toggleGetReady' })} />
+            </div>
             <StartRecording view={view} act={act} uid={uid} back={{ word: 'Back', tap: { type: 'readyBack' } }} />
           </>
         )}
@@ -933,34 +942,36 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
             <h2 id={`${uid}-title`} className="sheet-title">
               Choose the vehicle
             </h2>
-            <div className="sheet-body">
-              {vehicles.length > 0 && (
-                <div role="radiogroup" aria-labelledby={`${uid}-title`} className="picks">
-                  {vehicles.map((v) => (
-                    <label key={v.id} className={flow.pickId === v.id ? 'pick on' : 'pick'}>
-                      <input type="radio" name={`${uid}-pick`} aria-label={v.name} checked={flow.pickId === v.id} onChange={() => act({ type: 'pick', id: v.id })} />
-                      <span className="pick-text">
-                        <span className="pick-name wrap">{v.name}</span>
-                        {describe(v) && <span className="pick-line wrap">{describe(v)}</span>}
-                      </span>
-                    </label>
+            <div className="between">
+              <div className="sheet-body">
+                {vehicles.length > 0 && (
+                  <div role="radiogroup" aria-labelledby={`${uid}-title`} className="picks">
+                    {vehicles.map((v) => (
+                      <label key={v.id} className={flow.pickId === v.id ? 'pick on' : 'pick'}>
+                        <input type="radio" name={`${uid}-pick`} aria-label={v.name} checked={flow.pickId === v.id} onChange={() => act({ type: 'pick', id: v.id })} />
+                        <span className="pick-text">
+                          <span className="pick-name wrap">{v.name}</span>
+                          {describe(v) && <span className="pick-line wrap">{describe(v)}</span>}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <button type="button" className="link" onClick={() => act({ type: 'addFromPick' })}>
+                  <Plus />
+                  Add a vehicle
+                </button>
+              </div>
+              <fieldset className="spot">
+                <legend className="spot-title">Choose where the device goes</legend>
+                <div className="tiles three">
+                  {SPOTS.map((s) => (
+                    <Tile key={s.key} name={`${uid}-spot`} label={s.label} on={flow.pickSpot === s.key} onPick={() => act({ type: 'pickSpot', spot: s.key })} />
                   ))}
                 </div>
-              )}
-              <button type="button" className="link" onClick={() => act({ type: 'addFromPick' })}>
-                <Plus />
-                Add a vehicle
-              </button>
+                {!flow.pickSpot && <p className="spot-held">{SPOT_ASKED}</p>}
+              </fieldset>
             </div>
-            <fieldset className="spot">
-              <legend className="spot-title">Choose where the device goes</legend>
-              <div className="tiles three">
-                {SPOTS.map((s) => (
-                  <Tile key={s.key} name={`${uid}-spot`} label={s.label} on={flow.pickSpot === s.key} onPick={() => act({ type: 'pickSpot', spot: s.key })} />
-                ))}
-              </div>
-              {!flow.pickSpot && <p className="spot-held">{SPOT_ASKED}</p>}
-            </fieldset>
             {records ? (
               <StartRecording view={view} act={act} uid={uid} back={{ word: 'Cancel', tap: { type: 'cancelSheet' } }} />
             ) : (
@@ -1073,21 +1084,16 @@ function FirstScreens({ view, act }: { view: View; act: (t: Tap) => void }) {
           {w}
         </p>
       ))}
-      {here.quiet?.map((w) => (
-        <p key={w} className="six-words quiet">
-          {w}
-        </p>
-      ))}
       {here.items && (
         <div className="six-items">
-          {here.itemsLead && <p className="lead">{here.itemsLead}</p>}
+          {here.itemsLead && <p className="six-lead">{here.itemsLead}</p>}
           <ul>
             {here.items.map((it) => (
               <li key={it.text}>
                 <span aria-hidden="true" className="six-dot" />
                 <span>
                   <span className="six-words">{it.text}</span>
-                  {it.note && <span className="lead">{it.note}</span>}
+                  {it.note && <span className="six-note">{it.note}</span>}
                 </span>
               </li>
             ))}
@@ -1156,7 +1162,7 @@ function UnderstandScreen({ view, act }: { view: View; act: (t: Tap) => void }) 
 }
 
 /** B49, B50: what the first screens say, for good, with the steps in full where the fourth and the fifth stand. */
-function InstructionsScreen({ act }: { view: View; act: (t: Tap) => void }) {
+function InstructionsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   const uid = useId();
   const looks = FIRST_SCREENS[FIRST_SCREENS.length - 1];
   return (
@@ -1197,10 +1203,8 @@ function InstructionsScreen({ act }: { view: View; act: (t: Tap) => void }) {
         <Numbered uid={uid} n={3} title="Parked">
           <p>{PARKED}</p>
         </Numbered>
-        <section className="card steps">
-          <p className="lead">
-            <StepsElsewhere />
-          </p>
+        <section aria-label="The steps on another device" className="card steps away">
+          <StepsElsewhere view={view} act={act} />
         </section>
         <section aria-labelledby={`${uid}-looks`} className="card steps looks">
           <h2 id={`${uid}-looks`} className="screen-title">
@@ -1260,9 +1264,7 @@ function PrivacyLink({ view, act }: { view: View; act: (t: Tap) => void }) {
     <>
     <button type="button" role="link" className="link out" onClick={() => act({ type: 'openPrivacy' })}>
       Privacy policy
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-      </svg>
+      <Outside />
     </button>
     {view.flow.failed === 'browser' && <Alert>{ERRORS.browser.text}</Alert>}
     </>
@@ -1363,7 +1365,7 @@ function ReadingScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           </div>
           {now.state === 'sending' && (
             <div className="time">
-              <span className="strong">{percentSent(now.share)}% sent</span>
+              <span className="strong small">{percentSent(now.share)}% sent</span>
               <span role="progressbar" aria-label="Sent" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentSent(now.share)} className="bar-track">
                 <span className="bar-fill" style={{ width: `${percentSent(now.share)}%` }} />
               </span>
@@ -1432,17 +1434,8 @@ function ResultsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
             {rd.unreadable === 'open' && <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'open' })} />}
           </section>
         )}
-        {allAtFive(answers) && (
-          <section className="card all-five">
-            <Stars stars={5} size={18} label="5 of 5 stars" />
-            <h2 className="screen-title tall">{ALL_AT_FIVE}</h2>
-          </section>
-        )}
         {read && answers.length > 0 && (
-          <section aria-labelledby={`${uid}-ans`} className="card answers">
-            <h2 id={`${uid}-ans`} className="card-title">
-              Worst first
-            </h2>
+          <section aria-label={ANSWERS_LABEL} className="card answers">
             {answers.map((a) => {
               const name = answerName(a, carOf(read));
               const forAll = forAllFour(a, read) && FOR_ALL.row;
@@ -1460,15 +1453,6 @@ function ResultsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               );
             })}
           </section>
-        )}
-        {read && (
-          <>
-            <button type="button" className="how-link" onClick={() => act({ type: 'openHow' })}>
-              How it was read
-              <Chevron />
-            </button>
-            <p className="guide-line">{GUIDE_LINE}</p>
-          </>
         )}
       </main>
     </>
@@ -1515,7 +1499,7 @@ function AnswerScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           <ExampleNote view={view} />
           <section aria-label="Likely causes" className="card causes">
             {a.stars != null ? <Stars stars={a.stars} size={22} label={starsLabel(a.stars)} /> : <span className="not-checked">Not checked</span>}
-            <p className="causes-text">{answerCauses(a, carOf(read))}</p>
+            <p>{answerCauses(a, carOf(read))}</p>
             {why && <p className="lead">{why}</p>}
             {forAll && <p className="lead">{FOR_ALL.opened[forAll]}</p>}
           </section>
@@ -1549,7 +1533,7 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
         </div>
       )}
       {c.readout && (
-        <p aria-live="polite" className={c.touched ? 'readout touched' : 'readout'}>
+        <p aria-live="polite" className={`readout${c.touched ? ' touched' : ''}${c.axisNote ? ' two-lines' : ''}`}>
           {c.touched ? <strong>{c.readout}</strong> : c.readout}
         </p>
       )}
@@ -1568,9 +1552,9 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
           </div>
           <div className={timeAt ? 'plot-area touchable' : 'plot-area'} onClick={tap}>
             {c.bands.map((b) => (
-              <span key={b.stars} className="plot-band" style={{ left: c.ratedFrom ?? 0, bottom: b.bottom, height: b.height, background: b.bg }} />
+              <span key={b.stars} className="plot-band" style={{ ...(c.light && { [c.light.at]: c.light.width }), bottom: b.bottom, height: b.height, background: b.bg }} />
             ))}
-            {c.ratedFrom && <span className="plot-light" style={{ width: c.ratedFrom }} />}
+            {c.light && <span className={`plot-light at-${c.light.at}`} style={{ width: c.light.width }} />}
             <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" className="plot-svg">
               <path d={c.path} fill="none" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="plot-line" />
             </svg>
@@ -1610,12 +1594,15 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
             ))}
           </div>
         </div>
-        {c.ratedFrom && (
+        {c.light && (
           <div className="plot-row plot-sides">
             <span className="band-stars-gap" />
             <div>
-              <span style={{ width: c.ratedFrom }}>{EFFORT_SIDES.light}</span>
-              <span>{EFFORT_SIDES.rated}</span>
+              {(c.light.at === 'right' ? (['rated', 'light'] as const) : (['light', 'rated'] as const)).map((side) => (
+                <span key={side} className={side} style={side === 'light' ? { width: c.light!.width } : undefined}>
+                  {EFFORT_SIDES[side]}
+                </span>
+              ))}
             </div>
           </div>
         )}
@@ -1626,68 +1613,3 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
   );
 }
 
-/** B20, B32: How it was read, with where the device rode. */
-function HowScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
-  const uid = useId();
-  const rd = driveRead(view);
-  return (
-    <>
-      <header className="bar back-bar">
-        <button type="button" className="round" aria-label="Back" onClick={() => act({ type: 'back' })}>
-          <BackArrow />
-        </button>
-        <h1 className="screen-title">How it was read</h1>
-      </header>
-      {rd && (
-        <main className="cards">
-          <ExampleNote view={view} />
-          <section className="card">
-            <dl className="how">
-              {tiresRead(rd).map((t, i) => (
-                <div key={t.name} className={i ? 'ruled' : undefined}>
-                  <dt>{t.name}</dt>
-                  <dd>{t.turns}</dd>
-                  <dd className="from">{t.from}</dd>
-                </div>
-              ))}
-              {rd.axle && (
-                <div className="ruled">
-                  <dt>Axle ratio</dt>
-                  <dd>{rd.axle.ratio}</dd>
-                  <dd className="from">{axleFrom(rd.axle)}</dd>
-                </div>
-              )}
-              <div className="ruled">
-                <dt>Device position</dt>
-                <dd>{spotText(rd.spot)}</dd>
-                {spotFrom(rd.spot) && <dd className="from">{spotFrom(rd.spot)}</dd>}
-              </div>
-            </dl>
-          </section>
-          <section aria-labelledby={`${uid}-found`} className="card">
-            <div className="found-head">
-              <h2 id={`${uid}-found`} className="card-title">
-                Stages found
-              </h2>
-              <p className="from muted">Times are counted from the start of the recording.</p>
-            </div>
-            {stagesFound(rd).map((st) => (
-              <div key={st.name} className="found">
-                <h3>{st.name}</h3>
-                <ul>
-                  {st.items.map((it) => (
-                    <li key={it}>{it}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </section>
-          <section className="card close">
-            <h2 className="card-title">Vibrations too close to separate on this vehicle</h2>
-            <p className="lead">{tooCloseText(rd.tooClose)}</p>
-          </section>
-        </main>
-      )}
-    </>
-  );
-}

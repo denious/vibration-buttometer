@@ -72,10 +72,9 @@ export function checkHeading(s: RecorderStatus | null): string {
   return s?.recording ? 'Recording' : 'Find what shakes your vehicle';
 }
 
-/** B50: before, what comes first; once it records, what is left to do before moving off. */
-export function checkLead(s: RecorderStatus | null, vehicles: readonly Vehicle[]): string {
-  if (s?.recording) return 'Secure the device before driving. Park, then tap Stop.';
-  return vehicles.length ? 'While parked, choose the vehicle and where the device goes.' : 'While parked, add your vehicle and choose where the device goes.';
+/** B50, B67: once it records, what is left to do before moving off; before that, nothing. */
+export function checkLead(s: RecorderStatus | null): string | null {
+  return s?.recording ? 'Secure the device before driving. Park, then tap Stop.' : null;
 }
 /** B50: nothing starts here, so it doesn't say Start: that is only on the tap that starts a recording. */
 export const CHECK_BUTTON = 'Record a drive';
@@ -118,15 +117,19 @@ export function offeredPick(vehicles: readonly Vehicle[]): string | null {
   return byLastUse(vehicles)[0]?.id ?? null;
 }
 
-/** B32, B50: the three spots, as the pick asks and as "How it was read" says. */
-export const SPOTS: readonly { key: Spot; label: string; read: string }[] = [
-  { key: 'rail', label: 'Seat rail', read: 'On a seat rail' },
-  { key: 'floor', label: 'Floor', read: 'On the floor' },
-  { key: 'frame', label: 'Frame', read: 'On the frame' },
+/** B32, B50: the three spots, as the pick asks. */
+export const SPOTS: readonly { key: Spot; label: string }[] = [
+  { key: 'rail', label: 'Seat rail' },
+  { key: 'floor', label: 'Floor' },
+  { key: 'frame', label: 'Frame' },
 ];
 /** B50: a motorcycle or scooter starts on Frame; any other vehicle on the spot its last drive used, and on its first drive on none. */
 export function startingSpot(vehicle: Vehicle | undefined): Spot | null {
   return !vehicle ? null : vehicle.layout === 'none' ? 'frame' : (vehicle.lastSpot ?? null);
+}
+/** B68: at large text, with Start recording and its line at the pick's foot, the vehicles and the spots scroll as one; otherwise the vehicles scroll by themselves, and the spots stay in view. */
+export function pickScrollsAsOne(recordsHere: boolean, textScale: number): boolean {
+  return recordsHere && textScale > 1.4;
 }
 /** B32: the pick waits until a spot is chosen, and says what each is. */
 export const SPOT_ASKED = 'Tie it to a seat rail, set it on the floor with a weight on it, or strap it to the frame.';

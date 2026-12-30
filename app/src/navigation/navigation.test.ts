@@ -15,6 +15,7 @@ import type { Failed, Form, Screen, Sheet } from '../flow.ts';
 import { LOCATION_REFUSALS, UNDERSTAND_REFUSAL } from '../opening.ts';
 import type { Tap, View } from '../Phone.tsx';
 import { LIST_NOTES } from '../screen.ts';
+import { STEPS_URL } from '../opening.ts';
 import { PRIVACY_URL } from '../sending.ts';
 import { rowState, unreadableTitle, type Way } from '../way.ts';
 import { type Circumstances, Device, TODAY } from './phone.ts';
@@ -83,7 +84,7 @@ const FAULT = { message: 'A fault' };
 /** Every answer the device, the recorder and the server can give that leads somewhere else. */
 const DAYS: readonly Circumstances[] = [
   { name: 'a new phone', opened: 'never', location: 'asked' },
-  { name: 'a phone in use', vehicles: 2, rows: ['opened', 'new', 'five stars', 'gps', 'short', 'vehicle', 'two sizes', 'no ratio', 'no ratio, its vehicle removed'] },
+  { name: 'a phone in use', vehicles: 2, rows: ['opened', 'new', 'gps', 'short', 'vehicle', 'two sizes', 'no ratio', 'no ratio, its vehicle removed'] },
   { name: 'an app just updated, its vehicle without a tire size', opened: 'before', vehicles: 1, lacks: true, noBrowser: true },
   { name: 'a phone with no Get ready that asks for location', vehicles: 1, noGetReady: true, location: 'asked' },
   { name: 'a phone that is refused location', vehicles: 1, location: 'refused' },
@@ -160,10 +161,10 @@ describe('every control', () => {
     expect(never).toEqual([]);
   });
 
-  it('that opens something outside the app opens the privacy policy, or a message of its own failure', () => {
+  it('that opens something outside the app opens the privacy policy, the steps, or a message of its own failure', () => {
     const opened = new Set(presses().flatMap(({ exit }) => exit.asked).flatMap((a) => /^(?:opens|has nothing to open) (.*)/.exec(a)?.[1] ?? []));
     const reported = Object.keys({ start: true, stop: true, list: true, open: true, screen: true } satisfies Record<Reported, true>) as Reported[];
-    expect([...opened].sort()).toEqual([PRIVACY_URL, ...reported.map((name) => reportLink(name, version))].sort());
+    expect([...opened].sort()).toEqual([PRIVACY_URL, STEPS_URL, ...reported.map((name) => reportLink(name, version))].sort());
   });
 });
 
@@ -234,9 +235,9 @@ describe('nothing is out of reach', () => {
   const said = () => new Set(everywhere().flatMap(({ place }) => place.said));
 
   it('every screen, popup and failure', () => {
-    seen<Screen>({ first: true, understand: true, instructions: true, location: true, settings: true, check: true, vehicles: true, form: true, reading: true, results: true, answer: true, how: true }, (v) => v.flow.screen);
+    seen<Screen>({ first: true, understand: true, instructions: true, location: true, settings: true, check: true, vehicles: true, form: true, reading: true, results: true, answer: true }, (v) => v.flow.screen);
     seen<NonNullable<Sheet>>({ pick: true, ready: true, delete: true, remove: true }, (v) => v.flow.sheet);
-    seen<Failed>({ stop: true, save: true, remove: true, browser: true }, (v) => v.flow.failed);
+    seen<Failed>({ stop: true, save: true, remove: true, browser: true, steps: true }, (v) => v.flow.failed);
     seen<Form['from']>({ vehicles: true, pick: true, start: true, answer: true }, (v) => v.flow.form?.from);
     seen<Form['mode']>({ add: true, edit: true }, (v) => v.flow.form?.mode);
   });
@@ -247,8 +248,8 @@ describe('nothing is out of reach', () => {
       back: true, toggleGetReady: true, addVehicle: true, editVehicle: true, text: true, drive: true, power: true, part: true, tireBox: true, tireKind: true, twoSizes: true, save: true,
       cancelForm: true, askRemove: true, removeIt: true, cancelSheet: true, start: true, pick: true, pickSpot: true, addFromPick: true, pickNext: true, readyBack: true, allowed: true,
       locationAnswered: true, locationNotNow: true, startRecording: true, started: true, startRefused: true, failed: true, reading: true, read: true, readFailed: true, openResults: true,
-      openExample: true, openAnswer: true, chartView: true, touch: true, openRatio: true, openHow: true, askDelete: true, deleted: true, deleteRefused: true, stop: true, deleteIt: true,
-      locationAgree: true, openRow: true, toggleKeep: true, openPrivacy: true, listAgain: true, report: true,
+      openExample: true, openAnswer: true, chartView: true, touch: true, openRatio: true, askDelete: true, deleted: true, deleteRefused: true, stop: true, deleteIt: true,
+      locationAgree: true, openRow: true, toggleKeep: true, openPrivacy: true, openSteps: true, listAgain: true, report: true,
     };
     expect(Object.keys(moves).filter((m) => !now.moves.has(m))).toEqual([]);
   });
