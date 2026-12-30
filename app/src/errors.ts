@@ -1,29 +1,41 @@
 /**
  * Each way the app can fail that has no words of its own elsewhere, by its name, and every sentence said about it
  * (design blocker B48). The design's list is the same one, and a test holds the two together (errors.test.ts). The
- * rest of the app's failures say theirs where they are decided: Start's refusals and a delete's in the recorder's own
- * words, the vehicle form's in vehicles.ts, how a recording ended early in screen.ts, why a drive wasn't read in way.ts.
+ * rest of the app's failures say theirs where they are decided: location's in opening.ts, a delete's and how a
+ * recording ended early in screen.ts, the vehicle form's in form.ts, why a drive wasn't read in way.ts.
  */
 export const ERRORS = {
-  /** Under Start. */
-  start: { text: 'The recording couldn’t be started. Tap Start to try again.' },
+  /** Above Start recording, on Get ready or on the pick. */
+  start: { text: 'The recording couldn’t be started. Tap Start recording to try again.' },
   /** Under Stop; the recording goes on. */
-  stop: { text: 'The recording couldn’t be stopped. Tap Stop to try again. It stops by itself at an hour.' },
+  stop: { text: 'The recording couldn’t be stopped. Tap Stop to try again. Recording ends automatically after an hour.' },
   /** In the list's place. */
-  list: { text: 'Your recordings couldn’t be shown. They’re still on this device.' },
+  list: { text: 'The recordings couldn’t be loaded. They are saved on this device.' },
   /** On the recording's row; `text`, on the drive's own screen. */
-  open: { row: 'Not sent: the recording couldn’t be opened. Tap to try again.', text: 'The recording couldn’t be opened. To try again, tap its row in Recordings.' },
+  open: { row: 'Not sent: the recording couldn’t be opened. Tap to try again.', text: 'The recording couldn’t be opened. Tap it in Recordings to try again.' },
   /** The line of a drive waiting to be sent (B40), where a signal isn't what it waits for. */
-  busy: { text: 'The server isn’t taking drives right now. The drive goes by itself later.' },
+  busy: { text: 'The server is unavailable. The drive will be sent automatically later.' },
   /** Above Save; `remove`, on the remove sheet. */
-  save: { text: 'The vehicle couldn’t be saved: the device is out of space. Free some space, then tap Save.', remove: 'The vehicle couldn’t be removed. Try again.' },
+  save: { text: 'The vehicle couldn’t be saved: the device is out of space. Free some space, then tap Save.', remove: 'The vehicle couldn’t be removed. Tap Remove it to try again.' },
   /** Under the privacy policy's link. */
-  browser: { text: 'No browser opened it. The policy is at buttometer.ouspenski.com/privacy.' },
+  browser: { text: 'No browser could open the privacy policy. It is at buttometer.ouspenski.com/privacy.' },
   /** A page of its own; `recording`, with one under way. */
-  screen: { text: 'Something went wrong.', recording: 'The recording goes on.' },
+  screen: { text: 'This screen couldn’t be shown. Tap Reload.', recording: 'The recording continues.' },
   /** A page of its own, before anything else: app/public/too-old.html, which a web view too old for the app can draw. */
-  'too-old-device': { text: 'This device can’t show the app yet. Update Android System WebView in the store, then open the app again.' },
+  'too-old-device': { text: 'This device needs a newer version of Android System WebView. Update it in the store, then open the app again.' },
 } as const;
+
+/** B50: why a recording can't start, said where Start recording was tapped, above it; `start` is the failure above. */
+export type StartRefusal = 'off' | 'space' | 'sensor' | 'start';
+const START_REFUSALS: Record<Exclude<StartRefusal, 'start'>, string> = {
+  off: 'Location is turned off on this device. Turn it on to measure speed, then tap Start recording.',
+  // The recorder's own floor, RecordingSession.SPACE_NEEDED_BYTES.
+  space: 'Recording needs 200 MB of free space on this device. Free some space, then tap Start recording.',
+  sensor: 'This device has no accelerometer and can’t record vibration.',
+};
+export function startErrorText(why: StartRefusal): string {
+  return why === 'start' ? ERRORS.start.text : START_REFUSALS[why];
+}
 
 /** The failures that offer Report it. */
 export type Reported = 'start' | 'stop' | 'list' | 'open' | 'screen';

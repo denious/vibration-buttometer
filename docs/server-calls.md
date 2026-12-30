@@ -22,6 +22,17 @@ A phone that never says so loses nothing by it: the server does the same by itse
 | `read` | Read | `results`: the answers with their stars and charts, or `unreadable` with why: `gps` (no GPS speed), `short` (too little driving) or `vehicle` (no answers for its vehicle). `shape`: the version of `results`. `readBy`: what read it, for the diagnostics only |
 | `failed` | Tried, and not read. Ours to look at | |
 
+`shape` is 5. What it added to 4:
+
+| Part of `results` | Holds |
+|---|---|
+| `driveshaft`, `halfShafts` | The vehicle's parts the answers rest on, as the [recording's profile](recording-format.md#the-profile) has them |
+| `tires` | On a vehicle with two tire sizes: the sizes, and each axle's turns a mile, or why the two weren't told apart |
+| `axle`, on an answer | The axle whose tires it rates. The same answer then stands once for each |
+| `efforts`, on an answer | Each braking, or each pull away from a stop: when, the speed, how hard in g, the vibration it added, and whether it was moderate or harder, and so counted (`rated`) |
+| `ratedFrom`, beside `efforts` | Where on their chart the bands begin, in g |
+| `why`, on an answer | Two more reasons it wasn't checked: `light`, too few brakings or pulls hard enough, and `ratio`, no axle ratio entered or read from the drive |
+
 ## A refusal
 
 `{"error": "…"}`, under its status:
@@ -39,4 +50,4 @@ A phone that never says so loses nothing by it: the server does the same by itse
 
 ## How it changes
 
-An app stays on a phone for years, so the server goes on answering the oldest one in use. Parts are only added. The app passes by what it doesn't know: an answer it has no words for is left out, and a state or a reason it doesn't know is taken as not read. `shape` goes up when a part is added that a newer app needs, and results kept on the phone with a lower one are asked for again. A part taken away, or one whose meaning changes, is a new address beside this one (`/v2/`), and when the old one ends it answers 410.
+An app stays on a phone for years, so the server goes on answering the oldest one in use. Parts are only added. The app passes by what it doesn't know: an answer it has no words for is left out, and a state or a reason it doesn't know is taken as not read. `shape` goes up when a part is added that a newer app needs, and results kept on the phone with a lower one are asked for again. So the server is brought up before such an app goes out: after an update the app sends the drives it had read before one ahead of the rest, and where that one comes back with a lower `shape` than it needs, it says the server is unavailable and tries again an hour later. A part taken away, or one whose meaning changes, is a new address beside this one (`/v2/`), and when the old one ends it answers 410.

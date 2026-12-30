@@ -70,19 +70,9 @@ class RecorderPlugin : Plugin() {
             val approximate = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED
             if (approximate) {
-                call.reject(
-                    "Your speed comes from precise location, and every result is read against it, so with " +
-                        "approximate there's nothing to diagnose. Tap Start and choose Precise, or turn on " +
-                        "Use precise location in the app's settings, under Permissions, Location.",
-                    "LOCATION_APPROXIMATE",
-                )
+                call.reject("Approximate location can't measure speed.", "LOCATION_APPROXIMATE")
             } else {
-                call.reject(
-                    "Your speed comes from precise location, and every result is read against it, so without " +
-                        "it there's nothing to diagnose. Tap Start and allow it, or allow it in the app's " +
-                        "settings, under Permissions, Location.",
-                    "LOCATION_DENIED",
-                )
+                call.reject("Precise location is required to measure speed.", "LOCATION_DENIED")
             }
             return
         }
@@ -90,7 +80,7 @@ class RecorderPlugin : Plugin() {
     }
 
     /**
-     * Asks for precise location without starting, on the first launch (S10): resolves `granted`,
+     * Asks for precise location without starting, from the app's page that explains it: resolves `granted`,
      * `approximate` or `denied`, whatever the answer.
      */
     @PluginMethod
@@ -120,21 +110,14 @@ class RecorderPlugin : Plugin() {
         }
         val locations = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         if (!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            call.reject(
-                "Location is turned off on this device. Your speed comes from it, so turn it on, then tap Start.",
-                "LOCATION_OFF",
-            )
+            call.reject("Location is turned off on this device.", "LOCATION_OFF")
             return
         }
         dir.mkdirs()
         // More than the floor only when asked, for seeing this refusal on a phone with room to spare.
         val spaceNeeded = maxOf(call.getLong("spaceNeededBytes") ?: 0L, RecordingSession.SPACE_NEEDED_BYTES)
         if (dir.usableSpace < spaceNeeded) {
-            call.reject(
-                "The device is too full to record: a drive needs ${spaceNeeded / 1_000_000} MB free. " +
-                    "Free some space, then tap Start.",
-                "NO_SPACE",
-            )
+            call.reject("Recording needs ${spaceNeeded / 1_000_000} MB of free space on this device.", "NO_SPACE")
             return
         }
         // Shorter than the cap only when asked, for checking the limit without a half-hour wait.

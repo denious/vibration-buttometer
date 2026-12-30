@@ -56,7 +56,7 @@ class RecorderService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Recording a road test", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL, "Recording a drive", NotificationManager.IMPORTANCE_LOW),
             )
         }
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
@@ -64,8 +64,8 @@ class RecorderService : Service() {
         }
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Recording a road test")
-            .setContentText("Stop once you're parked.")
+            .setContentTitle("Recording a drive")
+            .setContentText("Park, then tap Stop.")
             .setOngoing(true)
             .setContentIntent(open)
             .build()

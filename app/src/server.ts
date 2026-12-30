@@ -92,8 +92,8 @@ export const NO_SERVER: Server = {
   forget: () => Promise.reject(new TypeError('This build has no server’s address.')),
 };
 
-/** The browser's stand-in: every drive is taken, read in a moment, and answered with the example given. */
-export function standIn(example: { shape: number; readBy: string; results: Results }, readsIn = 1500): Server {
+/** The browser's stand-in: every drive is taken, read in a moment, and answered with the example given for it. */
+export function standIn(exampleFor: (id: string) => { shape: number; readBy: string; results: Results }, readsIn = 1500): Server {
   const at = new Map<string, number>();
   const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
   return {
@@ -104,7 +104,7 @@ export function standIn(example: { shape: number; readBy: string; results: Resul
       const left = (at.get(id) ?? 0) + readsIn - Date.now();
       if (left > 0 && !hold) return { state: 'reading' };
       if (left > 0) await wait(left);
-      return { state: 'read', ...example };
+      return { state: 'read', ...exampleFor(id) };
     },
     async forget(id) {
       at.delete(id);

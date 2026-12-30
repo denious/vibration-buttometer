@@ -3,10 +3,11 @@
  * server's; this is only what comes back. Parts are only ever added: one taken away, or whose meaning changes,
  * is a new version of the server's address (server.ts), since old apps stay on phones for years.
  */
+import type { HalfShafts } from './parts.ts';
 import type { Layout, Spot } from './profile.ts';
 
 /** Raised when a part is added that the app needs: results kept with a lower one are asked for again. */
-export const RESULTS_VERSION = 4;
+export const RESULTS_VERSION = 5;
 
 /** One, the worst, to five. */
 export type Stars = 1 | 2 | 3 | 4 | 5;
@@ -24,14 +25,37 @@ export interface Chart {
   lost: boolean;
 }
 
+/** One braking, or one pull away from a stop. */
+export interface Effort {
+  /** When it began, seconds from Start. */
+  t: number;
+  /** The speed it began from, for a braking; the speed it reached, for a pull. */
+  mph: number;
+  /** The hardest it was held for a second, g. */
+  g: number;
+  /** What it added to the answer's vibration, mg; null where that couldn't be read. */
+  x: number | null;
+  /** Whether it was moderate or harder, and so counts in the answer's stars. */
+  rated: boolean;
+}
+
 /** An answer: its stars, or none with why, the edges between its bands, and its chart. */
 export interface AnswerReading {
   key: AnswerKey;
+  /** The axle whose tires it rates, where the vehicle has two tire sizes and the drive told them apart: the same answer then stands once for each. */
+  axle?: 'front' | 'rear';
   stars: Stars | null;
-  /** Why it wasn't checked: no braking, no stop, or nothing else to read it from; null when checked. */
-  why: 'brake' | 'stop' | 'other' | null;
+  /**
+   * Why it wasn't checked: no braking, too few brakings or pulls hard enough, no axle ratio entered or read from the drive,
+   * no stop, or nothing else to read it from; null when checked.
+   */
+  why: 'brake' | 'light' | 'ratio' | 'stop' | 'other' | null;
   edges: number[];
   chart: Chart | null;
+  /** The brakes' brakings, and the pulls of the axle joints and the U-joints, rated or not. */
+  efforts?: Effort[];
+  /** Where on their chart the bands begin, g: one left of it is light, and isn't rated. */
+  ratedFrom?: number;
 }
 
 /** The stages found in the drive, each from and to in seconds, then its speeds in mph or its top rpm. */
@@ -51,16 +75,32 @@ export interface Line {
   firing?: boolean;
 }
 
+/** What a tire turns a mile, and where that came from. */
+export interface TireTurns {
+  turnsPerMile: number;
+  from: 'measured' | 'sidewall' | 'default';
+  /** How far the sidewall's figure is over the measured one, %. */
+  sidewallOver: number | null;
+}
+
+/** Why the front and the rear weren't told apart: too little steady driving, sizes too near each other, or tires that hardly shook. */
+export type Together = 'driving' | 'sizes' | 'smooth';
+
 /** A drive read. */
 export interface DriveReading {
   layout: Layout;
+  /** The vehicle's parts the answers rest on, from the recording's profile. */
+  driveshaft?: boolean;
+  halfShafts?: HalfShafts;
   answers: AnswerReading[];
   /** Where the device rode, from the recording's profile; null on one from before it was asked. */
   spot: Spot | null;
   /** How long the recording ran, s: the chart's time axis. */
   seconds: number;
   stages: Stages;
-  tire: { turnsPerMile: number; from: 'measured' | 'sidewall' | 'default'; sidewallOver: number | null };
+  tire: TireTurns;
+  /** On a vehicle with two tire sizes: the sizes, and each axle's turns where they were told apart, or why they weren't. */
+  tires?: { sizes: { front: string; rear: string } } & ({ front: TireTurns; rear: TireTurns; together: null } | { front: null; rear: null; together: Together });
   axle: { ratio: string; from: 'entered' | 'read' } | null;
   tooClose: [Line, Line][];
 }

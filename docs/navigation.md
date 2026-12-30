@@ -17,25 +17,30 @@ The ways back are left out, among them whatever ends on the check screen; they a
 
 ```mermaid
 flowchart TD
-  first["Why the app asks for location, at the first open"] -->|Agree, Not now| sending["Each drive is sent, at the first open"]
-  sending -->|Continue| check["The check screen"]
+  first["The first screens"] -->|Next, Skip| understand["Your responsibility, after the first screens"]
+  first -->|See an example result| results["Results"]
+  understand -->|Continue| check["The check screen"]
+  alone["Your responsibility, alone"] -->|Continue| check
   check -->|Vehicles| vehicles["Vehicles"]
   check -->|Settings| settings["Settings"]
-  check -->|How to run the test| guide["How to run the test, from its link"]
-  check -->|Start, no vehicle saved| addstart["Add a vehicle, from Start"]
-  check -->|Start| pick["Which vehicle is this drive on?"]
-  check -->|a row, See an example result| results["Results"]
+  check -->|Instructions| instructions["Instructions"]
+  instructions -->|See an example result| results
+  check -->|Record a drive, no vehicle saved| addstart["Add a vehicle, from Record a drive"]
+  check -->|Record a drive| pick["Choose the vehicle"]
+  check -->|a row, See an example result| results
   check -->|a row, no result yet| reading["A drive on its way"]
   check -->|Delete, on a row| delete["Delete this recording?"]
   addstart -->|Save| pick
   pick -->|Add a vehicle| addpick["Add a vehicle, from the pick"]
   addpick -->|Save| pick
-  pick -->|Start, the first time| guidestart["How to run the test, from Start"]
-  pick -->|Start, location to be asked for| location["Why the app asks for location, at Start"]
-  pick -->|Start| recording["The check screen, recording"]
-  guidestart -->|Start, location to be asked for| location
-  guidestart -->|Start| recording
-  location -->|Agree| recording
+  pick -->|Next, an answer missing on the vehicle| editpick["Edit the vehicle, from the pick"]
+  editpick -->|Save| pick
+  pick -->|Next, location to be asked for| location["Location access is required"]
+  location -->|Agree| ready["Get ready"]
+  location -->|Agree, Get ready turned off| pick
+  pick -->|Next| ready
+  ready -->|Start recording| recording["The check screen, recording"]
+  pick -->|Start recording, Get ready turned off| recording
   recording -->|Stop| reading
   recording -->|Stop, the result in already| results
   recording -->|Vehicles| vehicles
@@ -43,14 +48,19 @@ flowchart TD
   recording -->|Delete, on a row| delete
   results -->|an answer| answer["An answer"]
   results -->|How it was read| how["How it was read"]
+  answer -->|Enter the axle ratio| editanswer["Edit the vehicle, from an answer"]
+  editanswer -->|Save| answer
   vehicles -->|Add a vehicle| add["Add a vehicle, from Vehicles"]
   vehicles -->|a vehicle| edit["Edit the vehicle"]
   vehicles -->|Remove, on a row| remove["Remove the vehicle?, from Vehicles"]
   edit -->|Remove this vehicle| removeform["Remove the vehicle?, from its form"]
+  editpick -->|Remove this vehicle| removeform
+  editanswer -->|Remove this vehicle| removeform
   add -->|Save| vehicles
   edit -->|Save| vehicles
   remove -->|Remove it| vehicles
   removeform -->|Remove it| vehicles
+  removeform -->|Remove it, from an answer| answer
 ```
 
 ## Every control
@@ -61,21 +71,25 @@ flowchart TD
 
 | On | Press | Leads to | When |
 |---|---|---|---|
-| Why the app asks for location, at the first open | Agree | Each drive is sent, at the first open | The device asks for location in between, and any answer goes on |
-| Why the app asks for location, at the first open | Not now | Each drive is sent, at the first open | The device isn't asked until a Start |
-| Each drive is sent, at the first open | Keep each drive | stays | The switch turns |
-| Each drive is sent, at the first open | Privacy policy | the device’s browser | |
-| Each drive is sent, at the first open | Privacy policy | stays | There is no browser: the address shows under it |
-| Each drive is sent, at the first open | Continue | The check screen | The app opens there from then on |
-| Why the app asks for location, at the first open / Each drive is sent, at the first open | The phone’s Back | leaves the app | Until Continue, the app closed and opened again starts from the first page |
+| The first screens | Next / Back | stays | The screen turns, one of the six |
+| The first screens | Next | Your responsibility, after the first screens | From the last one |
+| The first screens | Skip | Your responsibility, after the first screens | |
+| The first screens | See an example result | Results | The example's, and Back returns to the same screen |
+| The first screens | The phone’s Back | stays | The screen before it |
+| The first screens | The phone’s Back | leaves the app | From the first one. The app opened again starts there |
+| Your responsibility, after the first screens / Your responsibility, alone | I understand | stays | The box turns |
+| Your responsibility, after the first screens / Your responsibility, alone | Continue | stays | The box isn't ticked: it says so, and the cursor goes to it |
+| Your responsibility, after the first screens / Your responsibility, alone | Continue | The check screen | The app opens there from then on |
+| Your responsibility, after the first screens | Back / The phone’s Back | The first screens | The one it was opened from |
+| Your responsibility, alone | The phone’s Back | leaves the app | It opens alone on a device that had the app before this page was in it |
 
 ### The check screen
 
 | On | Press | Leads to | When |
 |---|---|---|---|
-| The check screen | Start | Add a vehicle, from Start | No vehicle is saved: a recording is always on one |
-| The check screen | Start | Which vehicle is this drive on? | |
-| The check screen | How to run the test | How to run the test, from its link | |
+| The check screen | Record a drive | Add a vehicle, from Record a drive | No vehicle is saved: a recording is always on one |
+| The check screen | Record a drive | Choose the vehicle | |
+| The check screen | Instructions | Instructions | |
 | The check screen | See an example result | Results | The example's |
 | The check screen, recording | Stop | A drive on its way | Its result takes the screen's place once it is in |
 | The check screen, recording | Stop | Results | The result is in already, or there can't be one, and why |
@@ -88,35 +102,40 @@ flowchart TD
 | The check screen / The check screen, recording | A recording’s row | stays | The recording is gone from the device: the list says so |
 | The check screen / The check screen, recording | Delete, on a row | Delete this recording? | |
 | The check screen / The check screen, recording | Try again | stays | The list couldn't be shown |
-| The check screen / The check screen, recording | Report it | the device’s mail app | Under a Start, a Stop or a list that failed |
-| The check screen / The check screen, recording | Report it | stays | There is no mail app: the address takes its place |
+| The check screen / The check screen, recording | Report it | the device’s mail app | Under a Stop or a list that failed |
+| The check screen, recording | Report it | stays | There is no mail app: the address takes its place |
 | The check screen / The check screen, recording | The phone’s Back | leaves the app | |
 | Delete this recording? | Delete it | The check screen | One that couldn't be deleted is still listed, and the list says so |
 | Delete this recording? | Keep it / The phone’s Back | The check screen | |
 
-### From Start to a recording
+### From Record a drive to a recording
+
+The last tap before a recording is always Start recording: on Get ready, or on the choice of the vehicle once Get ready is turned off.
 
 | On | Press | Leads to | When |
 |---|---|---|---|
-| Add a vehicle, from Start | Save | Which vehicle is this drive on? | The new one is chosen |
-| Add a vehicle, from Start | Cancel / The phone’s Back | The check screen | |
-| Which vehicle is this drive on? | A vehicle / Where is the device? | stays | Start waits for a place |
-| Which vehicle is this drive on? | Add a vehicle | Add a vehicle, from the pick | |
-| Which vehicle is this drive on? | Start | How to run the test, from Start | The first time on this device |
-| Which vehicle is this drive on? | Start | Why the app asks for location, at Start | The device is about to ask for location |
-| Which vehicle is this drive on? | Start | The check screen, recording | |
-| Which vehicle is this drive on? | Start | The check screen | It couldn't be started: it says why under Start |
-| Which vehicle is this drive on? | Cancel / The phone’s Back | The check screen | |
-| Add a vehicle, from the pick | Save | Which vehicle is this drive on? | The new one is chosen |
-| Add a vehicle, from the pick | Cancel / The phone’s Back | Which vehicle is this drive on? | As it was |
-| How to run the test, from Start | Where the device goes / The road test / Next | stays | The page turns |
-| How to run the test, from Start | Start | Why the app asks for location, at Start | The device is about to ask for location |
-| How to run the test, from Start | Start | The check screen, recording | |
-| How to run the test, from Start | Start | The check screen | It couldn't be started: it says why under Start |
-| How to run the test, from Start | Close / The phone’s Back | Which vehicle is this drive on? | As it was, with nothing recorded |
-| Why the app asks for location, at Start | Agree | The check screen, recording | The device asks, and location is allowed |
-| Why the app asks for location, at Start | Agree | The check screen | Location is refused: it says why nothing was recorded |
-| Why the app asks for location, at Start | Not now / The phone’s Back | The check screen | It says why nothing was recorded |
+| Add a vehicle, from Record a drive | Save | Choose the vehicle | The new one is chosen |
+| Add a vehicle, from Record a drive | Cancel / The phone’s Back | The check screen | |
+| Choose the vehicle | A vehicle / Choose where the device goes | stays | The last button waits for a place |
+| Choose the vehicle | Add a vehicle | Add a vehicle, from the pick | |
+| Choose the vehicle | Next | Edit the vehicle, from the pick | The vehicle was saved before an answer was required, such as its tire size |
+| Choose the vehicle | Next | Location access is required | The device is about to ask for location |
+| Choose the vehicle | Next | Get ready | |
+| Choose the vehicle / Get ready | Start recording | The check screen, recording | |
+| Choose the vehicle / Get ready | Start recording | stays | It couldn't be started: it says why above the button |
+| Choose the vehicle / Get ready | Start recording | The check screen | A recording was already running |
+| Choose the vehicle / Get ready | Report it | the device’s mail app | |
+| Choose the vehicle / Get ready | Report it | stays | There is no mail app: the address takes its place |
+| Choose the vehicle | Cancel / The phone’s Back | The check screen | |
+| Add a vehicle, from the pick | Save | Choose the vehicle | The new one is chosen |
+| Edit the vehicle, from the pick | Save | Choose the vehicle | |
+| Add a vehicle, from the pick / Edit the vehicle, from the pick | Cancel / The phone’s Back | Choose the vehicle | As it was |
+| Location access is required | Agree | Get ready | The device asks, and location is allowed |
+| Location access is required | Agree | Choose the vehicle | The same, with Get ready turned off |
+| Location access is required | Agree | stays | Location is refused, or only an approximate one is allowed: it says what to change |
+| Location access is required | Not now / The phone’s Back | The check screen | It says that nothing was recorded |
+| Get ready | Don’t show again | stays | The same choice is in Settings |
+| Get ready | Back / The phone’s Back | Choose the vehicle | As it was, with nothing recorded |
 
 ### A drive and its results
 
@@ -128,10 +147,14 @@ flowchart TD
 | Results | Report it | the device’s mail app | The recording couldn't be opened |
 | Results | Report it | stays | There is no mail app: the address takes its place |
 | Results | Back / The phone’s Back | The check screen | |
-| An answer | Time or Speed / The chart / The speed under the chart | stays | |
+| Results | Back / The phone’s Back | The first screens / Instructions | The example, opened from there |
+| An answer | A view of the chart / The chart / The speed under the chart | stays | |
+| An answer | Enter the axle ratio | Edit the vehicle, from an answer | None was entered, and the vehicle is still saved. The cursor goes to its box |
+| Edit the vehicle, from an answer | Save | An answer | The next drive is read with it; this one isn't read again |
+| Edit the vehicle, from an answer | Cancel / The phone’s Back | An answer | Nothing is kept |
 | An answer / How it was read | Back / The phone’s Back | Results | |
 
-### Vehicles, the guide and Settings
+### Vehicles, Instructions and Settings
 
 | On | Press | Leads to | When |
 |---|---|---|---|
@@ -139,18 +162,19 @@ flowchart TD
 | Vehicles | A vehicle’s row | Edit the vehicle | |
 | Vehicles | Remove, on a row | Remove the vehicle?, from Vehicles | |
 | Vehicles | Back / The phone’s Back | The check screen | |
-| Add a vehicle, from Vehicles / Add a vehicle, from Start / Add a vehicle, from the pick / Edit the vehicle | Name / Drive / Tire size / Axle ratio / Cylinders / Transmission | stays | |
-| Add a vehicle, from Vehicles / Add a vehicle, from Start / Add a vehicle, from the pick / Edit the vehicle | Save | stays | An answer has to change, and the cursor goes to it; or the device is out of space, and it says so |
+| Add a vehicle, from Vehicles / Add a vehicle, from Record a drive / Add a vehicle, from the pick / Edit the vehicle / Edit the vehicle, from the pick / Edit the vehicle, from an answer | Name / Drive / Power / Vehicle parts / Axle ratio / Cylinders / Tire size units / A tire size’s boxes / A different size at the rear | stays | What the vehicle can't have is closed |
+| Add a vehicle, from Vehicles / Add a vehicle, from Record a drive / Add a vehicle, from the pick / Edit the vehicle / Edit the vehicle, from the pick / Edit the vehicle, from an answer | Save | stays | An answer is missing or has to change, and the cursor goes to it; or the device is out of space, and it says so |
 | Add a vehicle, from Vehicles / Edit the vehicle | Save | Vehicles | |
 | Add a vehicle, from Vehicles / Edit the vehicle | Cancel / The phone’s Back | Vehicles | Nothing is kept |
-| Edit the vehicle | Remove this vehicle | Remove the vehicle?, from its form | |
+| Edit the vehicle / Edit the vehicle, from the pick / Edit the vehicle, from an answer | Remove this vehicle | Remove the vehicle?, from its form | |
 | Remove the vehicle?, from Vehicles / Remove the vehicle?, from its form | Remove it | Vehicles | |
+| Remove the vehicle?, from its form | Remove it | An answer | The form was opened from there |
 | Remove the vehicle?, from Vehicles / Remove the vehicle?, from its form | Remove it | stays | It couldn't be removed, and it says so |
 | Remove the vehicle?, from Vehicles | Keep it / The phone’s Back | Vehicles | |
-| Remove the vehicle?, from its form | Keep it / The phone’s Back | Edit the vehicle | As it was |
-| How to run the test, from its link | Where the device goes / The road test / Next | stays | The page turns |
-| How to run the test, from its link | Done / Close / The phone’s Back | The check screen | |
-| Settings | Keep each drive | stays | The switch turns |
+| Remove the vehicle?, from its form | Keep it / The phone’s Back | Edit the vehicle / Edit the vehicle, from the pick / Edit the vehicle, from an answer | The form, as it was |
+| Instructions | See an example result | Results | The example's |
+| Instructions | Back / The phone’s Back | The check screen | |
+| Settings | Get ready before each recording / Keep each drive | stays | The switch turns |
 | Settings | Privacy policy | the device’s browser | |
 | Settings | Privacy policy | stays | There is no browser: the address shows under it |
 | Settings | Back / The phone’s Back | The check screen | |

@@ -2,9 +2,11 @@
  * What decides what the screens show, ported from the design's `Phone.dc.html`: the screens only draw. A start time
  * is milliseconds here, shown in the device's time zone, where the round's sample data writes it as text.
  */
+import type { Spot } from '@buttometer/format';
 import type { RecorderStatus, RecordingEntry } from '@buttometer/recorder';
 
-import { byLastUse, type Vehicle } from './vehicles.ts';
+import type { Vehicle } from './form.ts';
+import { byLastUse } from './vehicles.ts';
 import type { Way } from './way.ts';
 
 const MPH_PER_MS = 2.236936;
@@ -19,7 +21,7 @@ export function mph(ms: number | null | undefined): string {
 }
 
 /**
- * A row of the recordings list: the recorder's entry, with the vehicle and start time the app noted at its Start
+ * A row of the recordings list: the recorder's entry, with the vehicle and start time the app noted at its start
  * (design blocker B12). Every recording the app lists has both.
  */
 export type ListRow = Pick<RecordingEntry, 'file' | 'recording' | 'cutOff' | 'seconds' | 'stopped' | 'failure'> & {
@@ -59,20 +61,24 @@ export function recordingLabel(r: ListRow): string {
 export function endLine(r: ListRow): { early: boolean; text: string } | null {
   if (r.recording) return null;
   if (r.cutOff) return { early: true, text: 'Stopped early: the app closed or the device shut off.' };
-  if (r.stopped === 'ended') return { early: true, text: 'Stopped early by device.' };
+  if (r.stopped === 'ended') return { early: true, text: 'Stopped early by the device.' };
   if (r.stopped === 'error') return { early: true, text: r.failure === 'space' ? 'Stopped early: the device ran out of space.' : 'Stopped early by an error.' };
   if (r.stopped === 'limit') return { early: false, text: `Stopped at the ${clock(Math.round((r.seconds ?? 0) / 60) * 60)} limit.` };
   return null;
 }
 
-/** The check card: ready, or the recording under way. After Stop the drive is sent and read, then its results open. */
+/** The check card: a drive to set up, or the recording under way. After Stop the drive is sent and read, then its results open. */
 export function checkHeading(s: RecorderStatus | null): string {
-  return s?.recording ? 'Recording' : 'Ready to record';
+  return s?.recording ? 'Recording' : 'Find what shakes your vehicle';
 }
 
-export function checkLead(s: RecorderStatus | null): string {
-  return s?.recording ? 'Drive the road test. Stop once you’re parked.' : 'Start while parked. The screen can go off while you drive.';
+/** B50: before, what comes first; once it records, what is left to do before moving off. */
+export function checkLead(s: RecorderStatus | null, vehicles: readonly Vehicle[]): string {
+  if (s?.recording) return 'Secure the device before driving. Park, then tap Stop.';
+  return vehicles.length ? 'While parked, choose the vehicle and where the device goes.' : 'While parked, add your vehicle and choose where the device goes.';
 }
+/** B50: nothing starts here, so it doesn't say Start: that is only on the tap that starts a recording. */
+export const CHECK_BUTTON = 'Record a drive';
 
 export function timeLine(s: RecorderStatus): string {
   return `${clock(s.seconds)} of ${clock(s.limitSeconds)}`;
@@ -84,12 +90,12 @@ export function timeShare(s: RecorderStatus): string {
 
 /** GPS while recording, as a mechanic reads it. */
 export function gpsNow(s: RecorderStatus): string {
-  return s.gpsFresh ? mph(s.speed) : s.gpsFixes ? 'Lost for now' : 'Waiting for a fix';
+  return s.gpsFresh ? mph(s.speed) : s.gpsFixes ? 'Signal lost' : 'Waiting for a signal';
 }
 
 /** The only warning while recording. */
 export function liveWarnings(s: RecorderStatus): string[] {
-  return s.locationOn ? [] : ['Location is off. Turn it on; the speed comes from GPS.'];
+  return s.locationOn ? [] : ['Location is turned off. Turn it on to record your speed.'];
 }
 
 /** Delete is offered on a finished recording only, never the one in progress. */
@@ -97,27 +103,41 @@ export function canDelete(r: Pick<ListRow, 'recording'>): boolean {
   return !r.recording;
 }
 
-/** B44: the page that says why comes before every time the device asks for location. Location switched off on the device is another matter, with no page. */
-export function locationAsked(permission: string): boolean {
-  return permission !== 'granted';
-}
+/** B3: why a Delete didn't go through, at the top of the list. */
+export type ListNote = 'fails' | 'gone';
+export const LIST_NOTES: Record<ListNote, string> = {
+  fails: 'The recording couldn’t be deleted. Tap Delete to try again.',
+  gone: 'That recording was already deleted from this device.',
+};
 
-export const LOCATION_WORDS: readonly string[] = [
-  'Vibration Buttometer collects location data, your road speed from GPS, to compare the vibration with your speed. It does this from the moment you tap Start until you tap Stop, even when the screen is off or the app is not in use.',
-  'Your speed is sent with each drive so the drive can be read, and kept to improve how drives are read unless you turn that off.',
-  'Your position is never saved or sent.',
-];
-
-/** B44: what the check screen says after "Not now" at Start. A refusal in the device's own prompt says its own, from the recorder. */
-export const LOCATION_NOT_NOW =
-  'Nothing was recorded: location isn’t allowed. Your speed comes from it, and every result is read against it. To record, tap Start, then Agree.';
-
-/** B42: the example drive, opened from the check screen. It has no date, and no row. */
+/** B42: the example drive, opened from the check screen, the sixth of the first screens and Instructions. It has no date, and no row. */
 export const EXAMPLE = { title: '2004 Chevy Silverado', note: 'This is an example, not your vehicle.' } as const;
 
-/** Start's pick selects the first by last use, the vehicle used or saved last (B14); null with none saved. */
+/** The pick selects the first by last use, the vehicle recorded on or saved last (B14); null with none saved. */
 export function offeredPick(vehicles: readonly Vehicle[]): string | null {
   return byLastUse(vehicles)[0]?.id ?? null;
+}
+
+/** B32, B50: the three spots, as the pick asks and as "How it was read" says. */
+export const SPOTS: readonly { key: Spot; label: string; read: string }[] = [
+  { key: 'rail', label: 'Seat rail', read: 'On a seat rail' },
+  { key: 'floor', label: 'Floor', read: 'On the floor' },
+  { key: 'frame', label: 'Frame', read: 'On the frame' },
+];
+/** B50: a motorcycle or scooter starts on Frame; any other vehicle on the spot its last drive used, and on its first drive on none. */
+export function startingSpot(vehicle: Vehicle | undefined): Spot | null {
+  return !vehicle ? null : vehicle.layout === 'none' ? 'frame' : (vehicle.lastSpot ?? null);
+}
+/** B32: the pick waits until a spot is chosen, and says what each is. */
+export const SPOT_ASKED = 'Tie it to a seat rail, set it on the floor with a weight on it, or strap it to the frame.';
+
+/**
+ * B50: after the pick, the page on location where it is still to be allowed; then Get ready, before every recording;
+ * with that turned off, the pick itself ends on Start recording. B53: a vehicle that `lacks` something required has
+ * its form first.
+ */
+export function pickLeadsTo(allowed: boolean, getReady: boolean, lacks: boolean): 'form' | 'location' | 'ready' | 'record' {
+  return lacks ? 'form' : !allowed ? 'location' : getReady ? 'ready' : 'record';
 }
 
 /** B20: a finished recording's row opens its results; the one under way has none, so it can't be opened. */
@@ -128,9 +148,4 @@ export function opensResults(r: Pick<ListRow, 'recording'>): boolean {
 /** B15: where a refused Save scrolls the form: the field's label 16 px under the top of what shows, or as far as the form goes. */
 export function refusalScroll(fieldTop: number, contentHeight: number, visibleHeight: number): number {
   return Math.max(0, Math.min(fieldTop - 16, contentHeight - visibleHeight));
-}
-
-/** A refusal says a sentence of its own, unless it has none: an empty name marks its box and keeps its line (B13). */
-export function refusalShows(error: { message: string } | null): boolean {
-  return !!error?.message;
 }

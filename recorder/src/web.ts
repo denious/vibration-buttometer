@@ -4,6 +4,7 @@ import type { RateReading, RecorderPlugin, RecorderStatus, RecordingEntry, Profi
 import { rateHz } from './rate';
 
 const LIST_KEY = 'buttometer.standin.recordings';
+const LOCATION_KEY = 'buttometer.standin.location';
 /** The Pixel 9's rate with phyphox, so the stand-in looks like a real drive on the check screen. */
 const STAND_IN_RATE = 403.5;
 /** The app's limit, as on the phone. */
@@ -98,8 +99,9 @@ export class RecorderWeb extends WebPlugin implements RecorderPlugin {
     localStorage.setItem(LIST_KEY, JSON.stringify(kept));
   }
 
+  /** As on a new phone, location isn't allowed until it has been asked for. */
   async checkPermissions(): Promise<{ location: string }> {
-    return { location: 'granted' };
+    return { location: localStorage.getItem(LOCATION_KEY) ?? 'prompt' };
   }
 
   async openOutside(options: { url: string }): Promise<{ opened: boolean }> {
@@ -107,8 +109,9 @@ export class RecorderWeb extends WebPlugin implements RecorderPlugin {
     return { opened: true };
   }
 
-  /** The browser asks for nothing; the stand-in answers as a phone that allowed precise location. */
+  /** The browser shows no prompt; the stand-in answers as a phone whose owner allowed precise location. */
   async askLocation(): Promise<{ location: 'granted' | 'approximate' | 'denied' }> {
+    localStorage.setItem(LOCATION_KEY, 'granted');
     return { location: 'granted' };
   }
 

@@ -3,11 +3,11 @@
  * app can be closed at any moment. What is to be sent is written down before it is sent, so the next open picks up
  * where this one stopped. What only the running app knows of a drive on its way is said to whoever watches.
  */
-import type { Results } from '@buttometer/format';
+import { RESULTS_VERSION, type Results } from '@buttometer/format';
 
 import { type Drive, driveOf, setDrive } from './drives.ts';
 import { codeOf } from './faults.ts';
-import { keepResults, keptResults } from './kept.ts';
+import { keepResults, keptOlder, keptResults } from './kept.ts';
 import { keepOn, payloadOf } from './sending.ts';
 import { Refused, type Server } from './server.ts';
 import type { KeyStore } from './vehicles.ts';
@@ -18,6 +18,9 @@ export const TRIES = 3;
 
 /** How long to leave a server that isn't taking drives, where it doesn't say, ms. */
 const BUSY_MS = 60_000;
+
+/** How long to leave a server older than the app, ms. */
+const OLDER_MS = 3_600_000;
 
 /** What came of reading a drive. Only `failed` is a failure; the next open asks again about the rest. */
 export type Outcome =
@@ -58,6 +61,13 @@ export class Reader {
   private watcher: ((live: ReadonlyMap<string, Live>) => void) | null = null;
   /** Until when a server that isn't taking drives is left alone. */
   private notBefore = 0;
+  /** Until when one older than the app is, whose answers can't be drawn: a drive sent to it comes back the same. */
+  private olderUntil = 0;
+  /** The drives sent since the app was opened. */
+  private readonly sentHere = new Set<string>();
+  /** Whether an answer this app can draw has come since then. Until one has, a single drive read before goes again: the first. */
+  private current = false;
+  private first: string | null = null;
 
   constructor(parts: ReaderParts) {
     this.parts = parts;
@@ -96,6 +106,10 @@ export class Reader {
         if (stopped.state === 'too-old' || drive.state !== 'sent') this.say(file, stopped);
         continue;
       }
+      if (drive.state !== 'sent' && keptOlder(store, file) && !this.goesFirst(file)) {
+        this.say(file, { state: 'waiting' });
+        continue;
+      }
       try {
         const o = await this.seeTo(file, 0);
         out[file] = o;
@@ -120,9 +134,23 @@ export class Reader {
     this.watcher?.(next);
   }
 
+  private goesFirst(file: string): boolean {
+    this.first ??= file;
+    return this.current || this.first === file;
+  }
+
   private seeTo(file: string, tries: number): Promise<Outcome> {
+    // One that comes to nothing says nothing of the server: the next goes first.
+    const passed = () => {
+      if (this.first === file) this.first = null;
+    };
     const run = this.settle(file, tries)
+      .then((o) => {
+        if (o.came === 'failed' || o.came === 'unopened') passed();
+        return o;
+      })
       .catch((e: unknown) => {
+        passed();
         this.say(file, null);
         throw e;
       })
@@ -138,6 +166,7 @@ export class Reader {
     let left = Math.max(1, tries);
     const reading = () => this.say(file, { state: (this.asked.get(file) ?? 0) < TRIES ? 'reading' : 'still' });
     try {
+      if (this.now() < this.olderUntil) throw new Refused('later', (this.olderUntil - this.now()) / 1000);
       if (driveOf(store, file).state !== 'sent') await this.send(file);
       while (left > 0) {
         left--;
@@ -165,6 +194,26 @@ export class Reader {
           await this.tellDone(file, failed);
           return { came: 'failed' };
         }
+        if (answer.shape < RESULTS_VERSION) {
+          const older = this.sentHere.has(file);
+          // Read before the server was brought up to this app: it goes again, the first of them ahead of the rest.
+          if (!older && tries === 0 && !this.goesFirst(file)) {
+            this.say(file, { state: 'waiting' });
+            return { came: 'reading' };
+          }
+          await this.tellDone(file, setDrive(store, file, { ...drive, state: 'to-send', forget: true }));
+          if (older) {
+            // Sent by this app as it runs, and still an answer it can't draw: the server is older than the app.
+            this.olderUntil = this.now() + OLDER_MS;
+            this.sentHere.clear();
+            this.first = null;
+            throw new Refused('later', OLDER_MS / 1000);
+          }
+          left++;
+          await this.send(file);
+          continue;
+        }
+        this.current = true;
         keepResults(store, file, answer.results, answer.shape);
         const read = setDrive(store, file, { ...drive, state: 'in', isNew: true, forget: true });
         this.say(file, null);
@@ -227,6 +276,7 @@ export class Reader {
       this.say(file, { state: 'sending', share });
     });
     setDrive(store, file, { ...drive, state: 'sent' });
+    this.sentHere.add(file);
   }
 
   /** Tells the server the phone has what it came for. Not told, it is told at the next open; the server also sees to it by itself in time. */

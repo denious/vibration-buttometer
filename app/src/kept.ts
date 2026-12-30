@@ -1,32 +1,40 @@
 /**
- * What the app keeps between launches beside the vehicles: whether the first launch (design blocker B17)
- * and the guide's first showing (B18) are done, and each recording's results (B20), as the server answered
- * them, so a row opens its results at once from then on.
+ * What the app keeps between launches beside the vehicles: how far the first open has got (design blockers B49 and
+ * B57), whether Get ready comes before each recording (B50), and each recording's results (B20), as the server
+ * answered them, so a row opens its results at once from then on.
  */
 import { type Results, RESULTS_VERSION } from '@buttometer/format';
 
 import type { KeyStore } from './vehicles.ts';
 
+export const OPENING_KEY = 'buttometer.opening';
+/** An app before 0.11.1 marked its own first launch here. */
 export const FIRST_LAUNCH_KEY = 'buttometer.firstLaunch';
-export const GUIDE_KEY = 'buttometer.guide';
+export const READY_KEY = 'buttometer.getReady';
 export const RESULTS_KEY = 'buttometer.results';
 
-/** Whether the first launch's screen has been shown: it never shows again (B17). */
-export function firstLaunchDone(store: KeyStore): boolean {
-  return store.getItem(FIRST_LAUNCH_KEY) === 'done';
+/**
+ * What the app opens on: the six screens until they are finished or skipped; then the page to understand, until it
+ * is ticked, which whoever had the app before sees alone; then the check screen.
+ */
+export function opensOn(store: KeyStore): 'first' | 'understand' | 'check' {
+  const got = store.getItem(OPENING_KEY);
+  if (got === 'understood') return 'check';
+  return got === 'seen' || store.getItem(FIRST_LAUNCH_KEY) === 'done' ? 'understand' : 'first';
 }
 
-export function markFirstLaunch(store: KeyStore): void {
-  store.setItem(FIRST_LAUNCH_KEY, 'done');
+/** The six are finished or skipped; or the box is ticked, and nothing of the first open comes again. */
+export function markOpening(store: KeyStore, got: 'seen' | 'understood'): void {
+  store.setItem(OPENING_KEY, got);
 }
 
-/** Whether the guide has opened on its own once, at the first Start: after that it opens only from its link (B18). */
-export function guideShown(store: KeyStore): boolean {
-  return store.getItem(GUIDE_KEY) === 'shown';
+/** B50: Get ready comes before each recording until "Don't show again"; the switch in Settings is the same one. */
+export function getReadyOn(store: KeyStore): boolean {
+  return store.getItem(READY_KEY) !== 'off';
 }
 
-export function markGuideShown(store: KeyStore): void {
-  store.setItem(GUIDE_KEY, 'shown');
+export function setGetReady(store: KeyStore, on: boolean): void {
+  store.setItem(READY_KEY, on ? 'on' : 'off');
 }
 
 interface Kept {
@@ -57,6 +65,12 @@ function all(store: KeyStore): Record<string, Kept> {
 export function keptResults(store: KeyStore, file: string): Results | null {
   const k = all(store)[file];
   return drawable(k) ? k.results : null;
+}
+
+/** Whether a recording was read before this app, into results it can't draw. */
+export function keptOlder(store: KeyStore, file: string): boolean {
+  const k = all(store)[file];
+  return !!k && !drawable(k);
 }
 
 export function keepResults(store: KeyStore, file: string, results: Results, shape: number = RESULTS_VERSION): void {

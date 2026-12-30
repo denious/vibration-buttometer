@@ -1,7 +1,8 @@
 /*
  * The app's look, each value a token of the design system, design/tokens.css (docs/design/system.md); what is still
- * written out is listed in app/drift.json. Every font size is the design's size times --ts, the device's text size;
- * on the device it stays 1, since the web view already draws text at the system's text size. Controls take a
+ * written out is listed in app/drift.json. What has to grow with the text, such as a chart's scales, is the design's
+ * size times --ts, the device's text size. A font size is times --fs, which stays 1 on the device, since the web view
+ * already draws text at the system's size; only a page that draws the app larger sets both. Controls take a
  * min-height, so a label on two lines grows them.
  */
 @import '../../design/tokens.css';
@@ -48,12 +49,13 @@ dd {
 }
 
 .phone {
+  --fs: 1;
   --ts: 1;
   min-height: 100vh;
   background: var(--ground);
   color: var(--ink);
   font-family: Inter, system-ui, sans-serif;
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   /* Under Android's status and navigation bars when the app draws edge to edge. */
@@ -89,14 +91,18 @@ dd {
   padding: var(--space-xs) var(--space-3xl) var(--space-xs) var(--space-xs);
 }
 
+.back-bar.of-results {
+  gap: var(--space-2xs) var(--space-sm);
+}
+
 .app-title {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
 }
 
 .screen-title {
-  font-size: calc(var(--text-title) * var(--ts));
+  font-size: calc(var(--text-title) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -109,7 +115,7 @@ dd {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-full);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-medium);
 }
 
@@ -152,7 +158,7 @@ dd {
 }
 
 .card-title {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -172,7 +178,7 @@ dd {
 }
 
 .check-heading {
-  font-size: calc(var(--text-title) * var(--ts));
+  font-size: calc(var(--text-title) * var(--fs));
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -192,7 +198,7 @@ dd {
   border: 0;
   border-radius: var(--radius-control);
   color: var(--on-accent);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -231,7 +237,7 @@ dd {
 
 .alert.small {
   padding: var(--space-md) var(--space-lg);
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
 }
 
 
@@ -242,7 +248,7 @@ dd {
 /* Report it's address, where the device has no mail app (B48) */
 .link.address {
   box-sizing: border-box;
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink);
 }
 .link.address .wrap {
@@ -258,10 +264,6 @@ dd {
   gap: var(--space-2xl);
   padding: var(--space-4xl) var(--space-3xl);
 }
-.broken .first-title {
-  margin: 0;
-}
-
 .status {
   display: flex;
   flex-direction: column;
@@ -322,7 +324,7 @@ dd {
 }
 
 .rec-title {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -331,7 +333,7 @@ dd {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3xs) var(--space-lg);
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 
@@ -342,13 +344,13 @@ dd {
 }
 
 .rec-plain {
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
 }
 
 
 .tag {
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -390,7 +392,7 @@ dd {
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-medium);
   color: var(--ink-soft);
 }
@@ -409,7 +411,7 @@ dd {
 }
 
 .empty-title {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -448,13 +450,13 @@ dd {
 }
 
 .vehicle-title {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
 .vehicle-line {
   color: var(--ink-soft);
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
 }
 
 
@@ -476,7 +478,7 @@ dd {
   border-left: 1px solid var(--line);
   background: transparent;
   color: var(--warn-ink);
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -491,7 +493,7 @@ dd {
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--accent);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -501,46 +503,89 @@ dd {
   color: var(--on-accent);
 }
 
-/* The vehicle form */
+/*
+ * The vehicle form (B52, B53). A box or a choice is as low as its line of text, its padding and the thickest border,
+ * so that a mark or a pick moves nothing at any text size.
+ */
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3xl);
-  padding: var(--space-sm) var(--space-3xl) var(--space-4xl);
-}
-
-.form-lead {
-  margin-top: calc(var(--space-xs) * -1);
+  gap: var(--space-lg);
+  padding: var(--space-2xs) var(--space-3xl) var(--space-3xl);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
-.field-label {
+/* A label at the left and its box or its choice at the right, under it where the text is large */
+.field.beside {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-lg);
+}
+.field.beside > .field-label {
+  flex: 1 0 calc(130px * var(--ts));
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+}
+.field.beside > .input {
+  flex: 999 1 calc(200px * var(--ts));
+  min-width: 0;
+}
+.field.beside > .field-error {
+  flex: 1 1 100%;
+}
+
+.field-label,
+legend.field-label > span {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
   font-weight: var(--weight-semibold);
+}
+.field-label.closed {
+  color: var(--ink-faint);
 }
 
 legend.field-label {
   padding: 0;
-  margin-bottom: var(--space-sm);
+  margin-bottom: var(--space-xs);
+}
+
+.required {
+  font-size: calc(var(--text-small) * var(--fs));
+  color: var(--warn-ink);
 }
 
 .input {
   box-sizing: border-box;
   width: 100%;
-  min-height: 48px;
+  min-height: max(48px, calc(1.45 * var(--text-body) * var(--ts) + 2 * var(--space-sm) + 4px));
   padding: var(--space-sm) var(--space-2xl);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   border: 1px solid var(--line-strong);
+}
+
+.input::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
 }
 
 .input.bad {
   border: 2px solid var(--warn);
+}
+
+.input.closed {
+  border-color: var(--line);
+  background: var(--ground-soft);
+  color: var(--ink-faint);
+  -webkit-text-fill-color: var(--ink-faint);
+  opacity: 1;
 }
 
 .field-error {
@@ -548,8 +593,86 @@ legend.field-label {
   font-weight: var(--weight-medium);
 }
 
-.hint {
-  font-size: calc(var(--text-small) * var(--ts));
+.powers {
+  flex: 999 1 calc(250px * var(--ts));
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(125px * var(--ts))), 1fr));
+  gap: var(--space-sm);
+}
+
+/* The parts: the driveshaft on its own line, the half shafts side by side */
+.parts {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+}
+.parts > .check-row {
+  flex: 1 1 calc(180px * var(--ts));
+}
+.parts > .check-row:first-of-type {
+  flex-basis: 100%;
+}
+
+.check-row {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  cursor: pointer;
+}
+.check-row.closed {
+  color: var(--ink-faint);
+  cursor: default;
+}
+.check-row input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* A tire size: three boxes with what the sidewall prints between them */
+.size {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+.size-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: calc(var(--text-small) * var(--fs));
+  color: var(--ink-soft);
+}
+.size-end {
+  font-weight: var(--weight-medium);
+}
+.size-boxes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+.size-boxes .input {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--space-sm) var(--space-3xs);
+  text-align: center;
+}
+.size-after {
+  flex: none;
+  width: calc(14px * var(--ts));
+  text-align: center;
+  font-weight: var(--weight-semibold);
+  color: var(--ink-soft);
+}
+.size.closed .size-head,
+.size.closed .size-after {
   color: var(--ink-faint);
 }
 
@@ -575,6 +698,10 @@ legend.field-label {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.tiles.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .tile {
   position: relative;
   min-height: 48px;
@@ -592,8 +719,22 @@ legend.field-label {
   cursor: pointer;
 }
 
-.tiles.four .tile {
+.tiles.four .tile,
+.tiles.three .tile,
+.powers .tile {
   padding: var(--space-xs) var(--space-2xs);
+}
+
+.form .tile {
+  min-height: max(48px, calc(1.45 * var(--text-body) * var(--ts) + 2 * var(--space-xs) + 4px));
+}
+.form .kinds .tile {
+  min-height: max(44px, calc(1.45 * var(--text-body) * var(--ts) + 2 * var(--space-2xs) + 4px));
+  padding: var(--space-2xs) var(--space-sm);
+}
+
+.tile.bad {
+  border: 2px solid var(--warn);
 }
 
 .tile.on {
@@ -617,7 +758,7 @@ legend.field-label {
   border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -627,7 +768,7 @@ legend.field-label {
   border: 0;
   background: transparent;
   color: var(--warn-ink);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -639,6 +780,10 @@ legend.field-label {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+}
+/* The page behind one stays where it is: a swipe past the popup's end would scroll it. */
+:root:has(#root > .phone > .scrim) {
+  overflow: hidden;
 }
 
 .sheet {
@@ -652,6 +797,57 @@ legend.field-label {
   box-sizing: border-box;
 }
 
+/* At large text the pick scrolls as one, so that the line over Start recording is in sight wherever the button is (B50). */
+.sheet.as-one {
+  overflow-y: auto;
+}
+.sheet.as-one .sheet-body {
+  flex: none;
+  overflow: visible;
+}
+/* Get ready (B50): nearly the whole screen, with every step in view at the usual text size */
+.sheet.ready {
+  gap: var(--space-lg);
+  max-height: 97%;
+  overflow-y: auto;
+}
+.sheet > .check-row,
+.sheet > .link,
+.last-tap {
+  flex: none;
+}
+.ready-part {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+.ready-part .numbered {
+  font-size: calc(var(--text-body) * var(--fs));
+}
+.ready-part .dots {
+  gap: var(--space-3xs);
+}
+.ready-elsewhere {
+  flex: none;
+  font-size: calc(var(--text-small) * var(--fs));
+  color: var(--ink-soft);
+}
+.web {
+  font-weight: var(--weight-semibold);
+  user-select: text;
+}
+.last-tap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.last-tap p {
+  padding-left: var(--space-lg);
+  border-left: 4px solid var(--warn);
+  font-weight: var(--weight-semibold);
+}
+
 .grip {
   flex: none;
   align-self: center;
@@ -663,7 +859,7 @@ legend.field-label {
 
 .sheet-title {
   flex: none;
-  font-size: calc(var(--text-title) * var(--ts));
+  font-size: calc(var(--text-title) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -725,7 +921,7 @@ legend.field-label {
 }
 
 .pick-line {
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 
@@ -739,7 +935,7 @@ legend.field-label {
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -765,7 +961,7 @@ legend.field-label {
   border: 0;
   border-radius: var(--radius-control);
   color: var(--on-accent);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
@@ -784,7 +980,7 @@ legend.field-label {
   padding: var(--space-xs) var(--space-2xl);
   border: 0;
   background: transparent;
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-medium);
   color: var(--ink-soft);
 }
@@ -796,11 +992,11 @@ legend.field-label {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 
-/* Round v2: the first launch, the guide, reading, the results, How it was read */
+/* The first open, Instructions, a drive on its way, the results, How it was read */
 h3,
 ul,
 ol,
@@ -845,14 +1041,14 @@ figure {
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   text-align: left;
 }
 .guide-link svg {
   flex: none;
 }
-/* Why the app asks for location (B17, B44) */
+/* The pages before the check screen: the six (B49), the one to understand (B57), the one on location (B44) */
 .first {
   min-height: 100vh;
   box-sizing: border-box;
@@ -862,13 +1058,12 @@ figure {
   padding: var(--space-4xl) var(--space-3xl);
 }
 .first-app {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   color: var(--accent-ink);
 }
 .first-title {
-  margin: 0 0 var(--space-xs);
-  font-size: calc(var(--text-display) * var(--ts));
+  font-size: calc(var(--text-display) * var(--fs));
   font-weight: var(--weight-semibold);
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -894,7 +1089,7 @@ figure {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .ask-icon {
@@ -911,105 +1106,253 @@ figure {
 .first .grow {
   min-height: 8px;
 }
-/* The guide (B18, B19) */
-.guide-tabs {
+/* Back and the way on, side by side; one over the other where the text is large */
+.back-and-on {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: var(--space-md);
+}
+.back-and-on .second {
+  flex: 1 1 calc(120px * var(--ts));
+  min-height: 60px;
+  padding: var(--space-md) var(--space-2xl);
+}
+.back-and-on .big {
+  flex: 2 1 calc(180px * var(--ts));
+}
+/* The six screens of the first open (B49) */
+.first.six {
+  gap: var(--space-3xl);
+  padding-top: var(--space-lg);
+}
+.six-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+.six-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  font-size: calc(var(--text-small) * var(--fs));
+  font-weight: var(--weight-semibold);
+  color: var(--ink-faint);
+}
+.skip {
+  min-height: 48px;
+  margin-right: calc(var(--space-md) * -1);
+  padding: var(--space-xs) var(--space-md);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--accent);
+  font-size: calc(var(--text-body) * var(--fs));
+  font-weight: var(--weight-semibold);
+}
+.six-marks {
+  display: flex;
+  gap: var(--space-xs);
+}
+.six-marks span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--line-strong);
+}
+.six-marks .on {
+  background: var(--accent);
+}
+.six-title {
+  margin: var(--space-md) 0 0;
+  font-size: calc(var(--text-title) * var(--fs));
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--accent-ink);
+}
+.six-words {
+  font-size: calc(var(--text-display) * var(--fs));
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+.six-words.quiet {
+  color: var(--ink-soft);
+}
+.six-items,
+.six-items ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.six-items ul {
+  list-style: none;
+  padding: 0;
+}
+.six-items li {
+  display: flex;
+  gap: var(--space-lg);
+  align-items: flex-start;
+}
+.six-items li > span:last-child {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.six-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: calc(var(--space-2xl) * var(--ts));
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+.card.six-example {
+  padding: var(--space-2xs) var(--space-3xl);
+  gap: 0;
+}
+.example-rows {
+  display: flex;
+  flex-direction: column;
+}
+.example-rows > div {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
-  padding: 0 var(--space-2xl) var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-lg);
+  padding: var(--space-md) 0;
+  border-bottom: 1px solid var(--line);
 }
-.guide-tab {
-  flex: 1 1 calc(180px * var(--ts));
+.example-link {
+  align-self: flex-start;
   min-height: 48px;
   display: flex;
   align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-xs) var(--space-lg);
-  box-sizing: border-box;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: calc(var(--text-body) * var(--ts));
+  gap: var(--space-sm);
+  padding: var(--space-2xs) 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   text-align: left;
 }
-.guide-tab.on {
-  border: 2px solid var(--accent);
-  background: var(--accent-tint);
+/* The page to understand (B57) */
+.first.understand {
+  gap: var(--space-3xl);
+}
+.understand-line {
+  font-size: calc(var(--text-title) * var(--fs));
+  line-height: 1.4;
+}
+.understand-tick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.understand-tick label {
+  min-height: 60px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  padding: var(--space-md) var(--space-2xl);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.understand-tick label.bad {
+  border: 2px solid var(--warn);
+}
+.understand-tick input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.location-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
 }
 .shrink {
   min-width: 0;
 }
+/* The steps, on Instructions and on Get ready (B50) */
+.card.steps {
+  padding: var(--space-2xl) var(--space-3xl);
+  gap: var(--space-md);
+}
+.card.steps.looks {
+  padding-bottom: var(--space-sm);
+  gap: 0;
+}
+.card.steps.looks > p {
+  margin: var(--space-md) 0 var(--space-2xs);
+}
+.steps-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+.steps-part h3 {
+  font-size: calc(var(--text-body) * var(--fs));
+  font-weight: var(--weight-semibold);
+}
+.steps .web {
+  color: var(--ink);
+}
+.numbered {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  font-size: calc(var(--text-title) * var(--fs));
+  font-weight: var(--weight-semibold);
+}
 .num {
   flex: none;
-  min-width: calc(24px * var(--ts));
-  height: calc(24px * var(--ts));
+  min-width: calc(28px * var(--ts));
+  height: calc(28px * var(--ts));
   border-radius: var(--radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--line);
-  color: var(--ink);
-  font-size: calc(var(--text-small) * var(--ts));
-  font-weight: var(--weight-semibold);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font-size: calc(var(--text-small) * var(--fs));
 }
-.num.on {
-  background: var(--accent);
-  color: var(--on-accent);
+.ready-part .num {
+  min-width: calc(24px * var(--ts));
+  height: calc(24px * var(--ts));
 }
-.cards.guide {
-  padding-top: var(--space-sm);
-}
-.card.roomy {
-  gap: var(--space-2xl);
-}
-.cabin {
-  align-self: center;
-  width: 100%;
-  max-width: 400px;
-}
-.numbers {
+.dots {
   list-style: none;
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: var(--space-2xs);
+}
+.dots li {
+  display: flex;
   gap: var(--space-md);
-}
-.numbers.roomy {
-  gap: var(--space-2xl);
-}
-.numbered {
-  display: flex;
-  gap: var(--space-lg);
   align-items: flex-start;
 }
-.stage {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3xs);
+.dot-mark {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: calc(var(--space-md) * var(--ts));
+  border-radius: var(--radius-full);
+  background: var(--ink-faint);
 }
-.stage strong {
-  font-weight: var(--weight-semibold);
-}
-.alert.never {
-  gap: var(--space-lg);
-  align-items: flex-start;
-}
-.alert.never .mark,
-.band .mark {
-  margin-top: 1px;
-}
-.band {
-  display: flex;
-  gap: var(--space-lg);
-  align-items: flex-start;
-  padding: var(--space-lg) var(--space-2xl);
-  border-radius: var(--radius-card);
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-  font-weight: var(--weight-semibold);
+.dot-note {
+  display: block;
+  color: var(--ink-soft);
 }
 /* A drive on its way (B40), on its own screen and on its row */
 .way-head {
@@ -1030,7 +1373,7 @@ figure {
   padding: var(--space-3xs) var(--space-sm);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .row-state.quiet {
@@ -1075,9 +1418,6 @@ figure {
   padding: var(--space-2xl) var(--space-3xl);
   gap: var(--space-3xs);
 }
-.card.tight {
-  gap: var(--space-md);
-}
 .card .screen-title.tall {
   line-height: 1.3;
 }
@@ -1091,13 +1431,13 @@ figure {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   text-align: left;
 }
 .guide-line {
   margin: var(--space-2xs) 0 0;
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
   text-align: center;
 }
@@ -1120,7 +1460,7 @@ figure {
   border-top: 1px solid var(--line);
 }
 .from {
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 .from.muted {
@@ -1139,7 +1479,7 @@ figure {
   border-top: 1px solid var(--line);
 }
 .found h3 {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .found ul {
@@ -1157,14 +1497,13 @@ figure {
   gap: var(--space-sm);
 }
 
-/* Round v4: the check screen's Settings (B36) */
 .bar-actions {
   display: flex;
   align-items: center;
   gap: var(--space-2xs);
 }
 
-/* Start's pick: where the device is (B32) */
+/* The pick: where the device goes (B32) */
 .spot {
   flex: none;
   margin: 0;
@@ -1180,25 +1519,15 @@ figure {
   width: 100%;
   padding: 0;
   margin-bottom: var(--space-2xs);
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .spot-held {
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
 
-/* What is sent, on the first launch and in Settings (B36, B39) */
-.first.sending .first-title {
-  margin-bottom: 0;
-}
-.first-title + .first-under {
-  margin-top: calc(var(--space-sm) * -1);
-}
-.under-bar {
-  margin: 0 var(--space-2xs);
-}
-/* A link that leaves the app (B43) */
+/* Settings (B39, B49), and a link that leaves the app (B43) */
 .link.out svg {
   flex: none;
 }
@@ -1224,7 +1553,7 @@ figure {
   margin: 0;
 }
 .switch-name {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .switch {
@@ -1248,97 +1577,6 @@ figure {
   height: 24px;
   border-radius: var(--radius-full);
   background: var(--surface);
-}
-.card.send-list {
-  padding: var(--space-2xl) var(--space-3xl);
-  gap: var(--space-md);
-}
-.send-list ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-.send-list li {
-  display: flex;
-  gap: var(--space-md);
-  align-items: flex-start;
-}
-.send-list svg {
-  flex: none;
-  margin-top: var(--space-3xs);
-}
-.send-list .tick {
-  stroke: var(--accent);
-}
-.send-list .cross {
-  stroke: var(--ink-faint);
-}
-
-/* The guide's two pages (B31, B37) */
-.card.spot-card {
-  gap: var(--space-2xl);
-}
-.spot-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs) var(--space-md);
-}
-.badge {
-  font-size: calc(var(--text-small) * var(--ts));
-  font-weight: var(--weight-semibold);
-  color: var(--ink-soft);
-  background: var(--ground-soft);
-  padding: var(--space-3xs) var(--space-sm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-}
-.badge.accent {
-  color: var(--accent-ink);
-  background: var(--accent-tint);
-  border: 0;
-}
-.spot-figure {
-  align-self: center;
-  width: 100%;
-  max-width: 400px;
-}
-.dots {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-.tips .dots {
-  gap: var(--space-lg);
-}
-.dots li {
-  display: flex;
-  gap: var(--space-md);
-  align-items: flex-start;
-}
-.dot-mark {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-top: calc(var(--space-sm) * var(--ts));
-  border-radius: var(--radius-full);
-  background: var(--ink-faint);
-}
-.dots strong {
-  font-weight: var(--weight-semibold);
-}
-.card.parked {
-  border: 2px solid var(--accent);
-  gap: var(--space-2xl);
-}
-.parked-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-lg);
 }
 
 /* The results as answers (B34) */
@@ -1382,9 +1620,16 @@ figure {
 .answer-name {
   flex: 1 1 calc(170px * var(--ts));
   min-width: 0;
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
+}
+/* Whose the rating is, where the front and the rear weren't told apart (B54) */
+.answer-of {
+  display: block;
+  font-size: calc(var(--text-small) * var(--fs));
+  font-weight: var(--weight-medium);
+  color: var(--ink-soft);
 }
 .answer-end {
   margin-left: auto;
@@ -1399,7 +1644,7 @@ figure {
   border-radius: var(--radius-full);
   background: var(--ground-soft);
   color: var(--ink-soft);
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   font-weight: var(--weight-semibold);
 }
 .answer-end .not-checked {
@@ -1411,9 +1656,36 @@ figure {
   gap: var(--space-md);
 }
 .causes-text {
-  font-size: calc(var(--text-body) * var(--ts));
+  font-size: calc(var(--text-body) * var(--fs));
 }
-.card.chart .tile {
+/* What the axle ratio was read as, and the way to enter it (B58) */
+.ratio-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg) var(--space-2xl) var(--space-2xl);
+  border-radius: var(--radius-card);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+.ratio-note p {
+  display: flex;
+  gap: var(--space-md);
+  align-items: flex-start;
+  font-weight: var(--weight-medium);
+}
+.ratio-note .second {
+  min-height: 48px;
+  color: var(--ink);
+}
+.chart-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.chart-views .tile {
+  flex: 1 1 calc(96px * var(--ts));
+  min-width: 0;
   min-height: 44px;
 }
 .card.chart {
@@ -1422,7 +1694,7 @@ figure {
 }
 .readout {
   min-height: calc(20px * var(--ts));
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
 }
 .readout.touched {
@@ -1475,13 +1747,36 @@ figure {
   right: 0;
   border-top: 1px solid var(--surface);
 }
-.plot-stop {
+/* Brakings too light to rate the brakes by stand on plain ground, left of the dashed line (B55) */
+.plot-light {
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
   box-sizing: border-box;
-  border-left: 1px dashed var(--line-strong);
-  border-right: 1px dashed var(--line-strong);
+  background: var(--ground-soft);
+  border-right: 2px dashed var(--ink-soft);
+}
+.plot-sides {
+  font-size: calc(var(--text-small) * var(--fs));
+  line-height: 1.25;
+}
+.plot-sides > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.plot-sides > div > span:first-child {
+  flex: none;
+  box-sizing: border-box;
+  padding-right: var(--space-2xs);
+  color: var(--ink-soft);
+}
+.plot-sides > div > span:last-child {
+  flex: 1;
+  min-width: 0;
+  padding-left: var(--space-2xs);
+  font-weight: var(--weight-semibold);
 }
 .plot-svg {
   position: absolute;
@@ -1497,9 +1792,21 @@ figure {
   position: absolute;
   width: 8px;
   height: 8px;
+  box-sizing: border-box;
   transform: translate(-50%, 50%);
+  border: 2px solid var(--ink);
   border-radius: var(--radius-full);
   background: var(--ink);
+}
+/* One braking or one pull; one too light to be rated is hollow (B55) */
+.plot-dot.effort,
+.plot-dot.light {
+  width: 10px;
+  height: 10px;
+}
+.plot-dot.light {
+  border-color: var(--ink-soft);
+  background: var(--surface);
 }
 .plot-rule {
   position: absolute;
@@ -1522,7 +1829,7 @@ figure {
   position: relative;
   width: calc(50px * var(--ts));
   height: calc(56px * var(--ts));
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
   line-height: 1.1;
 }
@@ -1557,7 +1864,7 @@ figure {
 .plot-ticks {
   display: flex;
   gap: var(--space-xs);
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-faint);
 }
 .band-stars-gap {
@@ -1576,6 +1883,6 @@ figure {
   white-space: nowrap;
 }
 .gap-note {
-  font-size: calc(var(--text-small) * var(--ts));
+  font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }

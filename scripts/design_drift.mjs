@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CATEGORIES = ['color', 'size', 'weight', 'space', 'radius'];
 /** Custom properties that are no tokens: set where they are used. */
-const LOCAL_VARS = new Set(['ts']);
+const LOCAL_VARS = new Set(['ts', 'fs']);
 /** The app's own: the tokens, the files drawn in them, and what they still write out. */
 const TOKENS = join(ROOT, 'design', 'tokens.css');
 const APP_FILES = ['app/src/index.css', 'app/src/Phone.tsx', 'app/src/results.ts'].map((f) => join(ROOT, f));

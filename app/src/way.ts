@@ -53,29 +53,27 @@ export function percentSent(share: number): number {
 type OnItsWay = Live['state'];
 
 export function driveHeading(state: OnItsWay): string {
-  return { sending: 'Sending the drive', reading: 'Reading the drive', still: 'Still being read', waiting: 'Waiting to send', 'too-old': 'The app needs updating' }[state];
+  return { sending: 'Sending the drive', reading: 'Reading the drive', still: 'Reading is delayed', waiting: 'Waiting to send', 'too-old': 'Update the app' }[state];
 }
 
 /** `busy`: what a drive waits for is the server, not a signal; only the line says so. */
 export function driveLine(state: OnItsWay, busy?: boolean): string {
   if (state === 'waiting' && busy) return ERRORS.busy.text;
   return {
-    sending: 'On a weak signal this can take minutes. Then the drive is read.',
-    reading: 'This takes up to about a minute. Then its result opens.',
-    still: 'There’s nothing for you to do. Its row in Recordings says when the result is in.',
-    waiting: 'The drive goes by itself when there’s a signal. One that was cut off starts over.',
-    'too-old': 'This version is too old for drives to be read. They stay on this device and are read after the update.',
+    sending: 'Sending can take several minutes on a weak signal.',
+    reading: 'Reading takes up to a minute. The result opens when it is ready.',
+    still: 'The result will appear in Recordings when it is ready.',
+    waiting: 'The drive is sent automatically when there is a signal. An interrupted upload starts over.',
+    'too-old': 'This version of the app is too old to read drives. They are saved on this device and read after the update.',
   }[state];
 }
 
-/** What the owner can do meanwhile. */
+/** What holds while a drive is on its way. */
 export function driveMeanwhile(state: OnItsWay): string {
-  return state === 'too-old'
-    ? 'You can still record drives and open older results.'
-    : 'Meanwhile you can start another recording or open an older result. If you close the app, the drive carries on the next time you open it.';
+  return state === 'too-old' ? 'You can record drives and open older results without updating.' : 'If the app is closed, the result arrives after it is reopened.';
 }
 
-const UNREADABLE_SHORT = { short: 'too short', gps: 'no GPS speed', vehicle: 'no vehicle answers' } as const;
+const UNREADABLE_SHORT = { short: 'too short', gps: 'no GPS speed', vehicle: 'no vehicle details' } as const;
 
 /**
  * A recording's state on its row: its words and their tone. None once its result has been opened; one that can't be
@@ -89,18 +87,18 @@ export function rowState(way: Way | undefined): { text: string; tone: 'quiet' | 
     case 'reading':
       return { text: 'Being read', tone: 'quiet' };
     case 'still':
-      return { text: 'Still being read', tone: 'quiet' };
+      return { text: 'Reading is delayed', tone: 'quiet' };
     case 'waiting':
       return { text: 'Waiting to send', tone: 'quiet' };
     case 'too-old':
-      return { text: 'Not read: the app needs updating', tone: 'warn' };
+      return { text: 'Not read: update the app', tone: 'warn' };
     case 'failed':
-      return { text: 'Not read: ours to look at. Tap to send it again.', tone: 'quiet' };
+      return { text: 'Server error. Tap to resend.', tone: 'quiet' };
     case 'open':
       return { text: ERRORS.open.row, tone: 'quiet' };
     case 'in':
       if (way.unreadable) return { text: `Can’t be read: ${UNREADABLE_SHORT[way.unreadable]}`, tone: 'quiet' };
-      return way.isNew ? { text: 'The result is in', tone: 'new' } : null;
+      return way.isNew ? { text: 'Result ready', tone: 'new' } : null;
   }
 }
 
@@ -112,9 +110,9 @@ export function unreadableTitle(why: Unreadable): string {
 export function unreadableText(why: Unreadable): string {
   return {
     open: ERRORS.open.text,
-    gps: 'No GPS speed in this recording, and no steady stretch to read without it.',
-    short: 'Too short to read: there isn’t enough driving in it.',
-    vehicle: 'The recording holds no answers about its vehicle, so there’s nothing to read it against.',
-    ours: 'Something went wrong on our side, and it’s ours to look at. The recording stays on this device. To send it again, tap its row in Recordings.',
+    gps: 'This recording has no GPS speed, and no steady stretch that can be read without it.',
+    short: 'This recording has too little driving to read. Record a longer drive.',
+    vehicle: 'This recording has no vehicle details, which are needed to read it.',
+    ours: 'Server error. The recording is saved on this device. Tap it in Recordings to resend.',
   }[why];
 }

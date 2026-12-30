@@ -48,10 +48,10 @@ describe('what its row says', () => {
   it('names every state, and nothing once its results have been opened', () => {
     expect(said({ state: 'sending', share: 0.42 })).toBe('Sending, 42%');
     expect(said({ state: 'reading' })).toBe('Being read');
-    expect(said({ state: 'still' })).toBe('Still being read');
+    expect(said({ state: 'still' })).toBe('Reading is delayed');
     expect(said({ state: 'waiting' })).toBe('Waiting to send');
-    expect(rowState({ state: 'too-old' })).toEqual({ text: 'Not read: the app needs updating', tone: 'warn' });
-    expect(rowState({ state: 'in', isNew: true })).toEqual({ text: 'The result is in', tone: 'new' });
+    expect(rowState({ state: 'too-old' })).toEqual({ text: 'Not read: update the app', tone: 'warn' });
+    expect(rowState({ state: 'in', isNew: true })).toEqual({ text: 'Result ready', tone: 'new' });
     expect(said({ state: 'in' })).toBeNull();
     expect(rowState(undefined)).toBeNull();
   });
@@ -60,9 +60,9 @@ describe('what its row says', () => {
     for (const isNew of [true, false]) {
       expect(said({ state: 'in', unreadable: 'short', isNew })).toBe('Can’t be read: too short');
       expect(said({ state: 'in', unreadable: 'gps', isNew })).toBe('Can’t be read: no GPS speed');
-      expect(said({ state: 'in', unreadable: 'vehicle', isNew })).toBe('Can’t be read: no vehicle answers');
+      expect(said({ state: 'in', unreadable: 'vehicle', isNew })).toBe('Can’t be read: no vehicle details');
     }
-    expect(said({ state: 'failed' })).toBe('Not read: ours to look at. Tap to send it again.');
+    expect(said({ state: 'failed' })).toBe('Server error. Tap to resend.');
   });
 });
 
@@ -70,13 +70,13 @@ describe('what its screen says', () => {
   it('has a heading, a line and what can be done meanwhile for every state on the way', () => {
     const states: Live['state'][] = ['waiting', 'sending', 'reading', 'still', 'too-old'];
     for (const s of states) for (const words of [driveHeading(s), driveLine(s), driveMeanwhile(s)]) expect(words).toMatch(/^[A-Z].+[^ ]$/);
-    expect(driveMeanwhile('too-old')).not.toContain('carries on');
+    expect(driveMeanwhile('too-old')).not.toBe(driveMeanwhile('reading'));
   });
 
   it('has a sentence for each reason', () => {
     expect(unreadableTitle('ours')).toBe('This drive wasn’t read');
     expect(unreadableTitle('short')).toBe('This drive can’t be read');
     expect(new Set((['gps', 'short', 'vehicle', 'ours'] as const).map(unreadableText)).size).toBe(4);
-    expect(unreadableText('ours')).toContain('tap its row in Recordings');
+    expect(unreadableText('ours')).toContain('Tap it in Recordings');
   });
 });

@@ -1,8 +1,8 @@
-import type { DriveAnswer } from '@buttometer/format';
+import { type DriveAnswer, RESULTS_VERSION } from '@buttometer/format';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type Drive, driveOf, DRIVES_KEY, keepDrivesFor, markOpened } from './drives.ts';
-import { keptResults, RESULTS_KEY } from './kept.ts';
+import { type Drive, driveOf, DRIVES_KEY, keepDrivesFor, markOpened, setDrive } from './drives.ts';
+import { keepResults, keptResults, RESULTS_KEY } from './kept.ts';
 import { compressed, Reader, TRIES } from './reader.ts';
 import { setKeep } from './sending.ts';
 import { Refused, type Server } from './server.ts';
@@ -11,7 +11,7 @@ import type { Live } from './way.ts';
 const A = 'a0'.repeat(16);
 const FILE = `${A}.csv`;
 const RECORDING = '# vibration-buttometer recording\n# format=1\n# owner="someone"\nt,ax,ay,az,speed,speed_acc\n0.1,1,2,3,,\n';
-const READ: DriveAnswer = { state: 'read', shape: 4, readBy: '5.4', results: { unreadable: 'short' } };
+const READ: DriveAnswer = { state: 'read', shape: RESULTS_VERSION, readBy: '6.5', results: { unreadable: 'short' } };
 const OFFLINE = () => new TypeError('Failed to fetch');
 
 /** The web view's storage, which lives through a full close; the rest of the app does not. */
@@ -227,6 +227,73 @@ describe('a drive read by the server', () => {
     expect([server.sends, live.get(FILE)]).toEqual([0, { state: 'waiting', busy: true }]);
     now += 1_000;
     expect((await r.catchUp([FILE]))[FILE].came).toBe('results');
+  });
+
+  describe('after an update that draws a newer shape', () => {
+    const OLDER = { ...READ, shape: RESULTS_VERSION - 1 };
+    const FILES = [FILE, `${'b1'.repeat(16)}.csv`, `${'c2'.repeat(16)}.csv`];
+    const shapes = () => FILES.map((f) => keptResults(kept, f) !== null);
+    /** The drives as the app before left them: their answers in, in the older shape. */
+    const readBefore = () => {
+      for (const f of FILES) {
+        keepResults(kept, f, { unreadable: 'short' }, OLDER.shape);
+        setDrive(kept, f, { ...driveOf(kept, f), state: 'in' });
+      }
+    };
+
+    it('sends the drives read before again, one ahead of the rest', async () => {
+      readBefore();
+      server.readsAfter = 1;
+      const r = open();
+      await r.catchUp(FILES);
+      expect(server.sends).toBe(1);
+      for (let round = 0; round < 3; round++) await r.catchUp(FILES);
+      expect([server.sends, shapes()]).toEqual([3, [true, true, true]]);
+    });
+
+    it('against a server older than itself sends that one, says so, and tries again an hour on', async () => {
+      readBefore();
+      server.readsAfter = 1;
+      server.answer = OLDER;
+      let now = 1_000_000;
+      const r = new Reader({ store: kept, server, text: async () => RECORDING, now: () => now });
+      let live: ReadonlyMap<string, Live> = new Map();
+      r.watch((l) => (live = l));
+      for (let round = 0; round < 6; round++) await r.catchUp(FILES);
+      expect(await r.read(FILE)).toEqual({ came: 'waiting' });
+      expect([server.sends, server.drives.size, shapes()]).toEqual([1, 0, [false, false, false]]);
+      expect(FILES.map((f) => live.get(f))).toEqual(FILES.map(() => ({ state: 'waiting', busy: true })));
+      server.answer = READ;
+      now += 3_600_000;
+      for (let round = 0; round < 4; round++) await r.catchUp(FILES);
+      expect([server.sends, shapes()]).toEqual([4, [true, true, true]]);
+    });
+
+    it('sends again one whose older answer was waiting on the server, which says nothing of the server now', async () => {
+      server.answer = OLDER;
+      server.readsAfter = 1;
+      // Each sent by an app that was closed before its answer came.
+      for (const f of FILES) await open().catchUp([f]);
+      expect(server.sends).toBe(3);
+      server.ask = async function (this: FakeServer, id: string) {
+        const d = this.drives.get(id);
+        if (!d) throw new Refused('not-here');
+        return this.taken.get(id)!.keep && this.sends <= 3 ? OLDER : READ;
+      };
+      const r = open();
+      for (let round = 0; round < 4; round++) await r.catchUp(FILES);
+      expect(shapes()).toEqual([true, true, true]);
+    });
+
+    it('doesn’t wait for one that comes to nothing', async () => {
+      readBefore();
+      server.answer = { state: 'failed' };
+      const r = open();
+      await r.catchUp(FILES.slice(0, 1));
+      server.answer = READ;
+      for (let round = 0; round < 2; round++) await r.catchUp(FILES);
+      expect(shapes()).toEqual([false, true, true]);
+    });
   });
 
   it('one tapped to go again and then closed before its answer is asked for at the next open', async () => {

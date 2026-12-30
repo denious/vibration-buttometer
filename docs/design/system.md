@@ -53,7 +53,7 @@ There are two themes, and a color has a value in each. The light is the default,
 | Rule | Why |
 |---|---|
 | Every color, type size, weight, gap, padding, margin and radius in the app's own screens is a token | A value written out is a second system growing beside the first |
-| A type size is multiplied by the text scale where it is used: `calc(var(--text-body) * var(--ts))`. `--ts` is set on the screen's root and is no token | The device's text size scales every size, and a token can't read a value set below `:root` |
+| A type size is multiplied by `--fs` where it is used, `calc(var(--text-body) * var(--fs))`, and what has to grow with the text, such as a chart's scale, by `--ts`. Both are set on the screen's root and are no tokens | `--ts` is the device's text size. Its web view has put that in every font already, and in nothing else, so on the device `--fs` stays 1; a page that draws the app larger sets both. A token can't read a value set below `:root` |
 | A color on an SVG goes in its `style` (`style="stroke: var(--ink-faint)"`), or the SVG takes `currentColor` | A `fill` or `stroke` attribute can't read a token |
 | A value the script hands to a style is a token too: `'1px solid var(--line-strong)'` | The check reads the script's strings as it reads the styles |
 | A token is added, changed or removed only by a round: its build brings the round's tokens whole into `design/tokens.css` | A token is a decision about the look, and a round draws what is decided |
@@ -68,17 +68,17 @@ Each screen writes a part's style where it is used; no part is a component of it
 |---|---|---|---|
 | Button | Main (accent), Stop (ink), destructive (warn), outlined, pill, text link, text link with an icon, icon | Focus ring; disabled, dimmed | Pressed. The main button comes in two heights and two type sizes |
 | Card | One: `--surface`, `--line` border, `--radius-card`, `--space-3xl` padding | n/a | Two cards differ in padding alone |
-| Field | Text | Default, focused, refused with its message | Disabled |
-| Choice | A tile in a row, a row in a list | Selected, focused | Disabled |
-| Sheet | The pick, delete, remove | Open, over a scrim | n/a |
+| Field | Text; a number box, three in a row for a tire size | Default, focused, missing and marked Required, refused with its message, disabled | n/a |
+| Choice | A tile in a row, a row in a list, a checkbox | Selected, focused, missing; a checkbox disabled, ticked or not | A tile disabled |
+| Sheet | The pick, Get ready, delete, remove | Open, over a scrim | n/a |
 | Alert | A warning, a refusal or a failure, with its icon; under a failure, Report it | Report it; with no mail app, the address | n/a |
 | Switch | One, its line under it | On, off, focused | Disabled |
 | A drive's state | On its row, in a line; on its own screen, a heading with its icon or the turning ring, and a line | Sending with its bar, being read, still being read, waiting, the app too old; on the row also in, can't be read, not read, not sent | n/a |
 | Note band | The accent's tint, with an icon | n/a | n/a |
 | Label | Quiet, new, a warning, recommended | n/a | n/a |
 | Stars | Five, some filled, on their band | Not checked, in a quiet label | n/a |
-| Chart | An answer's line over its five bands, through the drive or by speed, with the road speed under it | Touched, with its value | n/a |
-| Tabs | The guide's two | Current | n/a |
+| Chart | An answer's line over its five bands, through the drive or by speed, with the road speed under it; a dot for each braking or pull, by how hard it was | Touched, with its value | n/a |
+| Progress | The first screens' six bars | Reached, to come | n/a |
 
 ## Outside the system
 

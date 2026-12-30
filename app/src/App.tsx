@@ -1,21 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
-import type { DriveReading } from '@buttometer/format';
 import { Recorder, type RecorderStatus, type RecordingEntry } from '@buttometer/recorder';
 
-import example from '../../fixtures/answers/example.json';
 import { reader } from './device.ts';
 import { driveOf, keepDrivesFor, markOpened, setDrive } from './drives.ts';
-import { ERRORS, type Reported } from './errors.ts';
-import { codeOf, friendly, ownWords } from './faults.ts';
-import { backAction, type Env, type Failed, FIRST, OPENING, type State, step } from './flow.ts';
-import { allKept, firstLaunchDone, guideShown, keepResultsFor, keptResults, markFirstLaunch, markGuideShown } from './kept.ts';
+import type { Reported } from './errors.ts';
+import { EXAMPLE_RESULTS } from './example.ts';
+import { codeOf, listNote, locationRefusal, startRefusal } from './faults.ts';
+import { backAction, type Env, type Failed, openingOn, type State, step } from './flow.ts';
+import { allKept, getReadyOn, keepResultsFor, keptResults, markOpening, opensOn, setGetReady } from './kept.ts';
 import { openOutside, report } from './outside.ts';
 import { Phone, type Tap } from './Phone.tsx';
 import type { Shown } from './results.ts';
-import { type ListRow, locationAsked } from './screen.ts';
+import type { ListRow } from './screen.ts';
 import { keepOn, PRIVACY_URL, setKeep } from './sending.ts';
-import { chosenVehicle, type Garage, keepNotesFor, loadGarage, noteRecording, recordingNote, saveGarage, startOptions } from './vehicles.ts';
+import { chosenVehicle, type Garage, keepNotesFor, loadGarage, noteRecording, recordingNote, saveGarage, startOptions, vehicleOf } from './vehicles.ts';
 import { isOver, type Live, wayOf } from './way.ts';
 
 const ENV: Env = {
@@ -27,11 +26,21 @@ const ENV: Env = {
 /** How often the app, while it is in front, looks again after the drives that are on their way, ms. */
 const LOOK_AGAIN_MS = 30_000;
 
-/** B42: the example drive's answers, as the server gives them. */
-const EXAMPLE_RESULTS = example.results as unknown as DriveReading;
+/** Whether precise location is allowed now; the owner can take it back in the device's settings at any time. */
+async function locationAllowed(): Promise<boolean> {
+  return (await Recorder.checkPermissions()).location === 'granted';
+}
+
+/** What a tap leaves to keep on the device beside the vehicles: how far the first open has got, and the switch for Get ready. */
+function keepSettings(before: State, next: State): void {
+  if (next.getReady !== before.getReady) setGetReady(localStorage, next.getReady);
+  const [from, to] = [before.flow.screen, next.flow.screen];
+  if (from === 'first' && to === 'understand') markOpening(localStorage, 'seen');
+  if (from === 'understand' && to === 'check') markOpening(localStorage, 'understood');
+}
 
 /**
- * The recorder's list, each recording with the vehicle and start time noted at its Start. Every recording on the
+ * The recorder's list, each recording with the vehicle and start time noted at its start. Every recording on the
  * device has them (design blocker B11); one without, which the app never makes, stays on the device unlisted.
  */
 function withNotes(recordings: readonly RecordingEntry[]): ListRow[] {
@@ -49,7 +58,7 @@ function withWays(rows: readonly ListRow[], live: ReadonlyMap<string, Live>): Li
 
 /** The app: the screens of the design (Phone.tsx) over the recorder, the saved vehicles and each recording's results. */
 export default function App() {
-  const [state, setState] = useState<State>(() => ({ flow: firstLaunchDone(localStorage) ? OPENING : FIRST, garage: loadGarage(localStorage) }));
+  const [state, setState] = useState<State>(() => ({ flow: openingOn(opensOn(localStorage)), garage: loadGarage(localStorage), getReady: getReadyOn(localStorage), allowed: false }));
   const [status, setStatus] = useState<RecorderStatus | null>(null);
   const [list, setList] = useState<ListRow[]>([]);
   const [folder, setFolder] = useState('');
@@ -76,6 +85,11 @@ export default function App() {
         console.error(e);
         if (failing) next = step(stateRef.current, { type: 'failed', what: failing }, ENV);
       }
+    }
+    try {
+      keepSettings(stateRef.current, next);
+    } catch (e) {
+      console.error(e); // it holds until the app is closed
     }
     stateRef.current = next;
     setState(next);
@@ -133,11 +147,14 @@ export default function App() {
     setListFailed(!listed);
     try {
       setStatus(await Recorder.status());
+      // Waited for first: the screen may have moved on by the time it is known.
+      const allowed = await locationAllowed();
+      update(step(stateRef.current, { type: 'allowed', allowed }, ENV));
     } catch (e) {
       console.error(e); // asked again at the next look
     }
     if (listed) void catchUp();
-  }, [look, catchUp]);
+  }, [look, catchUp, update]);
 
   useEffect(() => {
     // Back in front, or with a signal again.
@@ -185,24 +202,17 @@ export default function App() {
     return () => clearInterval(id);
   }, [recording, refresh]);
 
-  /** Agree: the device's own prompt, at the first launch, or at Start, where the answer decides whether it records (B44). */
+  /** Agree: the device's own prompt, and on by its answer (B44, B49). */
   async function locationAgree() {
-    if (stateRef.current.flow.screen === 'location') return record(stateRef.current.garage);
     setBusy(true);
     try {
-      await Recorder.askLocation();
+      const { location } = await Recorder.askLocation();
+      update(step(stateRef.current, { type: 'locationAnswered', location }, ENV));
     } catch (e) {
-      console.error(e);
+      console.error(e); // the page stays, to try again
     } finally {
-      update(step(stateRef.current, { type: 'firstDone' }, ENV));
       setBusy(false);
     }
-  }
-
-  /** The sending page's Continue: the first launch is done, and never shows again. */
-  function sendingDone() {
-    markFirstLaunch(localStorage);
-    update(step(stateRef.current, { type: 'sendingDone' }, ENV));
   }
 
   function toggleKeep() {
@@ -211,56 +221,39 @@ export default function App() {
     setKeepShown(on);
   }
 
-  /** Start in the pick: the guide the first time on this device (B18), recording at once after that. */
+  /**
+   * Start recording, on Get ready or on the pick. Location may have been taken back since the pick opened, so the
+   * device is asked once more: the page that says why comes before every time its prompt does (B44).
+   */
   async function startRecording() {
-    const picked = step(stateRef.current, { type: 'startRecording', guide: !guideShown(localStorage) }, ENV);
-    if (picked === stateRef.current || !chosenVehicle(picked.garage)) return; // a recording is always on a vehicle
-    if (picked.flow.screen === 'guide') {
-      update(picked);
-      return markGuideShown(localStorage);
-    }
-    await begin(picked);
-  }
-
-  /** The guide's Start, at its end when opened from Start. */
-  async function guideStart() {
-    const next = step(stateRef.current, { type: 'guideStart' }, ENV);
-    if (next !== stateRef.current) await begin(next);
-  }
-
-  /** The page that says why, where the device is about to ask for location; else the recording (B44). */
-  async function begin(next: State) {
     setBusy(true);
-    let asks = false;
     try {
-      asks = locationAsked((await Recorder.checkPermissions()).location);
+      const allowed = await locationAllowed();
+      update(step(stateRef.current, { type: 'allowed', allowed }, ENV));
+      const next = step(stateRef.current, { type: 'startRecording' }, ENV);
+      const goes = next.garage !== stateRef.current.garage;
+      update(next);
+      if (goes) await record(next.garage);
     } catch (e) {
-      console.error(e); // Start asks, and says what came of it
+      update(step(stateRef.current, { type: 'startRefused', why: startRefusal(e) }, ENV));
     } finally {
       setBusy(false);
     }
-    update(asks ? step(next, { type: 'locationFirst' }, ENV) : next);
-    if (!asks) await record(next.garage);
   }
 
   async function record(garage: Garage) {
-    const vehicle = chosenVehicle(garage);
-    if (!vehicle) return;
-    setBusy(true);
+    const vehicle = chosenVehicle(garage)!;
     try {
       const { file } = await Recorder.start(startOptions(garage));
-      noteRecording(localStorage, file, vehicle.name, Date.now());
-      update(step(stateRef.current, { type: 'started' }, ENV));
-      await refresh();
+      noteRecording(localStorage, file, vehicle, Date.now());
     } catch (e) {
-      if (codeOf(e) === 'ALREADY_RECORDING') {
-        // The one that runs is what the screen shows then.
-        update(step(stateRef.current, { type: 'started' }, ENV));
-        await refresh();
-      } else update(step(stateRef.current, { type: 'startRefused', message: ownWords(e) ?? ERRORS.start.text }, ENV));
-    } finally {
-      setBusy(false);
+      const location = locationRefusal(e);
+      if (location) return update(step(stateRef.current, { type: 'locationAnswered', location }, ENV));
+      // The one that runs is what the screen shows then.
+      if (codeOf(e) !== 'ALREADY_RECORDING') throw e;
     }
+    update(step(stateRef.current, { type: 'started' }, ENV));
+    await refresh();
   }
 
   /** Stop, then the drive sent and read, and its results (B20, B40). */
@@ -291,7 +284,7 @@ export default function App() {
         await (await reader()).read(file);
       } catch (e) {
         // Deleted meanwhile: the list says so, and no longer holds it.
-        update(step(stateRef.current, { type: 'readFailed', file, message: friendly(e) }, ENV));
+        update(step(stateRef.current, { type: 'readFailed', file, note: listNote(e) }, ENV));
         await refresh();
       }
     })();
@@ -318,7 +311,7 @@ export default function App() {
       await Recorder.deleteRecording({ file });
       update(step(stateRef.current, { type: 'deleted' }, ENV));
     } catch (e) {
-      update(step(stateRef.current, { type: 'deleteRefused', message: friendly(e) }, ENV));
+      update(step(stateRef.current, { type: 'deleteRefused', note: listNote(e) }, ENV));
     } finally {
       await refresh();
       setBusy(false);
@@ -348,8 +341,6 @@ export default function App() {
         return void reportIt(t.name);
       case 'startRecording':
         return void startRecording();
-      case 'guideStart':
-        return void guideStart();
       case 'locationAgree':
         return void locationAgree();
       case 'openRow':
@@ -358,8 +349,6 @@ export default function App() {
         return void stop();
       case 'deleteIt':
         return void deleteIt();
-      case 'sendingDone':
-        return sendingDone();
       case 'toggleKeep':
         return toggleKeep();
       default:
@@ -377,5 +366,7 @@ export default function App() {
     [isExample, open, why, list],
   );
   const vehicleName = status?.recording ? (recordingNote(localStorage, status.file)?.vehicle ?? null) : null;
-  return <Phone view={{ flow: state.flow, garage: state.garage, status, vehicleName, list, listFailed, noMail, folder, busy, results: shown, keep }} act={act} />;
+  // B58: the open drive's own vehicle, while it is still saved.
+  const drivenOn = open ? (vehicleOf(recordingNote(localStorage, open), state.garage.vehicles)?.id ?? null) : null;
+  return <Phone view={{ ...state, status, vehicleName, list, listFailed, noMail, folder, busy, results: shown, drivenOn, keep }} act={act} />;
 }

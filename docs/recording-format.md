@@ -9,7 +9,7 @@ One open file a drive, written by the recorder as the samples arrive and read by
 | Samples | Time from the drive's start and acceleration x, y and z in m/s², at the phone's own rate |
 | Road speed | GPS speed and accuracy, on the same clock. Never position |
 | The phone | Model, sensor, the rate asked for and the rate got |
-| The profile | The answers about the vehicle: which wheels drive, the tire size, the axle ratio, the cylinders. Never anything that names the vehicle |
+| The profile | The answers about the vehicle: which wheels drive, gas or electric, the shafts it has, the tire sizes, the axle ratio, the cylinders, and where the phone rode. Never anything that names the vehicle |
 | Diagnostics | The build, the gaps and the counts over the drive, noted every half minute while recording and at Stop, and any fault the moment it happens |
 
 There is no position, no date or time of day, and no ID for the phone, the install or the person in it.
@@ -40,7 +40,7 @@ t,ax,ay,az,speed,speed_acc
 | Notes | A line starting with `#`, anywhere in the file. The first line is exactly `# vibration-buttometer recording`; every other note is `# key=value`, its value one line of JSON. A note can repeat, and a reader keeps the last of each; it keeps the notes it doesn't know and skips nothing else |
 | `format` | The version, a whole number. A reader refuses a version newer than it knows |
 | `app`, `phone`, `sensor` | The build that wrote it; the phone's maker, model and Android version; the accelerometer's name, maker, the shortest delay it claims and the delay asked for (0: its fastest) |
-| `profile` | The answers to the questions, such as `layout`, `tire`, `axle` and `cylinders`, or `null`. Nothing that names the vehicle |
+| `profile` | The answers to the questions, [part by part](#the-profile), or `null`. Nothing that names the vehicle |
 | `source` | Only on a converted recording: where it came from, such as `{"kind":"phyphox","version":"1.2.1"}` |
 | The columns | One header row, `t,ax,ay,az,speed,speed_acc`, after the opening notes |
 | `t` | Seconds from Start, nine decimals: whole nanoseconds, the sensor's own unit, so nothing is rounded away. Never a date or a clock time. Samples and GPS fixes share this clock |
@@ -53,6 +53,24 @@ t,ax,ay,az,speed,speed_acc
 | A gap | An interval between samples more than five times the typical interval. The recorder counts it live against the sensor's shortest delay; a reader counts it against the median interval |
 
 A new part that an older reader can skip keeps the version; anything that changes how a row reads raises it.
+
+## The profile
+
+Read by `profileOf` in `format/src/profile.ts`. Every part but `layout` may be missing or `null`, and a recording from before one was asked has none.
+
+| Part | Holds | Where it is missing |
+|---|---|---|
+| `layout` | Which wheels drive: `rear`, `front`, `awd`, `4wd`, or `none` for a motorcycle or a scooter | The profile is refused |
+| `power` | `gas`, a diesel and a hybrid among them, or `electric` | Read as gas |
+| `driveshaft` | Whether the vehicle has a shaft that turns at the axle ratio: `true` or `false` | As a vehicle of that drive and power starts, by the table in `format/src/parts.ts` |
+| `halfShafts` | The driven axles with half shafts: `front`, `rear`, `both` or `none` | The same |
+| `tire` | The size as the sidewall has it: `265/50R20`, `33x12.50R15`, `110/80-14` | |
+| `tireRear` | The rear's, where it is another size; `tire` is then the front's | All the tires are of one size |
+| `axle` | The axle ratio, the rear's on all-wheel drive | The owner doesn't know it |
+| `cylinders` | How many | |
+| `spot` | Where the phone rode: `rail`, `floor` or `frame` | |
+
+Parts a vehicle of that drive and power can't have together, such as front-wheel drive with a driveshaft, are refused. A recording from before 0.11.1 may also hold `transmission`, `stepped` or `cvt`, which the app no longer asks.
 
 ## What is sent of it
 

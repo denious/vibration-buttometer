@@ -1,6 +1,7 @@
 import type { RecorderStatus } from '@buttometer/recorder';
 import { describe, expect, it } from 'vitest';
 
+import type { Vehicle } from './form.ts';
 import {
   canDelete,
   checkHeading,
@@ -11,17 +12,16 @@ import {
   lengthText,
   type ListRow,
   liveWarnings,
-  locationAsked,
   offeredPick,
   opensResults,
+  pickLeadsTo,
   recordingLabel,
   recordingTitle,
-  refusalShows,
   startedText,
+  startingSpot,
   timeLine,
   timeShare,
 } from './screen.ts';
-import type { Vehicle } from './vehicles.ts';
 
 // The sample statuses and recordings of round v1.2.
 const RECORDING: RecorderStatus = {
@@ -29,13 +29,15 @@ const RECORDING: RecorderStatus = {
   gpsFresh: true, speed: 13.94, speedAcc: 0.18, error: null, stopped: null, locationOn: true, limitSeconds: 1800,
 };
 const at = (iso: string) => new Date(iso).getTime(); // the device's own time
-const SILVERADO: ListRow = { file: 'c41f07b2.csv', vehicle: '2004 Chevy Silverado', startedAt: at('2026-12-04T10:30:13'), recording: false, seconds: 23.4, stopped: 'stop' };
+const ROW: ListRow = { file: 'c41f07b2.csv', vehicle: '2004 Chevy Silverado', startedAt: at('2026-12-04T10:30:13'), recording: false, seconds: 23.4, stopped: 'stop' };
+const SILVERADO: Vehicle = { id: 'silverado', name: '2004 Chevy Silverado', layout: 'rear', power: 'gas', driveshaft: true, halfShafts: 'none', tire: '245/75R16', tireRear: null, axle: 4.1, cylinders: 8, usedAt: 1 };
 
 describe('the check card', () => {
-  it('reads Recording or Ready to record, with its line', () => {
-    expect([checkHeading(RECORDING), checkHeading({ ...RECORDING, recording: false }), checkHeading(null)]).toEqual(['Recording', 'Ready to record', 'Ready to record']);
-    expect(checkLead(RECORDING)).toBe('Drive the road test. Stop once you’re parked.');
-    expect(checkLead(null)).toBe('Start while parked. The screen can go off while you drive.');
+  it('says what to do first, then what is left to do before moving off (B50)', () => {
+    expect([checkHeading(RECORDING), checkHeading({ ...RECORDING, recording: false }), checkHeading(null)]).toEqual(['Recording', 'Find what shakes your vehicle', 'Find what shakes your vehicle']);
+    expect(checkLead(RECORDING, [SILVERADO])).toBe('Secure the device before driving. Park, then tap Stop.');
+    expect(checkLead(null, [SILVERADO])).toBe('While parked, choose the vehicle and where the device goes.');
+    expect(checkLead(null, [])).toBe('While parked, add your vehicle and choose where the device goes.');
   });
 
   it('gives the time against the limit', () => {
@@ -46,76 +48,63 @@ describe('the check card', () => {
 
   it('gives GPS as a mechanic reads it: the speed, lost, or waiting', () => {
     expect(gpsNow(RECORDING)).toBe('31.2 mph');
-    expect(gpsNow({ ...RECORDING, gpsFresh: false, gpsFixes: 701 })).toBe('Lost for now');
-    expect(gpsNow({ ...RECORDING, gpsFresh: false, gpsFixes: 0 })).toBe('Waiting for a fix');
+    expect(gpsNow({ ...RECORDING, gpsFresh: false, gpsFixes: 701 })).toBe('Signal lost');
+    expect(gpsNow({ ...RECORDING, gpsFresh: false, gpsFixes: 0 })).toBe('Waiting for a signal');
   });
 
   it('warns while recording only that location is off', () => {
     expect(liveWarnings({ ...RECORDING, gaps: 3 })).toEqual([]);
-    expect(liveWarnings({ ...RECORDING, locationOn: false })).toEqual(['Location is off. Turn it on; the speed comes from GPS.']);
+    expect(liveWarnings({ ...RECORDING, locationOn: false })).toEqual(['Location is turned off. Turn it on to record your speed.']);
   });
 });
 
 describe('the recordings', () => {
   it('read as their vehicle, when they started and how long they ran', () => {
-    expect(recordingTitle(SILVERADO)).toBe('2004 Chevy Silverado');
+    expect(recordingTitle(ROW)).toBe('2004 Chevy Silverado');
     expect(startedText(at('2026-12-04T10:30:13'))).toBe('2026-12-04 10:30:13');
     expect(startedText(at('2027-01-09T00:05:00'))).toBe('2027-01-09 00:05:00');
-    expect([lengthText(SILVERADO), lengthText({ ...SILVERADO, seconds: 981.2 }), lengthText({ ...SILVERADO, recording: true }), lengthText({ ...SILVERADO, seconds: undefined })]).toEqual([
-      '0:23',
-      '16:21',
-      null,
-      null,
-    ]);
-    expect(recordingLabel(SILVERADO)).toBe('2004 Chevy Silverado, 2026-12-04 10:30:13');
+    expect([lengthText(ROW), lengthText({ ...ROW, seconds: 981.2 }), lengthText({ ...ROW, recording: true }), lengthText({ ...ROW, seconds: undefined })]).toEqual(['0:23', '16:21', null, null]);
+    expect(recordingLabel(ROW)).toBe('2004 Chevy Silverado, 2026-12-04 10:30:13');
   });
 
   it('say how they ended only when they stopped early, or at the limit as a plain line', () => {
-    expect(endLine(SILVERADO)).toBeNull();
-    expect(endLine({ ...SILVERADO, stopped: undefined, cutOff: true })).toEqual({ early: true, text: 'Stopped early: the app closed or the device shut off.' });
-    expect(endLine({ ...SILVERADO, stopped: 'ended' })).toEqual({ early: true, text: 'Stopped early by device.' });
-    expect(endLine({ ...SILVERADO, stopped: 'error', failure: 'space' })?.text).toBe('Stopped early: the device ran out of space.');
-    expect(endLine({ ...SILVERADO, stopped: 'error' })?.text).toBe('Stopped early by an error.');
-    expect(endLine({ ...SILVERADO, recording: true, cutOff: true })).toBeNull();
+    expect(endLine(ROW)).toBeNull();
+    expect(endLine({ ...ROW, stopped: undefined, cutOff: true })).toEqual({ early: true, text: 'Stopped early: the app closed or the device shut off.' });
+    expect(endLine({ ...ROW, stopped: 'ended' })).toEqual({ early: true, text: 'Stopped early by the device.' });
+    expect(endLine({ ...ROW, stopped: 'error', failure: 'space' })?.text).toBe('Stopped early: the device ran out of space.');
+    expect(endLine({ ...ROW, stopped: 'error' })?.text).toBe('Stopped early by an error.');
+    expect(endLine({ ...ROW, recording: true, cutOff: true })).toBeNull();
   });
 
   it('name the limit a recording ran under, not the one the app has now', () => {
-    expect(endLine({ ...SILVERADO, stopped: 'limit', seconds: 1799.6 })).toEqual({ early: false, text: 'Stopped at the 30:00 limit.' });
-    expect(endLine({ ...SILVERADO, stopped: 'limit', seconds: 3600.02 })).toEqual({ early: false, text: 'Stopped at the 60:00 limit.' });
+    expect(endLine({ ...ROW, stopped: 'limit', seconds: 1799.6 })).toEqual({ early: false, text: 'Stopped at the 30:00 limit.' });
+    expect(endLine({ ...ROW, stopped: 'limit', seconds: 3600.02 })).toEqual({ early: false, text: 'Stopped at the 60:00 limit.' });
   });
 
-  it('offer Delete on a finished recording only', () => {
-    expect(canDelete({ recording: false })).toBe(true);
-    expect(canDelete({ recording: true })).toBe(false);
+  it('offer Delete and their results once finished only (B20)', () => {
+    expect([canDelete({ recording: false }), canDelete({ recording: true })]).toEqual([true, false]);
+    expect([opensResults({ recording: false }), opensResults({ recording: true })]).toEqual([true, false]);
   });
 });
 
-describe("Start's pick", () => {
+describe('the pick', () => {
   it('selects the first by last use, else none (B14)', () => {
-    const silverado: Vehicle = { id: 'silverado', name: '2004 Chevy Silverado', layout: 'rear', tire: null, axle: null, cylinders: 8, transmission: 'stepped', usedAt: 1 };
-    const rogue: Vehicle = { ...silverado, id: 'rogue', name: '2016 Nissan Rogue', usedAt: 3 };
-    expect(offeredPick([silverado, rogue])).toBe('rogue');
-    expect(offeredPick([rogue, silverado])).toBe('rogue');
+    const rogue: Vehicle = { ...SILVERADO, id: 'rogue', name: '2016 Nissan Rogue', usedAt: 3 };
+    expect(offeredPick([SILVERADO, rogue])).toBe('rogue');
+    expect(offeredPick([rogue, SILVERADO])).toBe('rogue');
     expect(offeredPick([])).toBeNull();
   });
 
-  it('opens a finished recording’s results, never the one under way’s (B20)', () => {
-    expect(opensResults({ recording: false })).toBe(true);
-    expect(opensResults({ recording: true })).toBe(false);
+  it('starts on the spot of the vehicle’s last drive, and a motorcycle or scooter always on the frame (B32, B50)', () => {
+    expect(startingSpot({ ...SILVERADO, lastSpot: 'floor' })).toBe('floor');
+    expect([startingSpot(SILVERADO), startingSpot(undefined)]).toEqual([null, null]);
+    expect(startingSpot({ ...SILVERADO, layout: 'none', lastSpot: 'floor' })).toBe('frame');
   });
-});
 
-describe('location', () => {
-  it('has its page first unless precise location is allowed already (B44)', () => {
-    expect(locationAsked('granted')).toBe(false);
-    for (const state of ['prompt', 'prompt-with-rationale', 'denied']) expect(locationAsked(state)).toBe(true);
-  });
-});
-
-describe('the form', () => {
-  it('says a refusal in its own sentence, but marks an empty name without one', () => {
-    expect(refusalShows({ message: 'There is already a vehicle named 2004 Chevy Silverado.' })).toBe(true);
-    expect(refusalShows({ message: '' })).toBe(false);
-    expect(refusalShows(null)).toBe(false);
+  it('leads to what is still to do before the recording, in this order: the form, location, Get ready (B44, B50, B53)', () => {
+    expect(pickLeadsTo(false, true, true)).toBe('form');
+    expect(pickLeadsTo(false, false, false)).toBe('location');
+    expect(pickLeadsTo(true, true, false)).toBe('ready');
+    expect(pickLeadsTo(true, false, false)).toBe('record');
   });
 });

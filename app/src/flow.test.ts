@@ -1,159 +1,220 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Action, backAction, type Failed, FIRST, OPENING, type State, step } from './flow.ts';
-import { LOCATION_NOT_NOW } from './screen.ts';
-import { chosenVehicle, vehicleFrom } from './vehicles.ts';
+import { type Action, backAction, type Failed, openingOn, type State, step } from './flow.ts';
+import type { Vehicle } from './form.ts';
+import { FIRST_SCREENS } from './opening.ts';
+import { chosenVehicle } from './vehicles.ts';
 
-// The paths of design rounds v1 to v1.2, from the Prototype's opening:
-// two vehicles, 2004 Chevy Silverado picked; as the round draws them, each with the spot of its last drive.
-const SILVERADO = { ...vehicleFrom({ name: '2004 Chevy Silverado', layout: 'rear', tire: 'LT245/75R16', axle: '4.10', cylinders: '8', transmission: 'stepped' }, [], 'silverado'), lastSpot: 'rail' as const };
-const ROGUE = { ...vehicleFrom({ name: '2016 Nissan Rogue', layout: 'awd', tire: '', axle: '', cylinders: '4', transmission: 'cvt' }, [], 'rogue'), lastSpot: 'floor' as const };
-const OPENED: State = { flow: OPENING, garage: { vehicles: [SILVERADO, ROGUE], chosen: 'silverado' } };
+// The paths of the design's rounds, from the Prototype's opening: two vehicles, each with the spot of its last drive.
+const SILVERADO: Vehicle = {
+  id: 'silverado', name: '2004 Chevy Silverado', layout: 'rear', power: 'gas', driveshaft: true, halfShafts: 'none', tire: '245/75R16', tireRear: null, axle: 4.1, cylinders: 8, transmission: null, usedAt: 2, lastSpot: 'rail',
+};
+const ROGUE: Vehicle = {
+  id: 'rogue', name: '2016 Nissan Rogue', layout: 'awd', power: 'gas', driveshaft: true, halfShafts: 'both', tire: '225/65R17', tireRear: null, axle: null, cylinders: 4, transmission: null, usedAt: 1, lastSpot: 'floor',
+};
+const CLOSED = openingOn('check');
+const OPENED: State = { flow: CLOSED, garage: { vehicles: [SILVERADO, ROGUE], chosen: 'silverado' }, getReady: true, allowed: true };
+const NEW: State = { flow: openingOn('first'), garage: { vehicles: [], chosen: null }, getReady: true, allowed: false };
 
 function walk(from: State, ...taps: Action[]): State {
   let n = 0;
   return taps.reduce((st, a) => step(st, a, { newId: () => `new${++n}`, now: () => 1000 + n }), from);
 }
+const at = (st: State) => [st.flow.screen, st.flow.sheet];
+const text = (field: 'name' | 'axle' | 'cylinders', value: string): Action => ({ type: 'text', field, value });
+const size = (...boxes: string[]): Action[] => boxes.map((value, box) => ({ type: 'tireBox', end: 'front', box, value }));
+/** A whole new vehicle typed into the form. */
+const CIVIC: Action[] = [text('name', '2019 Honda Civic'), { type: 'drive', layout: 'front' }, { type: 'power', power: 'gas' }, ...size('215', '55', '16')];
 
-const field = (f: 'name' | 'layout' | 'tire' | 'axle' | 'cylinders' | 'transmission', value: string): Action => ({ type: 'field', field: f, value });
-
-describe('the vehicles', () => {
-  it('in and out', () => {
-    expect(walk(OPENED, { type: 'openVehicles' }).flow.screen).toBe('vehicles');
-    expect(walk(OPENED, { type: 'openVehicles' }, { type: 'back' }).flow.screen).toBe('check');
+describe('the first open (B49, B57)', () => {
+  it('six screens, back and forth, with nothing before the first', () => {
+    const second = walk(NEW, { type: 'firstNext' });
+    expect([second.flow.screen, second.flow.page]).toEqual(['first', 2]);
+    expect(walk(second, { type: 'firstBack' }, { type: 'firstBack' }).flow.page).toBe(1);
+    const sixth = walk(NEW, ...FIRST_SCREENS.slice(1).map((): Action => ({ type: 'firstNext' })));
+    expect([sixth.flow.screen, sixth.flow.page]).toEqual(['first', 6]);
+    expect(walk(sixth, { type: 'firstNext' }).flow.screen).toBe('understand');
   });
 
-  it('adding, with each refusal beside its answer until the next Save', () => {
-    let st = walk(OPENED, { type: 'openVehicles' }, { type: 'addVehicle' });
-    expect(st.flow.form).toMatchObject({ mode: 'add', answers: { name: '', layout: 'rear', transmission: 'stepped' } });
-    st = walk(st, { type: 'save' });
-    expect(st.flow.form?.error).toEqual({ field: 'name', message: '' });
-    st = walk(st, field('name', '2004 chevy silverado'));
-    expect(st.flow.form?.error?.field).toBe('name'); // typing doesn't clear it
-    st = walk(st, { type: 'save' });
-    expect(st.flow.form?.error?.message).toBe('There is already a vehicle named 2004 chevy silverado.');
-    st = walk(st, field('name', 'Shop truck'), field('tire', '245/75'), { type: 'save' });
-    expect(st.flow.form?.error?.field).toBe('tire');
-    st = walk(st, field('tire', 'LT265/70R17'), field('axle', '41'), { type: 'save' });
-    expect(st.flow.form?.error?.field).toBe('axle');
-    st = walk(st, field('axle', '3.73'), field('cylinders', '8.5'), { type: 'save' });
-    expect(st.flow.form?.error?.field).toBe('cylinders');
-    st = walk(st, field('cylinders', '8'), { type: 'save' });
-    expect(st.flow.screen).toBe('vehicles');
-    expect(st.flow.form).toBeNull();
-    expect(st.garage.vehicles.map((v) => v.name)).toEqual(['2004 Chevy Silverado', '2016 Nissan Rogue', 'Shop truck']);
-    expect(chosenVehicle(st.garage)?.name).toBe('Shop truck');
+  it('nothing leads around the page to understand: Continue waits for the box, and Back goes to the screen it came from', () => {
+    const page = walk(NEW, { type: 'firstNext' }, { type: 'firstNext' }, { type: 'firstSkip' });
+    expect(page.flow.screen).toBe('understand');
+    const refused = walk(page, { type: 'understandDone' });
+    expect([refused.flow.screen, refused.flow.understand.refused]).toEqual(['understand', true]);
+    expect(walk(refused, { type: 'understandTick' }).flow.understand).toMatchObject({ ticked: true, refused: false });
+    expect(at(walk(refused, { type: 'understandTick' }, { type: 'understandDone' }))).toEqual(['check', null]);
+    const back = walk(page, { type: 'understandBack' });
+    expect([back.flow.screen, back.flow.page]).toEqual(['first', 3]);
+  });
+
+  it('opened on, it stands alone, with nothing to go back to', () => {
+    const alone: State = { ...OPENED, flow: openingOn('understand') };
+    expect(walk(alone, { type: 'understandBack' })).toBe(alone);
+    expect(backAction(alone.flow)).toBeNull();
+  });
+
+  it('the example from the sixth, and back to it', () => {
+    const sixth: State = { ...NEW, flow: { ...NEW.flow, page: 6 } };
+    const back = walk(sixth, { type: 'openExample' }, { type: 'back' });
+    expect([back.flow.screen, back.flow.page, back.flow.example]).toEqual(['first', 6, null]);
+  });
+});
+
+describe('the vehicles', () => {
+  const adding = walk(OPENED, { type: 'openVehicles' }, { type: 'addVehicle' });
+
+  it('in and out', () => {
+    expect(at(walk(OPENED, { type: 'openVehicles' }))).toEqual(['vehicles', null]);
+    expect(at(walk(OPENED, { type: 'openVehicles' }, { type: 'back' }))).toEqual(['check', null]);
+  });
+
+  it('adding: Save marks what is missing and goes to the first of it, then to what is refused', () => {
+    let st = walk(adding, { type: 'save' });
+    expect(st.flow.form).toMatchObject({ missing: ['name', 'layout', 'power', 'tire'], error: null, at: { field: 'name' } });
+    st = walk(st, ...CIVIC, ...size('2150'), { type: 'save' });
+    expect(st.flow.form).toMatchObject({ missing: [], error: { field: 'tire', box: 0 }, at: { field: 'tire', box: 0 } });
+    // typing doesn't clear a refusal; another kind of size does
+    expect(walk(st, ...size('215')).flow.form?.error?.field).toBe('tire');
+    expect(walk(st, { type: 'tireKind', kind: 'in' }).flow.form?.error).toBeNull();
+    // the same fault again is brought into view again
+    expect(walk(st, { type: 'save' }).flow.form?.at).not.toBe(st.flow.form?.at);
+    st = walk(st, ...size('215'), { type: 'save' });
+    expect([...at(st), st.flow.form]).toEqual(['vehicles', null, null]);
+    expect(st.garage.vehicles.map((v) => v.name)).toEqual(['2004 Chevy Silverado', '2016 Nissan Rogue', '2019 Honda Civic']);
+    expect(chosenVehicle(st.garage)?.name).toBe('2019 Honda Civic');
+  });
+
+  it('a drive or a power picked again leaves the parts as they were changed', () => {
+    const st = walk(adding, { type: 'drive', layout: 'rear' }, { type: 'power', power: 'gas' }, { type: 'part', part: 'halfRear', on: true });
+    for (const again of [{ type: 'drive', layout: 'rear' }, { type: 'power', power: 'gas' }] as Action[]) expect(walk(st, again)).toBe(st);
+    expect(walk(st, { type: 'drive', layout: 'awd' }, { type: 'drive', layout: 'rear' }).flow.form?.answers.halfRear).toBe(false);
   });
 
   it('leaving the form changes nothing', () => {
-    const st = walk(OPENED, { type: 'openVehicles' }, { type: 'addVehicle' }, field('name', 'X'), { type: 'cancelForm' });
-    expect(st.flow.screen).toBe('vehicles');
+    const st = walk(adding, text('name', 'X'), { type: 'cancelForm' });
+    expect(at(st)).toEqual(['vehicles', null]);
     expect(st.garage).toBe(OPENED.garage);
   });
 
   it('editing changes the vehicle in place, and picks it', () => {
-    const st = walk(OPENED, { type: 'openVehicles' }, { type: 'editVehicle', id: 'rogue' }, field('tire', '225/65R17'), { type: 'save' });
-    expect(st.flow.screen).toBe('vehicles');
-    expect(st.garage.vehicles[1]).toMatchObject({ id: 'rogue', tire: '225/65R17', usedAt: 1000 });
+    const st = walk(OPENED, { type: 'openVehicles' }, { type: 'editVehicle', id: 'rogue' }, text('axle', '2.466'), { type: 'save' });
+    expect(st.garage.vehicles[1]).toMatchObject({ id: 'rogue', axle: 2.466, usedAt: 1000, lastSpot: 'floor' });
     expect(st.garage.chosen).toBe('rogue');
   });
 
-  it('removing from the form asks first; Keep it goes back to the form, Remove it to the list without it', () => {
-    const asked = walk(OPENED, { type: 'openVehicles' }, { type: 'editVehicle', id: 'silverado' }, { type: 'askRemove', id: 'silverado' });
-    expect([asked.flow.sheet, asked.flow.removingId]).toEqual(['remove', 'silverado']);
-    const kept = walk(asked, { type: 'cancelSheet' });
-    expect([kept.flow.screen, kept.flow.sheet, kept.garage.vehicles.length]).toEqual(['form', null, 2]);
-    const removed = walk(asked, { type: 'removeIt' });
-    expect(removed.flow.screen).toBe('vehicles');
-    expect(removed.garage).toEqual({ vehicles: [ROGUE], chosen: null });
-  });
-
-  it('removing from the list: the same confirm, back to the list either way', () => {
-    const asked = walk(OPENED, { type: 'openVehicles' }, { type: 'askRemove', id: 'rogue' });
-    expect([asked.flow.screen, asked.flow.sheet, asked.flow.removingId]).toEqual(['vehicles', 'remove', 'rogue']);
-    const kept = walk(asked, { type: 'cancelSheet' });
-    expect([kept.flow.screen, kept.flow.sheet, kept.flow.removingId, kept.garage]).toEqual(['vehicles', null, null, OPENED.garage]);
-    const removed = walk(asked, { type: 'removeIt' });
-    expect([removed.flow.screen, removed.garage]).toEqual(['vehicles', { vehicles: [SILVERADO], chosen: 'silverado' }]);
-  });
-
-  it('a vehicle not saved has no Remove', () => {
-    const st = walk(OPENED, { type: 'openVehicles' }, { type: 'addVehicle' }, { type: 'askRemove', id: 'new' });
-    expect(st.flow.sheet).toBeNull();
-  });
-
-  it('a drive with no axle ratio drops one typed in, and switching back shows it empty', () => {
-    let st = walk(OPENED, { type: 'openVehicles' }, { type: 'addVehicle' }, field('axle', '3.73'), field('layout', 'front'));
-    expect(st.flow.form?.answers).toMatchObject({ layout: 'front', axle: '' });
-    st = walk(st, field('layout', 'none'), field('layout', '4wd'));
-    expect(st.flow.form?.answers).toMatchObject({ layout: '4wd', axle: '' });
-    st = walk(st, field('axle', '4.10'), field('layout', 'awd'));
-    expect(st.flow.form?.answers.axle).toBe('4.10');
-  });
-
-  it('editing to FWD saves no axle ratio', () => {
-    const st = walk(OPENED, { type: 'openVehicles' }, { type: 'editVehicle', id: 'silverado' }, field('layout', 'front'), { type: 'save' });
-    expect(st.garage.vehicles[0]).toMatchObject({ id: 'silverado', layout: 'front', axle: null });
+  it('removing asks first, from the form or the list; Keep it goes back where it was, Remove it to the list', () => {
+    const form = walk(OPENED, { type: 'openVehicles' }, { type: 'editVehicle', id: 'silverado' }, { type: 'askRemove', id: 'silverado' });
+    expect([form.flow.sheet, form.flow.removingId]).toEqual(['remove', 'silverado']);
+    expect(at(walk(form, { type: 'cancelSheet' }))).toEqual(['form', null]);
+    const list = walk(OPENED, { type: 'openVehicles' }, { type: 'askRemove', id: 'silverado' });
+    expect(at(walk(list, { type: 'cancelSheet' }))).toEqual(['vehicles', null]);
+    for (const asked of [form, list]) {
+      const removed = walk(asked, { type: 'removeIt' });
+      expect([...at(removed), removed.garage]).toEqual(['vehicles', null, { vehicles: [ROGUE], chosen: null }]);
+    }
+    expect(walk(adding, { type: 'askRemove', id: 'new' }).flow.sheet).toBeNull();
   });
 });
 
-describe("Start's pick", () => {
-  it('offers the last picked, and keeps what is picked for the next Start', () => {
-    let st = walk(OPENED, { type: 'start' });
-    expect([st.flow.sheet, st.flow.pickId]).toEqual(['pick', 'silverado']);
-    st = walk(st, { type: 'pick', id: 'rogue' }, { type: 'startRecording' });
-    expect([st.flow.sheet, st.garage.chosen]).toEqual([null, 'rogue']);
-    expect(walk(st, { type: 'start' }).flow.pickId).toBe('rogue');
+describe('from Record a drive to a recording (B50)', () => {
+  const pick = walk(OPENED, { type: 'start' });
+
+  it('the pick offers the vehicle last used, on the spot of its last drive; Next goes to Get ready, and Back to the pick', () => {
+    expect([...at(pick), pick.flow.pickId, pick.flow.pickSpot]).toEqual(['check', 'pick', 'silverado', 'rail']);
+    const ready = walk(pick, { type: 'pick', id: 'rogue' }, { type: 'pickNext' });
+    expect([...at(ready), ready.flow.pickId, ready.flow.pickSpot]).toEqual(['check', 'ready', 'rogue', 'floor']);
+    const back = walk(ready, { type: 'readyBack' });
+    expect([...at(back), back.flow.pickId]).toEqual(['check', 'pick', 'rogue']);
+    expect(at(walk(back, { type: 'cancelSheet' }))).toEqual(['check', null]);
+    expect(back.garage).toBe(OPENED.garage);
   });
 
-  it('always on a vehicle: the one last used is offered when the picked one is gone', () => {
-    const removed = walk(OPENED, { type: 'openVehicles' }, { type: 'askRemove', id: 'silverado' }, { type: 'removeIt' }, { type: 'back' });
-    expect(walk(removed, { type: 'start' }).flow.pickId).toBe('rogue');
+  it('Start recording is on the vehicle and the spot picked, which are kept for the next one, refused or not', () => {
+    const st = walk(pick, { type: 'pick', id: 'rogue' }, { type: 'pickSpot', spot: 'rail' }, { type: 'pickNext' }, { type: 'startRecording' });
+    expect(st.garage).toMatchObject({ chosen: 'rogue', vehicles: [{ id: 'silverado', usedAt: 2 }, { id: 'rogue', usedAt: 1000, lastSpot: 'rail' }] });
+    expect(st.flow.sheet).toBe('ready');
+    const refused = walk(st, { type: 'startRefused', why: 'off' });
+    expect([refused.flow.sheet, refused.flow.startError]).toEqual(['ready', 'off']);
+    expect(walk(refused, { type: 'startRecording' }).flow.startError).toBeNull();
+    expect(walk(refused, { type: 'readyBack' }).flow.startError).toBeNull();
+    expect(walk(st, { type: 'started' }).flow).toMatchObject({ screen: 'check', sheet: null, startError: null });
+    expect(walk(st, { type: 'started' }, { type: 'start' }).flow).toMatchObject({ pickId: 'rogue', pickSpot: 'rail' });
   });
 
-  it('with no vehicle saved, Start adds one first, then goes on to the pick; ✕ goes back to the check screen', () => {
-    const none: State = { flow: OPENING, garage: { vehicles: [], chosen: null } };
+  it('a first drive has no spot, and nothing goes on without one; a motorcycle or scooter is always offered the frame', () => {
+    const fresh: State = { ...OPENED, garage: { vehicles: [{ ...ROGUE, lastSpot: null }, { ...SILVERADO, id: 'bike', usedAt: 0, layout: 'none', driveshaft: false, axle: null, lastSpot: 'floor' }], chosen: null } };
+    const st = walk(fresh, { type: 'start' });
+    expect(st.flow.pickSpot).toBeNull();
+    for (const a of ['pickNext', 'startRecording'] as const) expect(walk(st, { type: a })).toBe(st);
+    expect(walk(st, { type: 'pick', id: 'bike' }).flow.pickSpot).toBe('frame');
+  });
+
+  it('with Get ready turned off, on it or in Settings, the pick is the last thing before the recording', () => {
+    const off = walk(pick, { type: 'pickNext' }, { type: 'toggleGetReady' });
+    expect([off.getReady, off.flow.sheet]).toEqual([false, 'ready']);
+    const again = walk(off, { type: 'started' }, { type: 'start' }, { type: 'startRecording' });
+    expect([again.flow.sheet, again.garage.chosen]).toEqual(['pick', 'silverado']);
+    expect(walk(OPENED, { type: 'openSettings' }, { type: 'toggleGetReady' }, { type: 'toggleGetReady' }).getReady).toBe(true);
+  });
+
+  it('with no vehicle saved one is added first, and Save goes on to the pick with it', () => {
+    const none: State = { ...OPENED, garage: { vehicles: [], chosen: null } };
     const form = walk(none, { type: 'start' });
-    expect([form.flow.screen, form.flow.sheet, form.flow.form?.from]).toEqual(['form', null, 'start']);
-    expect(walk(none, { type: 'startRecording' })).toBe(none);
+    expect([...at(form), form.flow.form?.from]).toEqual(['form', null, 'start']);
+    expect(at(walk(form, { type: 'cancelForm' }))).toEqual(['check', null]);
+    const saved = walk(form, ...CIVIC, { type: 'save' });
+    expect([...at(saved), saved.flow.pickId, saved.flow.pickSpot]).toEqual(['check', 'pick', 'new1', null]);
+  });
+
+  it('adding from the pick: the form, then back to it with the new one chosen; ✕ back unchanged', () => {
+    const form = walk(pick, { type: 'addFromPick' });
+    expect([...at(form), form.flow.form?.from]).toEqual(['form', null, 'pick']);
     const canceled = walk(form, { type: 'cancelForm' });
-    expect([canceled.flow.screen, canceled.flow.sheet, canceled.flow.form]).toEqual(['check', null, null]);
-    const saved = walk(form, field('name', 'Shop truck'), { type: 'save' });
-    expect([saved.flow.screen, saved.flow.sheet, saved.flow.pickId]).toEqual(['check', 'pick', 'new1']);
-    // its first drive: no spot yet, so Start waits for one (B32)
-    expect(saved.flow.pickSpot).toBeNull();
-    expect(walk(saved, { type: 'startRecording' })).toBe(saved);
-    expect(walk(saved, { type: 'pickSpot', spot: 'rail' }, { type: 'startRecording' }).garage.chosen).toBe('new1');
+    expect([...at(canceled), canceled.flow.pickId]).toEqual(['check', 'pick', 'silverado']);
+    expect(walk(form, ...CIVIC, { type: 'save' }).flow).toMatchObject({ sheet: 'pick', pickId: 'new1' });
   });
 
-  it('the spot starts on the picked vehicle’s last, moves with the pick, and is kept for its next Start (B32)', () => {
-    const opened = walk(OPENED, { type: 'start' });
-    expect(opened.flow.pickSpot).toBe('rail');
-    const rogue = walk(opened, { type: 'pick', id: 'rogue' });
-    expect(rogue.flow.pickSpot).toBe('floor');
-    const started = walk(rogue, { type: 'pickSpot', spot: 'rail' }, { type: 'startRecording' });
-    expect(started.garage.vehicles.find((v) => v.id === 'rogue')!.lastSpot).toBe('rail');
-    expect(walk(started, { type: 'start' }).flow.pickSpot).toBe('rail');
+  it('a vehicle that lacks something has its form first, with that marked, and then the pick as it was (B53)', () => {
+    const lacking: State = { ...OPENED, garage: { vehicles: [{ ...ROGUE, tire: null, lastSpot: null }], chosen: null } };
+    const form = walk(lacking, { type: 'start' }, { type: 'pickSpot', spot: 'rail' }, { type: 'pickNext' });
+    expect(at(form)).toEqual(['form', null]);
+    expect(form.flow.form).toMatchObject({ mode: 'edit', id: 'rogue', from: 'pick', missing: ['tire'], at: { field: 'tire', box: 0 } });
+    const saved = walk(form, ...size('225', '65', '17'), { type: 'save' });
+    expect([...at(saved), saved.flow.pickId, saved.flow.pickSpot]).toEqual(['check', 'pick', 'rogue', 'rail']);
+    // nor does a recording start on it with nothing else in between
+    expect(at(walk({ ...lacking, getReady: false }, { type: 'start' }, { type: 'pickSpot', spot: 'rail' }, { type: 'startRecording' }))).toEqual(['form', null]);
+  });
+});
+
+describe('location (B44, B49)', () => {
+  const asks: State = { ...OPENED, allowed: false };
+  const page = walk(asks, { type: 'start' }, { type: 'pickNext' });
+
+  it('its page comes after the pick; Not now goes back with nothing recorded, and says so', () => {
+    expect(at(page)).toEqual(['location', null]);
+    expect(backAction(page.flow)).toEqual({ type: 'locationNotNow' });
+    const left = walk(page, { type: 'locationNotNow' });
+    expect([...at(left), left.flow.notNow, left.garage]).toEqual(['check', null, true, OPENED.garage]);
+    expect(walk(left, { type: 'start' }).flow.notNow).toBe(false);
   });
 
-  it('Cancel leaves the pick as it was', () => {
-    const st = walk(OPENED, { type: 'start' }, { type: 'pick', id: 'rogue' }, { type: 'cancelSheet' });
-    expect([st.flow.sheet, st.garage.chosen]).toEqual([null, 'silverado']);
+  it('allowed, on to Get ready, or with that off back to the pick, which ends on Start recording', () => {
+    expect(walk(page, { type: 'locationAnswered', location: 'granted' })).toMatchObject({ allowed: true, flow: { screen: 'check', sheet: 'ready', pickId: 'silverado' } });
+    expect(walk({ ...page, getReady: false }, { type: 'locationAnswered', location: 'granted' }).flow).toMatchObject({ screen: 'check', sheet: 'pick', pickId: 'silverado', pickSpot: 'rail' });
   });
 
-  it('adding from the pick: the form, then back to the pick with the new one chosen; ✕ back unchanged', () => {
-    const form = walk(OPENED, { type: 'start' }, { type: 'addFromPick' });
-    expect([form.flow.screen, form.flow.sheet, form.flow.form?.from]).toEqual(['form', null, 'pick']);
-    const canceled = walk(form, { type: 'cancelForm' });
-    expect([canceled.flow.screen, canceled.flow.sheet, canceled.flow.pickId]).toEqual(['check', 'pick', 'silverado']);
-    const saved = walk(form, field('name', 'Shop truck'), { type: 'save' });
-    expect([saved.flow.screen, saved.flow.sheet, saved.flow.pickId]).toEqual(['check', 'pick', 'new1']);
+  it('refused or only approximate, the page says so and stays', () => {
+    for (const location of ['denied', 'approximate'] as const) {
+      const refused = walk(page, { type: 'locationAnswered', location });
+      expect([...at(refused), refused.flow.locationError]).toEqual(['location', null, location]);
+      expect(walk(refused, { type: 'locationAnswered', location: 'granted' }).flow.locationError).toBeNull();
+    }
   });
 
-  it('a refusal sits under Start, the pick kept, and goes at the next Start', () => {
-    const st = walk(OPENED, { type: 'start' }, { type: 'pick', id: 'rogue' }, { type: 'startRecording' }, { type: 'startRefused', message: 'Location is turned off on this phone.' });
-    expect([st.flow.startError, st.garage.chosen]).toEqual(['Location is turned off on this phone.', 'rogue']);
-    expect(walk(st, { type: 'start' }).flow.startError).toBeNull();
+  it('taken back since the pick opened, its page comes before the device asks again', () => {
+    const ready = walk(OPENED, { type: 'start' }, { type: 'pickNext' }, { type: 'allowed', allowed: false });
+    const st = walk(ready, { type: 'startRecording' });
+    expect([...at(st), st.garage]).toEqual(['location', null, OPENED.garage]);
   });
 });
 
@@ -161,38 +222,14 @@ describe('deleting a recording', () => {
   it('asks first, naming the file; Keep it changes nothing', () => {
     const asked = walk(OPENED, { type: 'askDelete', file: '637b9ae9.csv' });
     expect([asked.flow.sheet, asked.flow.deleting]).toEqual(['delete', '637b9ae9.csv']);
-    expect(walk(asked, { type: 'cancelSheet' }).flow).toEqual(OPENING);
+    expect(walk(asked, { type: 'cancelSheet' }).flow).toEqual(CLOSED);
   });
 
   it('a refusal at the top of the list, gone at the next Delete', () => {
-    const refused = walk(OPENED, { type: 'askDelete', file: 'a' }, { type: 'deleteRefused', message: "Couldn't delete the recording." });
-    expect([refused.flow.sheet, refused.flow.listNote]).toEqual([null, "Couldn't delete the recording."]);
+    const refused = walk(OPENED, { type: 'askDelete', file: 'a' }, { type: 'deleteRefused', note: 'fails' });
+    expect([refused.flow.sheet, refused.flow.listNote]).toEqual([null, 'fails']);
     expect(walk(refused, { type: 'askDelete', file: 'a' }).flow.listNote).toBeNull();
-    expect(walk(OPENED, { type: 'askDelete', file: 'a' }, { type: 'deleted' }).flow).toEqual(OPENING);
-  });
-});
-
-describe('why the app asks for location (B44)', () => {
-  it('at the first launch, Not now goes on to what is sent, as Agree does', () => {
-    const first: State = { ...OPENED, flow: FIRST };
-    expect(walk(first, { type: 'locationNotNow' }).flow.screen).toBe('sending');
-    expect(walk(first, { type: 'locationNotNow' }).flow.startError).toBeNull();
-  });
-
-  it('at Start it comes after the pick and the guide; Not now goes back with nothing recorded, and says so', () => {
-    const picked = walk(OPENED, { type: 'start' }, { type: 'startRecording', guide: true }, { type: 'guideNext' }, { type: 'guideStart' });
-    const asked = walk(picked, { type: 'locationFirst' });
-    expect([asked.flow.screen, asked.flow.sheet, asked.flow.guide]).toEqual(['location', null, null]);
-    expect(backAction(asked.flow)).toEqual({ type: 'locationNotNow' });
-    const left = walk(asked, { type: 'locationNotNow' });
-    expect([left.flow.screen, left.flow.startError]).toEqual(['check', LOCATION_NOT_NOW]);
-    expect(walk(left, { type: 'start' }).flow.startError).toBeNull();
-  });
-
-  it('after Agree: the check screen, recording, or with what the device’s prompt left to say', () => {
-    const asked = walk(OPENED, { type: 'start' }, { type: 'startRecording' }, { type: 'locationFirst' });
-    expect(walk(asked, { type: 'started' }).flow).toMatchObject({ screen: 'check', startError: null });
-    expect(walk(asked, { type: 'startRefused', message: 'denied' }).flow).toMatchObject({ screen: 'check', startError: 'denied' });
+    expect(walk(OPENED, { type: 'askDelete', file: 'a' }, { type: 'deleted' }).flow).toEqual(CLOSED);
   });
 });
 
@@ -200,21 +237,20 @@ describe('what failed (B48)', () => {
   const failed = (st: State, what: Failed) => walk(st, { type: 'failed', what });
 
   it('a Save the device couldn’t keep is said on the form, with what was typed, until it works or is canceled', () => {
-    const form = walk(OPENED, { type: 'openVehicles' }, { type: 'editVehicle', id: OPENED.garage.vehicles[0].id }, { type: 'field', field: 'name', value: 'Shop truck' });
-    const st = failed(form, 'save');
+    const st = failed(walk(OPENED, { type: 'openVehicles' }, { type: 'editVehicle', id: 'silverado' }, text('name', 'Shop truck')), 'save');
     expect([st.flow.screen, st.flow.failed, st.flow.form?.answers.name]).toEqual(['form', 'save', 'Shop truck']);
-    expect(walk(st, { type: 'field', field: 'cylinders', value: '8' }).flow.failed).toBe('save');
+    expect(walk(st, text('cylinders', '6')).flow.failed).toBe('save');
     expect(walk(st, { type: 'save' }).flow).toMatchObject({ screen: 'vehicles', failed: null });
     expect(walk(st, { type: 'cancelForm' }).flow).toMatchObject({ screen: 'vehicles', failed: null });
-    // An answer refused at the next Save is said in its place.
-    const refused = walk(st, { type: 'field', field: 'name', value: '' }, { type: 'save' });
-    expect([refused.flow.form?.error?.field, refused.flow.failed]).toEqual(['name', null]);
-    expect(failed(refused, 'save').flow.form?.error).toBeNull();
+    // What the next Save finds missing is said in its place.
+    const lacking = walk(st, text('name', ''), { type: 'save' });
+    expect([lacking.flow.form?.missing, lacking.flow.failed]).toEqual([['name'], null]);
+    expect(failed(lacking, 'save').flow.form?.missing).toEqual([]);
   });
 
   it('a Remove it that failed is said on its popup, which stays', () => {
-    const st = failed(walk(OPENED, { type: 'openVehicles' }, { type: 'askRemove', id: OPENED.garage.vehicles[0].id }), 'remove');
-    expect([st.flow.sheet, st.flow.failed, st.garage.vehicles.length]).toEqual(['remove', 'remove', OPENED.garage.vehicles.length]);
+    const st = failed(walk(OPENED, { type: 'openVehicles' }, { type: 'askRemove', id: 'silverado' }), 'remove');
+    expect([st.flow.sheet, st.flow.failed, st.garage.vehicles.length]).toEqual(['remove', 'remove', 2]);
     expect(walk(st, { type: 'cancelSheet' }).flow.failed).toBeNull();
     expect(walk(st, { type: 'removeIt' }).flow).toMatchObject({ sheet: null, failed: null });
   });
@@ -229,86 +265,48 @@ describe('what failed (B48)', () => {
     const st = failed(walk(OPENED, { type: 'openSettings' }), 'browser');
     expect(walk(st, { type: 'back' }, { type: 'openSettings' }).flow.failed).toBeNull();
     expect(walk(st, { type: 'failed', what: null }).flow).toMatchObject({ screen: 'settings', failed: null });
-    expect(walk(failed(walk({ ...OPENED, flow: FIRST }, { type: 'firstDone' }), 'browser'), { type: 'sendingDone' }).flow).toEqual(OPENING);
   });
 });
 
 describe('the example result (B42)', () => {
-  it('opens from the check screen, its answers and How it was read as a drive’s, and back the way it came', () => {
-    const open = walk(OPENED, { type: 'openExample' });
-    expect([open.flow.screen, open.flow.example, open.flow.results]).toEqual(['results', true, null]);
-    const answer = walk(open, { type: 'openAnswer', key: 'shaft-balance' }, { type: 'chartView', view: 'speed' });
-    expect([answer.flow.screen, answer.flow.example]).toEqual(['answer', true]);
-    const how = walk(answer, { type: 'back' }, { type: 'openHow' });
-    expect([how.flow.screen, how.flow.example]).toEqual(['how', true]);
-    expect(walk(how, { type: 'back' }, { type: 'back' }).flow).toMatchObject({ screen: 'check', example: false, answer: null });
+  it('opens from the check screen or Instructions, its answers and How it was read as a drive’s, and back the way it came', () => {
+    for (const from of [OPENED, walk(OPENED, { type: 'openInstructions' })]) {
+      const open = walk(from, { type: 'openExample' });
+      expect([open.flow.screen, open.flow.example, open.flow.results]).toEqual(['results', from.flow.screen, null]);
+      const how = walk(open, { type: 'openAnswer', id: 'shaft-balance' }, { type: 'chartView', view: 'speed' }, { type: 'back' }, { type: 'openHow' });
+      expect(how.flow).toMatchObject({ screen: 'how', example: from.flow.screen });
+      expect(walk(how, { type: 'back' }, { type: 'back' }).flow).toMatchObject({ screen: from.flow.screen, example: null, answer: null });
+    }
   });
 
   it('a recording’s own results are never marked as the example', () => {
-    expect(walk(OPENED, { type: 'openExample' }, { type: 'openResults', file: 'a.csv' }).flow.example).toBe(false);
-    expect(walk(OPENED, { type: 'openExample' }, { type: 'reading', file: 'a.csv' }).flow.example).toBe(false);
+    expect(walk(OPENED, { type: 'openExample' }, { type: 'openResults', file: 'a.csv' }).flow.example).toBeNull();
+    expect(walk(OPENED, { type: 'openExample' }, { type: 'reading', file: 'a.csv' }).flow.example).toBeNull();
   });
 });
 
-describe('the first launch (design blockers B17, B36)', () => {
-  it('opens before anything else, then says what is sent, whatever the answer, then the check screen', () => {
-    const first: State = { ...OPENED, flow: FIRST };
-    expect(first.flow.screen).toBe('first');
-    const sending = walk(first, { type: 'firstDone' });
-    expect(sending.flow.screen).toBe('sending');
-    expect(walk(sending, { type: 'sendingDone' }).flow).toEqual(OPENING);
-  });
+describe('an answer and its chart (B34, B35, B58)', () => {
+  const answer = walk(OPENED, { type: 'openResults', file: 'a.csv' }, { type: 'openAnswer', id: 'u-joints' });
 
-  it('Settings from the check screen, and back', () => {
-    const settings = walk(OPENED, { type: 'openSettings' });
-    expect(settings.flow.screen).toBe('settings');
-    expect(backAction(settings.flow)).toEqual({ type: 'back' });
-    expect(walk(settings, { type: 'back' }).flow).toEqual(OPENING);
-  });
-});
-
-describe('an answer and its chart (B34, B35)', () => {
-  it('opens from the results on the time view; Speed, a touch, and back to the results', () => {
-    const results = walk(OPENED, { type: 'openResults', file: 'a.csv' });
-    const answer = walk(results, { type: 'openAnswer', key: 'wheel-balance' });
-    expect([answer.flow.screen, answer.flow.answer, answer.flow.chartView, answer.flow.touchAt]).toEqual(['answer', 'wheel-balance', 'time', null]);
+  it('opens from the results on the time view; another view, a touch, and back to the results', () => {
+    expect(answer.flow).toMatchObject({ screen: 'answer', answer: 'u-joints', chartView: 'time', touchAt: null });
     const touched = walk(answer, { type: 'touch', at: 125 });
     expect(touched.flow.touchAt).toBe(125);
-    expect(walk(touched, { type: 'chartView', view: 'speed' }).flow).toMatchObject({ chartView: 'speed', touchAt: null });
-    const back = walk(touched, { type: 'back' });
-    expect([back.flow.screen, back.flow.answer, back.flow.results]).toEqual(['results', null, 'a.csv']);
+    expect(walk(touched, { type: 'chartView', view: 'pulling' }).flow).toMatchObject({ chartView: 'pulling', touchAt: null });
+    expect(walk(touched, { type: 'back' }).flow).toMatchObject({ screen: 'results', answer: null, results: 'a.csv' });
     expect(backAction(answer.flow)).toEqual({ type: 'back' });
   });
-});
 
-describe('the guide (B18, B19)', () => {
-  it('opens on its own at the first Start, after the pick, the vehicle picked kept', () => {
-    const st = walk(OPENED, { type: 'start' }, { type: 'pick', id: 'rogue' }, { type: 'startRecording', guide: true });
-    expect([st.flow.screen, st.flow.sheet, st.flow.guide, st.garage.chosen]).toEqual(['guide', null, { page: 1, from: 'start' }, 'rogue']);
-  });
-
-  it('from Start: its pages in order, ending in Start, which goes back to the check screen to record', () => {
-    const opened = walk(OPENED, { type: 'start' }, { type: 'startRecording', guide: true });
-    const last = walk(opened, { type: 'guideNext' });
-    expect(last.flow.guide).toEqual({ page: 2, from: 'start' });
-    const started = walk(last, { type: 'guideStart' });
-    expect([started.flow.screen, started.flow.guide]).toEqual(['check', null]);
-  });
-
-  it('the tabs switch pages; ✕ and Back go back to the pick from either page, its selection kept, nothing recorded', () => {
-    const last = walk(OPENED, { type: 'start' }, { type: 'pick', id: 'rogue' }, { type: 'startRecording', guide: true }, { type: 'guideNext' });
-    expect(walk(last, { type: 'guidePage', page: 1 }).flow.guide).toEqual({ page: 1, from: 'start' });
-    const closed = walk(last, { type: 'closeGuide' });
-    expect([closed.flow.screen, closed.flow.sheet, closed.flow.guide, closed.flow.pickId]).toEqual(['check', 'pick', null, 'rogue']);
-    expect(walk(closed, { type: 'startRecording' }).flow.sheet).toBeNull();
-  });
-
-  it('from its link: the same pages, ending in Done, and never Start', () => {
-    const opened = walk(OPENED, { type: 'openGuide' });
-    expect([opened.flow.screen, opened.flow.guide]).toEqual(['guide', { page: 1, from: 'link' }]);
-    const last = walk(opened, { type: 'guideNext' });
-    expect(walk(last, { type: 'guideStart' })).toBe(last);
-    expect(walk(last, { type: 'closeGuide' }).flow).toEqual(OPENING);
+  it('leads to the vehicle’s form at the axle ratio, and Save, ✕ and Remove lead back to it', () => {
+    const form = walk(answer, { type: 'openRatio', id: 'rogue' });
+    expect(form.flow).toMatchObject({ screen: 'form', form: { mode: 'edit', id: 'rogue', from: 'answer', at: { field: 'axle', box: null } } });
+    const same = { screen: 'answer', sheet: null, form: null, answer: 'u-joints', results: 'a.csv' };
+    const saved = walk(form, text('axle', '2.466'), { type: 'save' });
+    expect(saved.flow).toMatchObject(same);
+    expect(saved.garage.vehicles[1].axle).toBe(2.466);
+    expect(walk(form, { type: 'cancelForm' }).flow).toMatchObject(same);
+    expect(walk(form, { type: 'askRemove', id: 'rogue' }, { type: 'removeIt' }).flow).toMatchObject(same);
+    expect(walk(answer, { type: 'openRatio', id: 'gone' })).toBe(answer);
   });
 });
 
@@ -316,45 +314,37 @@ describe("a recording's results (B20)", () => {
   it('after Stop: reading, then the results, then How it was read, and back the way it came', () => {
     const reading = walk(OPENED, { type: 'reading', file: 'a.csv' });
     expect([reading.flow.screen, reading.flow.results]).toEqual(['reading', 'a.csv']);
-    const shown = walk(reading, { type: 'read', file: 'a.csv' });
-    expect(shown.flow.screen).toBe('results');
-    const how = walk(shown, { type: 'openHow' });
+    const how = walk(reading, { type: 'read', file: 'a.csv' }, { type: 'openHow' });
     expect(how.flow.screen).toBe('how');
     expect(walk(how, { type: 'back' }).flow.screen).toBe('results');
-    expect(walk(how, { type: 'back' }, { type: 'back' }).flow).toEqual(OPENING);
+    expect(walk(how, { type: 'back' }, { type: 'back' }).flow).toEqual(CLOSED);
   });
 
   it('left while reading, the results don’t pop up afterwards', () => {
     const left = walk(OPENED, { type: 'reading', file: 'a.csv' }, { type: 'back' });
     expect(walk(left, { type: 'read', file: 'a.csv' })).toBe(left);
-    expect(walk(left, { type: 'readFailed', file: 'a.csv', message: 'x' })).toBe(left);
+    expect(walk(left, { type: 'readFailed', file: 'a.csv', note: 'gone' })).toBe(left);
   });
 
-  it('a recording that couldn’t be opened says why at the top of the list', () => {
-    const st = walk(OPENED, { type: 'reading', file: 'a.csv' }, { type: 'readFailed', file: 'a.csv', message: 'That recording is already gone from this device.' });
-    expect([st.flow.screen, st.flow.results, st.flow.listNote]).toEqual(['check', null, 'That recording is already gone from this device.']);
-  });
-
-  it('a row opens its results, and back', () => {
-    const st = walk(OPENED, { type: 'openResults', file: 'b.csv' });
-    expect([st.flow.screen, st.flow.results]).toEqual(['results', 'b.csv']);
-    expect(walk(st, { type: 'back' }).flow).toEqual(OPENING);
+  it('a recording gone from the device is said at the top of the list', () => {
+    const st = walk(OPENED, { type: 'reading', file: 'a.csv' }, { type: 'readFailed', file: 'a.csv', note: 'gone' });
+    expect([st.flow.screen, st.flow.results, st.flow.listNote]).toEqual(['check', null, 'gone']);
   });
 });
 
 describe("Android's Back button", () => {
-  it("takes each screen's own way back, and leaves from the check screen", () => {
-    const back = (st: State) => backAction(st.flow);
-    expect(back(OPENED)).toBeNull();
-    expect(back(walk(OPENED, { type: 'openVehicles' }))).toEqual({ type: 'back' });
-    expect(back(walk(OPENED, { type: 'openVehicles' }, { type: 'addVehicle' }))).toEqual({ type: 'cancelForm' });
-    expect(back(walk(OPENED, { type: 'openVehicles' }, { type: 'askRemove', id: 'rogue' }))).toEqual({ type: 'cancelSheet' });
-    expect(back(walk(OPENED, { type: 'start' }))).toEqual({ type: 'cancelSheet' });
-    expect(back(walk(OPENED, { type: 'askDelete', file: 'a' }))).toEqual({ type: 'cancelSheet' });
-    expect(back({ ...OPENED, flow: FIRST })).toBeNull();
-    expect(back(walk(OPENED, { type: 'openGuide' }))).toEqual({ type: 'closeGuide' });
-    expect(back(walk(OPENED, { type: 'reading', file: 'a' }))).toEqual({ type: 'back' });
-    expect(back(walk(OPENED, { type: 'openResults', file: 'a' }))).toEqual({ type: 'back' });
-    expect(back(walk(OPENED, { type: 'openResults', file: 'a' }, { type: 'openHow' }))).toEqual({ type: 'back' });
+  it("takes each screen's own way back, and leaves from the check screen and the first of the six", () => {
+    const back = (...taps: Action[]) => backAction(walk(OPENED, ...taps).flow);
+    expect(back()).toBeNull();
+    expect(backAction(NEW.flow)).toBeNull();
+    expect(backAction(walk(NEW, { type: 'firstNext' }).flow)).toEqual({ type: 'firstBack' });
+    expect(backAction(walk(NEW, { type: 'firstSkip' }).flow)).toEqual({ type: 'understandBack' });
+    for (const a of ['openVehicles', 'openSettings', 'openInstructions', 'openExample'] as const) expect(back({ type: a })).toEqual({ type: 'back' });
+    expect(back({ type: 'openVehicles' }, { type: 'addVehicle' })).toEqual({ type: 'cancelForm' });
+    expect(back({ type: 'openVehicles' }, { type: 'askRemove', id: 'rogue' })).toEqual({ type: 'cancelSheet' });
+    expect(back({ type: 'start' })).toEqual({ type: 'cancelSheet' });
+    expect(back({ type: 'start' }, { type: 'pickNext' })).toEqual({ type: 'readyBack' });
+    expect(back({ type: 'reading', file: 'a' })).toEqual({ type: 'back' });
+    expect(back({ type: 'openResults', file: 'a' }, { type: 'openHow' })).toEqual({ type: 'back' });
   });
 });

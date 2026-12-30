@@ -1,16 +1,7 @@
 import { type Results, RESULTS_VERSION } from '@buttometer/format';
 import { describe, expect, it } from 'vitest';
 
-import {
-  firstLaunchDone,
-  guideShown,
-  keepResults,
-  keepResultsFor,
-  keptResults,
-  markFirstLaunch,
-  markGuideShown,
-  RESULTS_KEY,
-} from './kept.ts';
+import { FIRST_LAUNCH_KEY, getReadyOn, keepResults, keepResultsFor, keptResults, markOpening, opensOn, RESULTS_KEY, setGetReady } from './kept.ts';
 
 function store() {
   const m = new Map<string, string>();
@@ -20,18 +11,30 @@ function store() {
 const NOT: Results = { unreadable: 'short' };
 
 describe('what the app keeps between launches', () => {
-  it('shows the first launch once', () => {
+  it('opens on the six screens, then on the page to understand until it is ticked, then on the check screen for good (B49, B57)', () => {
     const s = store();
-    expect(firstLaunchDone(s)).toBe(false);
-    markFirstLaunch(s);
-    expect(firstLaunchDone(s)).toBe(true);
+    expect(opensOn(s)).toBe('first');
+    markOpening(s, 'seen');
+    expect(opensOn(s)).toBe('understand');
+    markOpening(s, 'understood');
+    expect(opensOn(s)).toBe('check');
   });
 
-  it('opens the guide on its own once', () => {
+  it('whoever had the app before sees the page to understand alone, once', () => {
     const s = store();
-    expect(guideShown(s)).toBe(false);
-    markGuideShown(s);
-    expect(guideShown(s)).toBe(true);
+    s.setItem(FIRST_LAUNCH_KEY, 'done');
+    expect(opensOn(s)).toBe('understand');
+    markOpening(s, 'understood');
+    expect(opensOn(s)).toBe('check');
+  });
+
+  it('has Get ready before each recording until it is turned off (B50)', () => {
+    const s = store();
+    expect(getReadyOn(s)).toBe(true);
+    setGetReady(s, false);
+    expect(getReadyOn(s)).toBe(false);
+    setGetReady(s, true);
+    expect(getReadyOn(s)).toBe(true);
   });
 
   it('keeps a recording’s results, and asks again where they lack a part this app draws', () => {

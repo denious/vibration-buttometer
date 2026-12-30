@@ -2,7 +2,7 @@
 
 ![Vibration Buttometer](logo/banner.png)
 
-A free phone app, Android first and then iPhone, that finds where a vehicle's shake comes from. It asks a few questions about the vehicle, shows where the phone goes, and the driver presses Start before rolling. After one road test it rates what an owner can act on, such as wheel balance, driveshaft balance or the U-joints, from one star to five, worst first, each with its chart through the drive.
+A free phone app, Android first and then iPhone, that finds where a vehicle's shake comes from. It asks a few questions about the vehicle and says where the phone goes, and recording starts while parked. After one drive it rates what an owner can act on, such as wheel balance, driveshaft balance or the U-joints, from one star to five, worst first, each with its chart through the drive.
 
 It is a guide, not a certified measurement.
 

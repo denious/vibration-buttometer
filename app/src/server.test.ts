@@ -8,7 +8,7 @@ import { answerFrom, refusalFrom } from './server.ts';
 const example = (name: string) => JSON.parse(readFileSync(new URL(`../../fixtures/answers/${name}.json`, import.meta.url), 'utf8')) as Record<string, unknown>;
 
 describe('what the server says, as the app reads it', () => {
-  it.each(['pickup', 'sound', 'short', 'gps', 'vehicle', 'reading', 'failed'])('the example answer %s, whole', (name) => {
+  it.each(['pickup', 'sound', 'two-sizes', 'no-ratio', 'short', 'gps', 'vehicle', 'reading', 'failed'])('the example answer %s, whole', (name) => {
     expect(answerFrom(example(name), ANSWER_KEYS)).toEqual(example(name));
   });
 

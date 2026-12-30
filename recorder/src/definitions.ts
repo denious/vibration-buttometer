@@ -88,8 +88,8 @@ export interface RecorderPlugin {
   /** Whether precise location is allowed, without asking for it; anything but `granted` means Start asks. */
   checkPermissions(): Promise<{ location: string }>;
   /**
-   * Asks for precise location without starting, on the first launch (S10). Resolves whatever the
-   * answer: `approximate` where precise was refused but approximate allowed.
+   * Asks for precise location without starting, from the app's page that explains it. Resolves whatever
+   * the answer: `approximate` where precise was refused but approximate allowed.
    */
   askLocation(): Promise<{ location: 'granted' | 'approximate' | 'denied' }>;
   /**

@@ -6,29 +6,34 @@
 import type { RecorderPlugin, RecorderStatus, RecordingEntry } from '@buttometer/recorder';
 import { type DriveAnswer, RESULTS_VERSION, type Results } from '@buttometer/format';
 
+import noRatio from '../../../fixtures/answers/no-ratio.json';
 import pickup from '../../../fixtures/answers/pickup.json';
+import twoSizes from '../../../fixtures/answers/two-sizes.json';
 import { type Drive, DRIVES_KEY } from '../drives.ts';
-import { FIRST_LAUNCH_KEY, GUIDE_KEY, RESULTS_KEY } from '../kept.ts';
+import type { Vehicle } from '../form.ts';
+import { FIRST_LAUNCH_KEY, OPENING_KEY, READY_KEY, RESULTS_KEY } from '../kept.ts';
 import { Reader } from '../reader.ts';
 import { Refused, type Server } from '../server.ts';
-import { GARAGE_KEY, type KeyStore, RECORDINGS_KEY, type Vehicle } from '../vehicles.ts';
+import { GARAGE_KEY, type KeyStore, RECORDINGS_KEY } from '../vehicles.ts';
 
-/** A recording already on the device, by what its row says of it. */
-export type Row = 'opened' | 'new' | 'five stars' | 'gps' | 'short' | 'vehicle' | 'not read' | 'not opened' | 'not sent';
+/** A recording already on the device, by what its row says of it, or by the vehicle and what its drive read as. */
+export type Row = 'opened' | 'new' | 'five stars' | 'gps' | 'short' | 'vehicle' | 'not read' | 'not opened' | 'not sent' | 'two sizes' | 'no ratio' | 'no ratio, its vehicle removed';
 
 export interface Circumstances {
   /** What is so on this device, as a failing walk names it. */
   name: string;
-  /** Never opened before. */
-  firstOpen?: boolean;
-  /** The guide hasn't opened by itself yet. */
-  guideToCome?: boolean;
+  /** How far the first open got: never opened, opened before the app had the page to understand, or done with. */
+  opened?: 'never' | 'before' | 'done';
+  /** Get ready doesn't come before each recording. */
+  noGetReady?: boolean;
   vehicles?: number;
+  /** The first vehicle was saved before a tire size was required. */
+  lacks?: boolean;
   rows?: readonly Row[];
   /** A recording is under way when the app opens. */
   recording?: boolean;
-  /** Location: allowed already, allowed when the device asks, or refused then. */
-  location?: 'allowed' | 'asked' | 'refused';
+  /** Location: allowed already, allowed when the device asks, or refused then, for good or but for an approximate one. */
+  location?: 'allowed' | 'asked' | 'refused' | 'approximate';
   /** What fails: a refusal in the recorder's own words where it has a code, a fault where it has none. */
   fails?: Partial<Record<'start' | 'stop' | 'list' | 'deleteRecording', { code?: string; message: string }>>;
   /** The device has no room left for what the app keeps. */
@@ -41,7 +46,7 @@ export interface Circumstances {
   server?: 'reads it' | 'no signal' | 'busy' | 'app too old' | 'still reading' | 'upload under way' | 'reading' | 'fails';
   /** What becomes of a recording about to be sent. */
   text?: 'damaged' | 'gone';
-  /** Only the drives differ here, so the walk leaves the vehicles, the settings, the guide and a new Start to the other devices. */
+  /** Only the drives differ here, so the walk leaves the vehicles, the settings, Instructions and a new recording to the other devices. */
   drivesOnly?: boolean;
 }
 
@@ -52,10 +57,16 @@ const READ = { shape: pickup.shape, results: pickup.results as unknown as Result
 const FIVE = { shape: pickup.shape, results: { ...pickup.results, answers: pickup.results.answers.filter((a) => a.stars === 5) } as unknown as Results };
 const unread = (unreadable: 'gps' | 'short' | 'vehicle') => ({ shape: RESULTS_VERSION, results: { unreadable } as Results });
 
+const answered = (a: { shape: number; results: object }) => ({ shape: a.shape, results: a.results as Results });
+
 const KEPT: Partial<Record<Row, { shape: number; results: Results }>> = {
   opened: READ, new: READ, 'five stars': FIVE, gps: unread('gps'), short: unread('short'), vehicle: unread('vehicle'),
+  'two sizes': answered(twoSizes), 'no ratio': answered(noRatio), 'no ratio, its vehicle removed': answered(noRatio),
 };
 const DRIVE: Record<Row, Omit<Drive, 'id' | 'keep'>> = {
+  'two sizes': { state: 'in' },
+  'no ratio': { state: 'in' },
+  'no ratio, its vehicle removed': { state: 'in' },
   opened: { state: 'in' },
   new: { state: 'in', isNew: true },
   'five stars': { state: 'in' },
@@ -68,8 +79,8 @@ const DRIVE: Record<Row, Omit<Drive, 'id' | 'keep'>> = {
 };
 
 const VEHICLES: readonly Vehicle[] = [
-  { id: 'a', name: '2004 Chevy Silverado', layout: 'rear', tire: 'LT245/75R16', axle: 3.73, cylinders: 8, transmission: 'stepped', usedAt: TODAY - 1000, lastSpot: 'rail' },
-  { id: 'b', name: '2016 Nissan Rogue', layout: 'awd', tire: '225/65R17', axle: null, cylinders: 4, transmission: 'cvt', usedAt: TODAY - 2000 },
+  { id: 'a', name: '2004 Chevy Silverado', layout: 'rear', power: 'gas', driveshaft: true, halfShafts: 'none', tire: '245/75R16', tireRear: null, axle: 3.73, cylinders: 8, usedAt: TODAY - 1000, lastSpot: 'rail' },
+  { id: 'b', name: '2016 Nissan Rogue', layout: 'awd', power: 'gas', driveshaft: true, halfShafts: 'both', tire: '225/65R17', tireRear: null, axle: null, cylinders: 4, usedAt: TODAY - 2000 },
 ];
 
 const RECORDING = '# vibration-buttometer recording\n# format=1\nt,ax,ay,az,speed,speed_acc\n';
@@ -86,7 +97,7 @@ export class Device {
   readonly reader: Reader;
   /** What the app has asked of the device, in order. Its status isn't here: the app asks for that by itself. */
   readonly did: string[] = [];
-  /** How many times the walk has typed a name or touched a chart, so that no two are alike. */
+  /** How many times the walk has typed a name, so that no two are alike. */
   touches = 0;
   /** Calls still to be answered, and those that never will be. */
   pending = 0;
@@ -98,6 +109,8 @@ export class Device {
   /** Whether the app may have location now. */
   allowed: boolean;
   private made = 100;
+  /** The looks at whether location is allowed: a phone answers them one behind the other, while the app goes on. */
+  private checks: Promise<void> = Promise.resolve();
 
   constructor(is: Circumstances) {
     this.is = is;
@@ -110,10 +123,12 @@ export class Device {
     }
     const kept = new Map<string, string>();
     const keep = (key: string, value: unknown) => kept.set(key, typeof value === 'string' ? value : JSON.stringify(value));
-    if (!is.firstOpen) keep(FIRST_LAUNCH_KEY, 'done');
-    if (!is.guideToCome) keep(GUIDE_KEY, 'shown');
-    keep(GARAGE_KEY, { vehicles: VEHICLES.slice(0, is.vehicles ?? 0), chosen: null });
-    keep(RECORDINGS_KEY, Object.fromEntries(rows.map((r) => [r.file, { vehicle: VEHICLES[0].name, startedAt: r.startedAt }])));
+    if (is.opened === 'before') keep(FIRST_LAUNCH_KEY, 'done');
+    else if (is.opened !== 'never') keep(OPENING_KEY, 'understood');
+    if (is.noGetReady) keep(READY_KEY, 'off');
+    keep(GARAGE_KEY, { vehicles: VEHICLES.slice(0, is.vehicles ?? 0).map((v, i) => (is.lacks && !i ? { ...v, tire: null } : v)), chosen: null });
+    const onVehicle = (row: Row) => (row === 'no ratio, its vehicle removed' ? { vehicle: '1998 Jeep Cherokee', vehicleId: 'gone' } : { vehicle: VEHICLES[0].name, vehicleId: VEHICLES[0].id });
+    keep(RECORDINGS_KEY, Object.fromEntries(rows.map((r) => [r.file, { ...onVehicle(r.row), startedAt: r.startedAt }])));
     keep(DRIVES_KEY, Object.fromEntries(rows.map((r) => [r.file, { id: r.file.slice(0, -4), keep: true, ...DRIVE[r.row] }])));
     keep(RESULTS_KEY, Object.fromEntries(rows.flatMap((r) => (KEPT[r.row] ? [[r.file, KEPT[r.row]]] : []))));
     this.storage = {
@@ -151,10 +166,13 @@ export class Device {
         this.mayFail('deleteRecording');
         this.entries = this.entries.filter((r) => r.file !== file);
       }),
-      checkPermissions: () => this.answer('checks for location', () => ({ location: this.allowed ? 'granted' : 'prompt' })),
+      checkPermissions: () => {
+        const turn = (this.checks = this.checks.then(() => new Promise<void>((done) => setImmediate(done))));
+        return this.answer('checks for location', () => turn.then(() => ({ location: this.allowed ? 'granted' : 'prompt' })));
+      },
       askLocation: () => this.answer('asks for location', () => {
         this.allowed ||= is.location === 'asked';
-        return { location: this.allowed ? ('granted' as const) : ('denied' as const) };
+        return { location: this.allowed ? ('granted' as const) : is.location === 'approximate' ? ('approximate' as const) : ('denied' as const) };
       }),
       openOutside: ({ url }) => {
         const opened = !(url.startsWith('mailto:') ? is.noMail : is.noBrowser);
@@ -179,7 +197,7 @@ export class Device {
     return { remove: async () => void all.delete(told) };
   }
 
-  private async answer<T>(asked: string, how: () => T): Promise<T> {
+  private async answer<T>(asked: string, how: () => T | Promise<T>): Promise<T> {
     this.did.push(asked);
     return this.wait(Promise.resolve().then(how));
   }

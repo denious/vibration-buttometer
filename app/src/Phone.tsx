@@ -1,40 +1,93 @@
 /**
- * The app's one screen, drawn from a view as the newest design round draws it (its Phone.dc.html): why the app asks
- * for location, what is sent, Settings, the check screen, the vehicles, the vehicle form, the guide, a drive on its
- * way, the results as answers, an answer and its chart, How it was read, and the popups over them. It only draws:
- * what it shows is decided in screen.ts, way.ts, results.ts and sending.ts, how it moves in flow.ts, and the
- * recorder's calls in App.tsx. The device's own prompt and browser are the device's.
+ * The app's one screen, drawn from a view as the newest design round draws it (its Phone.dc.html): the first open and
+ * the page to understand, Instructions, the page on location, Settings, the check screen, the vehicles and their form,
+ * a drive on its way, the results as answers, an answer and its charts, How it was read, and the popups over them. It
+ * only draws: what it shows is decided in opening.ts, screen.ts, form.ts, way.ts, results.ts and sending.ts, how it
+ * moves in flow.ts, and the recorder's calls in App.tsx. The device's own prompt and browser are the device's.
  */
-import type { AnswerReading, Chart } from '@buttometer/format';
+import type { AnswerReading, DriveReading, SizeBoxes, Spot } from '@buttometer/format';
 import type { RecorderStatus } from '@buttometer/recorder';
-import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useId, useRef } from 'react';
+import { type CSSProperties, Fragment, type MouseEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
-import { ERRORS, type Reported, SUPPORT_ADDRESS } from './errors.ts';
-import type { Action, Flow } from './flow.ts';
+import { ERRORS, type Reported, startErrorText, SUPPORT_ADDRESS } from './errors.ts';
+import { EXAMPLE_RESULTS } from './example.ts';
+import type { Action, Flow, State } from './flow.ts';
 import {
+  asksAxle,
+  asksCylinders,
+  AXLE_OPTIONAL,
+  axleLabel,
+  beforeWheel,
+  describe,
+  DRIVES,
+  type Field,
+  heightText,
+  MISSING_MARK,
+  missingIn,
+  NAME_EXAMPLE,
+  PARTS,
+  partsOf,
+  type Place,
+  POWERS,
+  rearBoxes,
+  SIZE_BOXES,
+  SIZE_KINDS,
+  vehicleLacks,
+} from './form.ts';
+import {
+  DRIVE_FOR,
+  DRIVE_LEAD,
+  EXAMPLE_ROWS,
+  FIRST_SCREENS,
+  type FirstScreen,
+  HANDS_OFF,
+  LAST_TAP,
+  LOCATION_REFUSALS,
+  LOCATION_TIP,
+  LOCATION_WORDS,
+  NEEDS,
+  NEVER_TOUCH,
+  PARKED,
+  STEPS_ADDRESS,
+  STEPS_ELSEWHERE,
+  UNDERSTAND_LINES,
+  UNDERSTAND_REFUSAL,
+  UNDERSTAND_TITLE,
+  WHAT_IT_DOES,
+  WHERE,
+} from './opening.ts';
+import {
+  ALL_AT_FIVE,
   allAtFive,
   answerCauses,
+  answerId,
   answerName,
   axleFrom,
   bandColor,
+  carOf,
   chartModel,
+  EFFORT_SIDES,
+  FOR_ALL,
+  forAllFour,
   GUIDE_LINE,
   notCheckedText,
   orderAnswers,
+  ratioNote,
+  ratioWay,
   type Shown,
-  SPOTS,
   spotFrom,
   spotText,
   stagesFound,
   starMarks,
   starsLabel,
-  tireFrom,
-  tireText,
+  tiresRead,
   tooCloseText,
+  VIEWS,
 } from './results.ts';
-import { keepLine, NEVER_SENT, SEND_LEAD, SENT } from './sending.ts';
+import { keepLine } from './sending.ts';
 import {
   canDelete,
+  CHECK_BUTTON,
   checkHeading,
   checkLead,
   clock,
@@ -42,24 +95,26 @@ import {
   EXAMPLE,
   gpsNow,
   lengthText,
+  LIST_NOTES,
   type ListRow,
   liveWarnings,
-  LOCATION_WORDS,
   opensResults,
+  pickLeadsTo,
   recordingLabel,
   recordingTitle,
   refusalScroll,
-  refusalShows,
+  SPOT_ASKED,
+  SPOTS,
   startedText,
   timeLine,
   timeShare,
 } from './screen.ts';
-import { asksAxle, byLastUse, describe, DRIVES, type Garage, TRANSMISSIONS, type VehicleAnswers } from './vehicles.ts';
+import { byLastUse } from './vehicles.ts';
 import { driveHeading, driveLine, driveMeanwhile, type Live, percentSent, rowState, unreadableText, unreadableTitle } from './way.ts';
 
-export interface View {
+/** The flow's state as it is, and what the recorder, the reader and the device say. */
+export interface View extends State {
   flow: Flow;
-  garage: Garage;
   status: RecorderStatus | null;
   /** The vehicle the recording under way is on. */
   vehicleName: string | null;
@@ -73,11 +128,13 @@ export interface View {
   busy?: boolean;
   /** The open recording's results (design blocker B20), once read, or the example's (B42). */
   results?: Shown | null;
+  /** The vehicle the open recording was made on, while it is still saved (B58). */
+  drivenOn?: string | null;
   /** Whether each drive is kept once it is read (B39). */
   keep: boolean;
   /**
    * The text size the design's options are drawn at. On the device it is left out: the web view already draws
-   * the text at the system's text size.
+   * the text at the system's text size, which is read off the page for what has to grow with it.
    */
   textScale?: number;
 }
@@ -97,18 +154,40 @@ export type Tap =
 // Each input has a name of its own as well as its label: the system's accessibility tree, which TalkBack and the
 // device checks read, otherwise gets a radio or a switch with no name.
 
-export function Phone({ view, act }: { view: View; act: (t: Tap) => void }) {
-  const { flow } = view;
-  const style = view.textScale ? ({ '--ts': String(view.textScale) } as CSSProperties) : undefined;
+/** The text scale of a page that draws the app larger, in the fonts too; on a device the system has put its own in them already. */
+function scaled(textScale: number | undefined, drawnAt = 1): CSSProperties {
+  return { '--fs': String(textScale ?? 1), '--ts': String(textScale ?? drawnAt) } as CSSProperties;
+}
+
+export function Phone({ view: given, act }: { view: View; act: (t: Tap) => void }) {
+  const { flow } = given;
+  // How large the system draws the text, read off the page, since nothing else says it. A change of it opens the app afresh.
+  const page = useRef<HTMLDivElement>(null);
+  const [drawnAt, setDrawnAt] = useState(1);
+  useLayoutEffect(() => {
+    const body = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--text-body'));
+    const drawn = parseFloat(getComputedStyle(page.current!).fontSize);
+    if (body && drawn) setDrawnAt(drawn / body);
+  }, []);
+  const view: View = { ...given, textScale: given.textScale ?? drawnAt };
+  // Each screen opens at its top, wherever the one before was scrolled to.
+  const at = `${flow.screen} ${flow.page}`;
+  const was = useRef(at);
+  useLayoutEffect(() => {
+    if (was.current === at) return;
+    was.current = at;
+    window.scrollTo(0, 0);
+  }, [at]);
   return (
-    <div className="phone" style={style}>
-      {(flow.screen === 'first' || flow.screen === 'location') && <LocationScreen view={view} act={act} first={flow.screen === 'first'} />}
-      {flow.screen === 'sending' && <SendingScreen view={view} act={act} where="first" />}
-      {flow.screen === 'settings' && <SendingScreen view={view} act={act} where="settings" />}
+    <div ref={page} className="phone" style={scaled(given.textScale, drawnAt)}>
+      {flow.screen === 'first' && <FirstScreens view={view} act={act} />}
+      {flow.screen === 'understand' && <UnderstandScreen view={view} act={act} />}
+      {flow.screen === 'instructions' && <InstructionsScreen view={view} act={act} />}
+      {flow.screen === 'location' && <LocationScreen view={view} act={act} />}
+      {flow.screen === 'settings' && <SettingsScreen view={view} act={act} />}
       {flow.screen === 'check' && <CheckScreen view={view} act={act} />}
       {flow.screen === 'vehicles' && <VehiclesScreen view={view} act={act} />}
       {flow.screen === 'form' && flow.form && <FormScreen view={view} act={act} />}
-      {flow.screen === 'guide' && flow.guide && <GuideScreen view={view} act={act} />}
       {flow.screen === 'reading' && <ReadingScreen view={view} act={act} />}
       {flow.screen === 'results' && <ResultsScreen view={view} act={act} />}
       {flow.screen === 'answer' && <AnswerScreen view={view} act={act} />}
@@ -162,7 +241,7 @@ function Report({ noMail, onReport }: { noMail?: boolean; onReport: () => void }
 /** B48: in the place of a screen that failed to draw (ErrorBoundary.tsx). */
 export function BrokenScreen({ recording, noMail, onReload, onReport, textScale }: { recording: boolean; noMail?: boolean; onReload: () => void; onReport: () => void; textScale?: number }) {
   return (
-    <div className="phone" style={textScale ? ({ '--ts': String(textScale) } as CSSProperties) : undefined}>
+    <div className="phone" style={scaled(textScale)}>
       <main className="broken">
         <p className="first-app">Vibration Buttometer</p>
         <h1 role="alert" className="first-title">
@@ -182,12 +261,18 @@ export function BrokenScreen({ recording, noMail, onReload, onReport, textScale 
 function Note({ children }: { children: ReactNode }) {
   return (
     <p className="note">
-      <svg className="mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 11v5M12 7.8v.01" />
-      </svg>
+      <Info />
       <span className="shrink">{children}</span>
     </p>
+  );
+}
+
+function Info() {
+  return (
+    <svg className="mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 7.8v.01" />
+    </svg>
   );
 }
 
@@ -288,7 +373,7 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               {checkHeading(s)}
             </h2>
           </div>
-          <p className="lead">{checkLead(s)}</p>
+          <p className="lead">{checkLead(s, view.garage.vehicles)}</p>
           {recording ? (
             <button type="button" className="big stop" onClick={() => act({ type: 'stop' })} disabled={view.busy}>
               <span aria-hidden="true" className="square" />
@@ -296,7 +381,7 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
             </button>
           ) : (
             <button type="button" className="big start" onClick={() => act({ type: 'start' })} disabled={view.busy}>
-              Start
+              {CHECK_BUTTON}
             </button>
           )}
           {recording && view.flow.failed === 'stop' && (
@@ -305,14 +390,13 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'stop' })} />
             </>
           )}
-          {view.flow.startError && <Alert>{view.flow.startError}</Alert>}
-          {view.flow.startError === ERRORS.start.text && <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'start' })} />}
+          {!recording && view.flow.notNow && <Alert>{LOCATION_REFUSALS.notNow}</Alert>}
           {!recording && (
-            <button type="button" className="guide-link" onClick={() => act({ type: 'openGuide' })}>
+            <button type="button" className="guide-link" onClick={() => act({ type: 'openInstructions' })}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z" />
               </svg>
-              How to run the test
+              Instructions
             </button>
           )}
           {!recording && (
@@ -356,7 +440,7 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           <h2 id="recordings" className="card-title">
             Recordings
           </h2>
-          {view.flow.listNote && <Alert>{view.flow.listNote}</Alert>}
+          {view.flow.listNote && <Alert>{LIST_NOTES[view.flow.listNote]}</Alert>}
           {view.listFailed && (
             <>
               <Alert>{ERRORS.list.text}</Alert>
@@ -366,7 +450,7 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'list' })} />
             </>
           )}
-          {!view.listFailed && view.list.length === 0 && <p className="lead">None yet.</p>}
+          {!view.listFailed && view.list.length === 0 && <p className="lead">No recordings</p>}
           {view.list.filter((r) => !view.listFailed || r.recording).map((r) => {
             const end = endLine(r);
             return (
@@ -441,8 +525,8 @@ function VehiclesScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
       <main className="list">
         {vehicles.length === 0 && (
           <div className="card empty">
-            <p className="empty-title">None saved yet</p>
-            <p className="lead">Save the vehicles you test. Start asks which one each drive is on.</p>
+            <p className="empty-title">No vehicles</p>
+            <p className="lead">Add the vehicle to test before recording a drive.</p>
           </div>
         )}
         {vehicles.map((v) => (
@@ -482,10 +566,12 @@ function scrollerOf(el: HTMLElement): HTMLElement {
  * B15: the cursor into the refused field, then, once the keyboard has taken its place, one smooth scroll that puts
  * the field's label 16 px under the top of what shows, or as far as the form goes; a jump with reduced motion.
  */
-function bringIntoView(uid: string, field: keyof VehicleAnswers) {
-  const input = document.getElementById(`${uid}-${field}`) ?? document.querySelector<HTMLElement>(`input[name="${uid}-${field}"]`);
-  input?.focus({ preventScroll: true });
-  const box = input?.closest<HTMLElement>('[data-field]');
+function bringIntoView(uid: string, at: Place) {
+  const input = document.getElementById(inputId(uid, at.field, at.box)) as HTMLInputElement | null;
+  if (input && !input.disabled) input.focus({ preventScroll: true });
+  // A choice has no cursor and no keyboard: one that is open from another field closes.
+  else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  const box = document.querySelector<HTMLElement>(`[data-field="${uid}-${at.field}"]`);
   if (!box) return;
   const scroll = () => {
     const sc = scrollerOf(box);
@@ -505,24 +591,49 @@ function bringIntoView(uid: string, field: keyof VehicleAnswers) {
   }
 }
 
-const HINTS: Partial<Record<keyof VehicleAnswers, string>> = {
-  name: 'Year, make and model, a nickname, or the repair order (RO) number.',
-  tire: 'As on the sidewall, such as 225/65R17 or LT265/70R17. Leave it empty if you don’t know it; GPS finds it.',
-  axle: 'The rear axle’s ratio, such as 3.73, from the axle tag or the build sticker. Leave it empty if you don’t know it; the drive can find it.',
-  cylinders: 'Leave it empty for an electric motor.',
-};
+const inputId = (uid: string, field: Field, box: number | null = null) => `${uid}-${field}${box == null ? '' : `-${box}`}`;
 
+/** One of a few choices, side by side: a radio with a name of its own. */
+function Tile({ name, label, said = label, on, bad, onPick }: { name: string; label: string; said?: string; on: boolean; bad?: boolean; onPick: () => void }) {
+  return (
+    <label className={on ? 'tile on' : bad ? 'tile bad' : 'tile'}>
+      <input type="radio" name={name} aria-label={said} checked={on} onChange={onPick} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+/** A box to tick with its words beside it. */
+function Tick({ label, on, closed, onTick }: { label: string; on: boolean; closed?: boolean; onTick: () => void }) {
+  return (
+    <label className={closed ? 'check-row closed' : 'check-row'}>
+      <input type="checkbox" aria-label={label} checked={on} disabled={closed} onChange={onTick} />
+      <span className="shrink">{label}</span>
+    </label>
+  );
+}
+
+function FieldError({ children }: { children: string }) {
+  return (
+    <p role="alert" className="field-error">
+      {children}
+    </p>
+  );
+}
+
+/** B52, B53: the vehicle's form. Nothing on it comes or goes: a box that doesn't apply stands in its place, closed. */
 function FormScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   const form = view.flow.form!;
   const uid = useId();
   const a = form.answers;
-  const said = refusalShows(form.error);
-  const marked = (f: keyof VehicleAnswers) => form.error?.field === f;
-  const err = (f: keyof VehicleAnswers) => (marked(f) && said ? form.error!.message : null);
-  // B15: a refused Save puts the cursor in the refused field, so the keyboard opens, and brings the field into view.
+  const lacking = missingIn(a);
+  // What Save found missing stays marked until it is given.
+  const missing = (f: Field) => form.missing.includes(f) && lacking.includes(f);
+  const refused = (f: Field) => (form.error?.field === f ? form.error : null);
+  // B15: a refused Save puts the cursor in the field to fix, so the keyboard opens, and brings the field into view.
   useEffect(() => {
-    if (form.error) bringIntoView(uid, form.error.field);
-  }, [form.error, uid]);
+    if (form.at) bringIntoView(uid, form.at);
+  }, [form.at, uid]);
   // B48: a Save the device couldn't keep is said above Save, so the form goes to its end, where both show.
   const save = useRef<HTMLButtonElement>(null);
   const unsaved = view.flow.failed === 'save';
@@ -531,43 +642,80 @@ function FormScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
     const s = scrollerOf(save.current);
     s.scrollTop = s.scrollHeight;
   }, [unsaved]);
-  const text = (f: 'name' | 'tire' | 'axle' | 'cylinders', label: string, inputMode?: 'decimal' | 'numeric') => (
-    <div className="field" data-field={f}>
-      <label htmlFor={`${uid}-${f}`} className="field-label">
-        {label}
-      </label>
-      <input
-        id={`${uid}-${f}`}
-        type="text"
-        aria-label={label}
-        autoComplete="off"
-        inputMode={inputMode}
-        value={a[f]}
-        onChange={(e) => act({ type: 'field', field: f, value: e.target.value })}
-        aria-invalid={marked(f)}
-        className={marked(f) ? 'input bad' : 'input'}
-      />
-      {err(f) ? (
-        <p role="alert" className="field-error">
-          {err(f)}
-        </p>
-      ) : (
-        <p className="hint">{HINTS[f]}</p>
-      )}
-    </div>
-  );
-  const tile = (f: 'layout' | 'transmission', value: string, label: string, name: string) => (
-    <label key={value} className={a[f] === value ? 'tile on' : 'tile'}>
-      <input type="radio" name={`${uid}-${f}`} aria-label={name} checked={a[f] === value} onChange={() => act({ type: 'field', field: f, value })} />
-      <span>{label}</span>
-    </label>
-  );
-  const fieldError = (f: keyof VehicleAnswers) =>
-    err(f) && (
-      <p role="alert" className="field-error">
-        {err(f)}
-      </p>
+  const required = (...fields: Field[]) => fields.some(missing) && <span className="required">{MISSING_MARK}</span>;
+  const boxClass = (closed: boolean, bad: boolean) => `input${closed ? ' closed' : bad ? ' bad' : ''}`;
+  /** A label at the left and its box at the right, or under it where the text is large. */
+  const beside = (f: 'axle' | 'cylinders', label: string, closed: boolean, inputMode: 'decimal' | 'numeric', placeholder = '') => {
+    const bad = missing(f) || !!refused(f);
+    return (
+      <div className="field beside" data-field={`${uid}-${f}`}>
+        <label htmlFor={inputId(uid, f)} className={closed ? 'field-label closed' : 'field-label'}>
+          {label}
+          {required(f)}
+        </label>
+        <input
+          id={inputId(uid, f)}
+          type="text"
+          aria-label={label}
+          autoComplete="off"
+          inputMode={inputMode}
+          placeholder={closed ? '' : placeholder}
+          value={closed ? '' : a[f]}
+          disabled={closed}
+          onChange={(e) => act({ type: 'text', field: f, value: e.target.value })}
+          aria-invalid={bad}
+          className={boxClass(closed, bad)}
+        />
+        {refused(f) && <FieldError>{refused(f)!.message}</FieldError>}
+      </div>
     );
+  };
+  const drive = (d: (typeof DRIVES)[number]) => (
+    <Tile key={d.key} name={`${uid}-layout`} label={d.short} said={d.full} on={a.layout === d.key} bad={missing('layout')} onPick={() => act({ type: 'drive', layout: d.key })} />
+  );
+  const parts = partsOf(a);
+  const kind = a.tire.kind;
+  /** One end's size: three boxes with what the sidewall prints between them. The rear's are closed, on the front's numbers, until it has its own. */
+  const size = (end: 'front' | 'rear', boxes: SizeBoxes) => {
+    const f: Field = end === 'front' ? 'tire' : 'tireRear';
+    const whose = end === 'front' ? 'Front' : 'Rear';
+    const closed = end === 'rear' && !a.tire.two;
+    return (
+      <div data-field={`${uid}-${f}`} role="group" aria-label={`${whose} tire size`} className={closed ? 'size closed' : 'size'}>
+        <div className="size-head">
+          <span className="size-end">{whose}</span>
+          <span role="status">{heightText(kind, boxes)}</span>
+        </div>
+        <div className="size-boxes">
+          {SIZE_BOXES[kind].map((b, i) => {
+            const bad = !closed && (refused(f)?.box === i || missing(f));
+            return (
+              <Fragment key={b.label}>
+                <input
+                  id={inputId(uid, f, i)}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-label={`${whose}: ${b.label}`}
+                  value={boxes[i]}
+                  disabled={closed}
+                  onChange={(e) => act({ type: 'tireBox', end, box: i, value: e.target.value })}
+                  aria-invalid={bad}
+                  className={boxClass(closed, bad)}
+                />
+                {b.after && (
+                  <span aria-hidden="true" className="size-after">
+                    {b.after === 'R' ? beforeWheel(a.layout) : b.after}
+                  </span>
+                )}
+              </Fragment>
+            );
+          })}
+        </div>
+        {!closed && refused(f) && <FieldError>{refused(f)!.message}</FieldError>}
+      </div>
+    );
+  };
   return (
     <>
       <header className="bar back-bar">
@@ -579,22 +727,66 @@ function FormScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
         <h1 className="screen-title">{form.mode === 'edit' ? 'Edit the vehicle' : 'Add a vehicle'}</h1>
       </header>
       <main className="form">
-        {form.from === 'start' && <p className="lead form-lead">Add the vehicle this drive is on, then Start.</p>}
-        {text('name', 'Name')}
-        <fieldset className="choices" data-field="layout">
-          <legend className="field-label">Drive</legend>
-          <div className="tiles four">{DRIVES.slice(0, 4).map((d) => tile('layout', d.key, d.short, d.full))}</div>
-          {DRIVES.slice(4).map((d) => tile('layout', d.key, d.short, d.full))}
-          {fieldError('layout')}
+        <div className="field" data-field={`${uid}-name`}>
+          <label htmlFor={inputId(uid, 'name')} className="field-label">
+            Name
+            {required('name')}
+          </label>
+          <input
+            id={inputId(uid, 'name')}
+            type="text"
+            aria-label="Name"
+            autoComplete="off"
+            placeholder={NAME_EXAMPLE}
+            value={a.name}
+            onChange={(e) => act({ type: 'text', field: 'name', value: e.target.value })}
+            aria-invalid={missing('name') || !!refused('name')}
+            className={boxClass(false, missing('name') || !!refused('name'))}
+          />
+          {refused('name') && <FieldError>{refused('name')!.message}</FieldError>}
+        </div>
+        <fieldset className="choices" data-field={`${uid}-layout`} aria-invalid={missing('layout')}>
+          <legend className="field-label">
+            <span>
+              Drive
+              {required('layout')}
+            </span>
+          </legend>
+          <div className="tiles four">{DRIVES.slice(0, 4).map(drive)}</div>
+          {DRIVES.slice(4).map(drive)}
         </fieldset>
-        {text('tire', 'Tire size')}
-        {asksAxle(a.layout) && text('axle', 'Axle ratio', 'decimal')}
-        {text('cylinders', 'Cylinders', 'numeric')}
-        <fieldset className="choices" data-field="transmission">
-          <legend className="field-label">Transmission</legend>
-          <div className="tiles two">{TRANSMISSIONS.map((t) => tile('transmission', t.key, t.label, t.label))}</div>
-          {fieldError('transmission')}
+        <div className="field beside" data-field={`${uid}-power`} role="radiogroup" aria-labelledby={`${uid}-power`} aria-invalid={missing('power')}>
+          <span id={`${uid}-power`} className="field-label">
+            Power
+            {required('power')}
+          </span>
+          <div className="powers">
+            {POWERS.map((p) => (
+              <Tile key={p.key} name={`${uid}-power-of`} label={p.label} on={a.power === p.key} bad={missing('power')} onPick={() => act({ type: 'power', power: p.key })} />
+            ))}
+          </div>
+        </div>
+        <fieldset aria-label="Vehicle parts" className="parts">
+          {PARTS.map((p) => (
+            <Tick key={p.key} label={p.label} on={parts[p.key].on} closed={!parts[p.key].open} onTick={() => act({ type: 'part', part: p.key, on: !parts[p.key].on })} />
+          ))}
         </fieldset>
+        {beside('axle', axleLabel(a), !asksAxle(a), 'decimal', AXLE_OPTIONAL)}
+        {beside('cylinders', 'Cylinders', !asksCylinders(a), 'numeric')}
+        <div role="group" aria-labelledby={`${uid}-size`} className="field">
+          <span id={`${uid}-size`} className="field-label">
+            Tire size
+            {required('tire', 'tireRear')}
+          </span>
+          <div role="radiogroup" aria-label="Tire size units" className="tiles two kinds">
+            {SIZE_KINDS.map((k) => (
+              <Tile key={k.key} name={`${uid}-kind`} label={k.label} said={k.full} on={kind === k.key} onPick={() => act({ type: 'tireKind', kind: k.key })} />
+            ))}
+          </div>
+          {size('front', a.tire[kind].front)}
+          {size('rear', rearBoxes(a.tire))}
+          <Tick label="A different size at the rear" on={a.tire.two} onTick={() => act({ type: 'twoSizes', on: !a.tire.two })} />
+        </div>
         {unsaved && <Alert>{ERRORS.save.text}</Alert>}
         <button ref={save} type="button" className="save" onClick={() => act({ type: 'save' })}>
           Save
@@ -609,20 +801,137 @@ function FormScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   );
 }
 
+/** B50: a part of the steps under its number. */
+function Numbered({ uid, n, title, as: Heading = 'h2', children }: { uid: string; n: number; title: string; as?: 'h2' | 'h3'; children: ReactNode }) {
+  const id = `${uid}-step-${n}`;
+  return (
+    <section aria-labelledby={id} className={Heading === 'h2' ? 'card steps' : 'ready-part'}>
+      <Heading id={id} className="numbered">
+        <span aria-hidden="true" className="num">
+          {n}
+        </span>
+        {title}
+      </Heading>
+      {children}
+    </section>
+  );
+}
+
+function Dots({ items }: { items: readonly { text: string; note?: string }[] }) {
+  return (
+    <ul className="dots">
+      {items.map((it) => (
+        <li key={it.text}>
+          <span aria-hidden="true" className="dot-mark" />
+          <span className="shrink">
+            {it.text}
+            {it.note && <span className="dot-note">{it.note}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+const lines = (texts: readonly string[]) => texts.map((text) => ({ text }));
+
+/** The web page's address, to type on another device: broken only at its dots and its slash. */
+function StepsElsewhere() {
+  return (
+    <>
+      {STEPS_ELSEWHERE}{' '}
+      <strong className="web">
+        {STEPS_ADDRESS.map((part, i) => (
+          <Fragment key={part}>
+            {i > 0 && <wbr />}
+            {part}
+          </Fragment>
+        ))}
+      </strong>
+    </>
+  );
+}
+
+/** B50: the steps for the spot picked, right before the recording. */
+function ReadySteps({ uid, spot }: { uid: string; spot: Spot }) {
+  return (
+    <>
+      <Numbered uid={uid} n={1} title="Set up" as="h3">
+        <p>Tools:</p>
+        <Dots items={lines(NEEDS[spot])} />
+        <p>{WHERE}</p>
+      </Numbered>
+      <Numbered uid={uid} n={2} title="Drive" as="h3">
+        <p>{DRIVE_LEAD}</p>
+        <Dots items={lines(DRIVE_FOR)} />
+        <p className="strong">{NEVER_TOUCH}</p>
+      </Numbered>
+      <Numbered uid={uid} n={3} title="Parked" as="h3">
+        <p>{PARKED}</p>
+      </Numbered>
+      <p className="ready-elsewhere">
+        <StepsElsewhere />
+      </p>
+    </>
+  );
+}
+
+/** B50: Start recording, under what has to be known right before it, and over it why the last tap didn't start one. */
+function StartRecording({ view, act, uid, back }: { view: View; act: (t: Tap) => void; uid: string; back: { word: string; tap: Tap } }) {
+  const why = view.flow.startError;
+  return (
+    <>
+      {why && <Alert>{startErrorText(why)}</Alert>}
+      {why === 'start' && <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'start' })} />}
+      <div className="last-tap">
+        <p id={`${uid}-last`}>{LAST_TAP}</p>
+        <button type="button" className="big start" aria-describedby={`${uid}-last`} onClick={() => act({ type: 'startRecording' })} disabled={view.busy || !view.flow.pickSpot}>
+          Start recording
+        </button>
+      </div>
+      <button type="button" className="sheet-cancel" onClick={() => act(back.tap)}>
+        {back.word}
+      </button>
+    </>
+  );
+}
+
+/** Where the text is this large, the pick scrolls as one, so that the line over Start recording is never out of sight while the button is in it. */
+const LARGE_TEXT = 1.4;
+
 function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
   const { flow, garage } = view;
   const uid = useId();
   const vehicles = byLastUse(garage.vehicles);
   const removing = garage.vehicles.find((v) => v.id === flow.removingId);
   const deleting = view.list.find((r) => r.file === flow.deleting);
+  const picked = garage.vehicles.find((v) => v.id === flow.pickId);
+  // B50: the pick ends on Start recording itself where nothing more comes before the recording.
+  const records = flow.sheet === 'pick' && pickLeadsTo(view.allowed, view.getReady, !!picked && vehicleLacks(picked)) === 'record';
+  const ready = flow.sheet === 'ready';
+  const asOne = records && (view.textScale ?? 1) > LARGE_TEXT;
+  // A sheet opens at its top; one that says why nothing started goes to its foot, where that and the button are.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = flow.startError ? box.current.scrollHeight : 0;
+  }, [flow.sheet, flow.startError]);
   return (
     <div className="scrim">
-      <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className="sheet">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className={ready ? 'sheet ready' : asOne ? 'sheet as-one' : 'sheet'}>
         <span aria-hidden="true" className="grip" />
+        {ready && (
+          <>
+            <h2 id={`${uid}-title`} className="sheet-title">
+              Get ready
+            </h2>
+            <ReadySteps uid={uid} spot={flow.pickSpot ?? 'rail'} />
+            <Tick label="Don’t show again" on={!view.getReady} onTick={() => act({ type: 'toggleGetReady' })} />
+            <StartRecording view={view} act={act} uid={uid} back={{ word: 'Back', tap: { type: 'readyBack' } }} />
+          </>
+        )}
         {flow.sheet === 'pick' && (
           <>
             <h2 id={`${uid}-title`} className="sheet-title">
-              Which vehicle is this drive on?
+              Choose the vehicle
             </h2>
             <div className="sheet-body">
               {vehicles.length > 0 && (
@@ -644,23 +953,26 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
               </button>
             </div>
             <fieldset className="spot">
-              <legend className="spot-title">Where is the device?</legend>
-              <div className="tiles two">
+              <legend className="spot-title">Choose where the device goes</legend>
+              <div className="tiles three">
                 {SPOTS.map((s) => (
-                  <label key={s.key} className={flow.pickSpot === s.key ? 'tile on' : 'tile'}>
-                    <input type="radio" name={`${uid}-spot`} aria-label={s.label} checked={flow.pickSpot === s.key} onChange={() => act({ type: 'pickSpot', spot: s.key })} />
-                    <span>{s.label}</span>
-                  </label>
+                  <Tile key={s.key} name={`${uid}-spot`} label={s.label} on={flow.pickSpot === s.key} onPick={() => act({ type: 'pickSpot', spot: s.key })} />
                 ))}
               </div>
-              {!flow.pickSpot && <p className="spot-held">Choose one to start.</p>}
+              {!flow.pickSpot && <p className="spot-held">{SPOT_ASKED}</p>}
             </fieldset>
-            <button type="button" className="sheet-go" onClick={() => act({ type: 'startRecording' })} disabled={view.busy || !flow.pickSpot}>
-              Start
-            </button>
-            <button type="button" className="sheet-cancel" onClick={() => act({ type: 'cancelSheet' })}>
-              Cancel
-            </button>
+            {records ? (
+              <StartRecording view={view} act={act} uid={uid} back={{ word: 'Cancel', tap: { type: 'cancelSheet' } }} />
+            ) : (
+              <>
+                <button type="button" className="sheet-go" onClick={() => act({ type: 'pickNext' })} disabled={view.busy || !flow.pickSpot}>
+                  Next
+                </button>
+                <button type="button" className="sheet-cancel" onClick={() => act({ type: 'cancelSheet' })}>
+                  Cancel
+                </button>
+              </>
+            )}
           </>
         )}
         {flow.sheet === 'delete' && (
@@ -674,7 +986,7 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
                 {deleting && <When r={deleting} />}
               </div>
               {/* B38: delete is delete; the sheet says nothing of copies. */}
-              <p className="lead">It’s deleted from this device for good.</p>
+              <p className="lead">The recording is permanently deleted from this device.</p>
             </div>
             <button type="button" className="danger" onClick={() => act({ type: 'deleteIt' })} disabled={view.busy}>
               Delete it
@@ -691,7 +1003,7 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
               <h2 id={`${uid}-title`} className="sheet-title wrap">
                 Remove {removing?.name ?? ''}?
               </h2>
-              <p className="lead">Its details are deleted from this device. Recordings already made keep them.</p>
+              <p className="lead">The vehicle’s details are deleted from this device. Existing recordings keep them.</p>
             </div>
             {flow.failed === 'remove' && <Alert>{ERRORS.save.remove}</Alert>}
             <button type="button" className="danger" onClick={() => act({ type: 'removeIt' })}>
@@ -707,25 +1019,229 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
   );
 }
 
-/** B17, B44: why the app asks for location, before every time the device's own prompt comes up: at the first launch, and at Start. */
-function LocationScreen({ view, act, first }: { view: View; act: (t: Tap) => void; first: boolean }) {
+/** The example's worst answers in stars, as a picture: on the last of the first screens and on Instructions. */
+function ExampleRows() {
+  const car = carOf(EXAMPLE_RESULTS);
+  const rows = orderAnswers(EXAMPLE_RESULTS.answers).slice(0, EXAMPLE_ROWS);
   return (
-    <main className="first">
-      {first && <p className="first-app">Vibration Buttometer</p>}
-      <h1 className="first-title">Why the app asks for location</h1>
-      <section aria-label="What is read, when and what for" className="card">
-        <span aria-hidden="true" className="ask-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z" />
-            <circle cx="12" cy="10" r="2.4" />
-          </svg>
-        </span>
+    <div role="img" aria-label={`${rows.map((a) => `${answerName(a, car)}, ${starsLabel(a.stars)}`).join('. ')}.`} className="example-rows">
+      {rows.map((a) => (
+        <div key={answerId(a)}>
+          <span className="strong">{answerName(a, car)}</span>
+          <Stars stars={a.stars ?? 0} size={18} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ExampleLink({ act }: { act: (t: Tap) => void }) {
+  return (
+    <button type="button" className="example-link" onClick={() => act({ type: 'openExample' })}>
+      See an example result
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="chevron">
+        <path d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+  );
+}
+
+/** B49: the six screens of the first open. */
+function FirstScreens({ view, act }: { view: View; act: (t: Tap) => void }) {
+  const { page } = view.flow;
+  const here: FirstScreen = FIRST_SCREENS[page - 1];
+  return (
+    <main className="first six">
+      <div className="six-top">
+        <div className="six-count">
+          <p>
+            {page} of {FIRST_SCREENS.length}
+          </p>
+          <button type="button" className="skip" onClick={() => act({ type: 'firstSkip' })}>
+            Skip
+          </button>
+        </div>
+        <div aria-hidden="true" className="six-marks">
+          {FIRST_SCREENS.map((s, i) => (
+            <span key={s.title} className={i < page ? 'on' : undefined} />
+          ))}
+        </div>
+      </div>
+      <h1 className="six-title">{here.title}</h1>
+      {here.words?.map((w) => (
+        <p key={w} className="six-words">
+          {w}
+        </p>
+      ))}
+      {here.quiet?.map((w) => (
+        <p key={w} className="six-words quiet">
+          {w}
+        </p>
+      ))}
+      {here.items && (
+        <div className="six-items">
+          {here.itemsLead && <p className="lead">{here.itemsLead}</p>}
+          <ul>
+            {here.items.map((it) => (
+              <li key={it.text}>
+                <span aria-hidden="true" className="six-dot" />
+                <span>
+                  <span className="six-words">{it.text}</span>
+                  {it.note && <span className="lead">{it.note}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {here.rows && (
+        <section aria-label="Example results" className="card six-example">
+          <ExampleRows />
+          <ExampleLink act={act} />
+        </section>
+      )}
+      <div className="grow" />
+      <div className="back-and-on">
+        {page > 1 && (
+          <button type="button" className="second" onClick={() => act({ type: 'firstBack' })}>
+            Back
+          </button>
+        )}
+        <button type="button" className="big start" onClick={() => act({ type: 'firstNext' })}>
+          Next
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/** B57: the page to understand, which nothing leads around. */
+function UnderstandScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
+  const { ticked, refused, alone } = view.flow.understand;
+  const box = useRef<HTMLInputElement>(null);
+  const done = () => {
+    act({ type: 'understandDone' });
+    // Refused, the cursor goes to the box, as a refused Save's does (B15).
+    if (!ticked) box.current?.focus();
+  };
+  return (
+    <main className="first understand">
+      <p className="first-app">Vibration Buttometer</p>
+      <h1 className="first-title">{UNDERSTAND_TITLE}</h1>
+      {UNDERSTAND_LINES.map((line) => (
+        <p key={line} className="understand-line">
+          {line}
+        </p>
+      ))}
+      <div className="grow" />
+      <div className="understand-tick">
+        <label className={refused ? 'bad' : undefined}>
+          <input ref={box} type="checkbox" aria-label="I understand" checked={ticked} aria-invalid={refused} onChange={() => act({ type: 'understandTick' })} />
+          <span className="shrink">I understand</span>
+        </label>
+        {refused && <FieldError>{UNDERSTAND_REFUSAL}</FieldError>}
+      </div>
+      <div className="back-and-on">
+        {!alone && (
+          <button type="button" className="second" onClick={() => act({ type: 'understandBack' })}>
+            Back
+          </button>
+        )}
+        <button type="button" className="big start" onClick={done}>
+          Continue
+        </button>
+      </div>
+    </main>
+  );
+}
+
+/** B49, B50: what the first screens say, for good, with the steps in full where the fourth and the fifth stand. */
+function InstructionsScreen({ act }: { view: View; act: (t: Tap) => void }) {
+  const uid = useId();
+  const looks = FIRST_SCREENS[FIRST_SCREENS.length - 1];
+  return (
+    <>
+      <header className="bar back-bar">
+        <button type="button" className="round" aria-label="Back" onClick={() => act({ type: 'back' })}>
+          <BackArrow />
+        </button>
+        <h1 className="screen-title">Instructions</h1>
+      </header>
+      <main className="cards">
+        {FIRST_SCREENS.slice(0, 3).map((s, i) => {
+          const title = i ? s.title : WHAT_IT_DOES;
+          return (
+            <section key={title} aria-label={title} className="card steps">
+              <h2 className="screen-title">{title}</h2>
+              {s.words && <p>{s.words[0]}</p>}
+              {s.items && <Dots items={s.items} />}
+            </section>
+          );
+        })}
+        <Numbered uid={uid} n={1} title="Set up">
+          <div className="steps-part">
+            <h3>Tools</h3>
+            <Dots items={lines(NEEDS.all)} />
+          </div>
+          <div className="steps-part">
+            <h3>Where the device goes</h3>
+            <p>{WHERE}</p>
+          </div>
+          <p>{HANDS_OFF}</p>
+        </Numbered>
+        <Numbered uid={uid} n={2} title="Drive">
+          <p>{DRIVE_LEAD}</p>
+          <Dots items={lines(DRIVE_FOR)} />
+          <p className="strong">{NEVER_TOUCH}</p>
+        </Numbered>
+        <Numbered uid={uid} n={3} title="Parked">
+          <p>{PARKED}</p>
+        </Numbered>
+        <section className="card steps">
+          <p className="lead">
+            <StepsElsewhere />
+          </p>
+        </section>
+        <section aria-labelledby={`${uid}-looks`} className="card steps looks">
+          <h2 id={`${uid}-looks`} className="screen-title">
+            {looks.title}
+          </h2>
+          <p>{looks.words![0]}</p>
+          <ExampleRows />
+          <ExampleLink act={act} />
+        </section>
+        <section aria-labelledby={`${uid}-yours`} className="card steps">
+          <h2 id={`${uid}-yours`} className="screen-title">
+            {UNDERSTAND_TITLE}
+          </h2>
+          {UNDERSTAND_LINES.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </section>
+      </main>
+    </>
+  );
+}
+
+/** B44, B49: why the app asks for location, right before every time the device's own prompt comes up; after a refusal there, what to do. */
+function LocationScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
+  const refused = view.flow.locationError;
+  return (
+    <main className="first location">
+      <span aria-hidden="true" className="ask-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z" />
+          <circle cx="12" cy="10" r="2.4" />
+        </svg>
+      </span>
+      <h1 className="first-title">Location access is required</h1>
+      <div className="location-words">
         {LOCATION_WORDS.map((words) => (
           <p key={words}>{words}</p>
         ))}
-      </section>
-      <Note>When the device asks, allow it with Precise on.</Note>
+      </div>
       <div className="grow" />
+      {refused ? <Alert>{LOCATION_REFUSALS[refused]}</Alert> : <Note>{LOCATION_TIP}</Note>}
       <div className="two-ways">
         <button type="button" className="big start" onClick={() => act({ type: 'locationAgree' })} disabled={view.busy}>
           Agree
@@ -753,264 +1269,37 @@ function PrivacyLink({ view, act }: { view: View; act: (t: Tap) => void }) {
   );
 }
 
-/** B36, B39: what is sent, after the first launch's prompt, and the same switch and lists in Settings. */
-function SendingScreen({ view, act, where }: { view: View; act: (t: Tap) => void; where: 'first' | 'settings' }) {
-  const uid = useId();
-  const first = where === 'first';
+function Switch({ label, on, onTurn }: { label: string; on: boolean; onTurn: () => void }) {
   return (
-    <>
-      {!first && (
-        <header className="bar back-bar">
-          <button type="button" className="round" aria-label="Back" onClick={() => act({ type: 'back' })}>
-            <BackArrow />
-          </button>
-          <h1 className="screen-title">Settings</h1>
-        </header>
-      )}
-      <main className={first ? 'first sending' : 'cards'}>
-        {first && (
-          <>
-            <p className="first-app">Vibration Buttometer</p>
-            <h1 className="first-title">Each drive is sent</h1>
-          </>
-        )}
-        <p className={first ? 'lead first-under' : 'lead under-bar'}>{SEND_LEAD[where]}</p>
-        <section aria-label="Keeping" className="card send">
-          <label className="switch-row">
-            <span className="switch-name">Keep each drive</span>
-            <input type="checkbox" role="switch" aria-label="Keep each drive" checked={view.keep} onChange={() => act({ type: 'toggleKeep' })} />
-            <span aria-hidden="true" className={view.keep ? 'switch on' : 'switch'}>
-              <span />
-            </span>
-          </label>
-          <p className="lead">{keepLine(view.keep, where)}</p>
-        </section>
-        <section aria-labelledby={`${uid}-sent`} className="card send-list">
-          <h2 id={`${uid}-sent`} className="card-title">
-            What is sent
-          </h2>
-          <ul>
-            {SENT.map((s) => (
-              <li key={s}>
-                <svg className="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-                <span className="shrink">{s}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section aria-labelledby={`${uid}-never`} className="card send-list">
-          <h2 id={`${uid}-never`} className="card-title">
-            Never sent
-          </h2>
-          <ul>
-            {NEVER_SENT.map((s) => (
-              <li key={s}>
-                <svg className="cross" width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-                </svg>
-                <span className="shrink">{s}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <PrivacyLink view={view} act={act} />
-        {first && (
-          <>
-            <div className="grow" />
-            <button type="button" className="big start" onClick={() => act({ type: 'sendingDone' })}>
-              Continue
-            </button>
-          </>
-        )}
-      </main>
-    </>
-  );
-}
-
-function Numbered({ n, children }: { n: number; children: ReactNode }) {
-  return (
-    <li className="numbered">
-      <span aria-hidden="true" className="num on">
-        {n}
+    <label className="switch-row">
+      <span className="switch-name">{label}</span>
+      <input type="checkbox" role="switch" aria-label={label} checked={on} onChange={onTurn} />
+      <span aria-hidden="true" className={on ? 'switch on' : 'switch'}>
+        <span />
       </span>
-      {children}
-    </li>
+    </label>
   );
 }
 
-/** B31: where the device goes. The seat rail recommended, the floor also good, the never list once. */
-const RAIL_RULES = [
-  'A front seat’s rail, the part bolted to the floor, on the inner side where there’s room.',
-  'Its back flat on the bare metal.',
-  'Two zip ties around the rail alone, snug, or a magnet.',
-  'Clear of the seat belt buckle’s wiring and of any yellow connector under the seat.',
-  'Don’t move the seat while it’s there.',
-];
-const FLOOR_RULES = ['Beside the tunnel.', 'Wedged against the mat, weighted down, or both, so it can’t move.'];
-const SPOT_NEVER = 'Never lying free on something soft, on a seat, in a holder, or where it could reach the pedals.';
-
-/** B37: the road test as a few recommendations; the end-of-drive idle is the one thing done parked. A manual has no Drive to hold (B45). */
-const DRIVE_TIPS: [string, string][] = [
-  ['Start and drive', 'from cold, up to an hour. The recording stops itself at an hour.'],
-  ['Hold steady 20 to 30 s', 'where the road allows, around 30, 45 and 55 to 65 mph, and 70 where it’s legal. Again if it comes up.'],
-  ['Pulls and braking', 'as traffic brings them.'],
-  ['Switch off', 'whatever isn’t needed.'],
-  ['A coast in Neutral', 'only where it’s safe. It’s optional.'],
-];
-const PARKED_STEPS = ['Blower, A/C and stereo off.', 'About 20 s in Drive, foot on the brake. With a manual, skip this step.', 'Then 20 s in Neutral or Park.', 'Tap Stop.'];
-
-function Dots({ items }: { items: ReactNode[] }) {
-  return (
-    <ul className="dots">
-      {items.map((it, i) => (
-        <li key={i}>
-          <span aria-hidden="true" className="dot-mark" />
-          <span className="shrink">{it}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** B18, B19: the guide, where the device goes and the road test; from Start it ends in Start, from its link in Done. */
-function GuideScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
-  const uid = useId();
-  const guide = view.flow.guide!;
-  const tab = (n: 1 | 2, label: string) => (
-    <button key={n} type="button" className={guide.page === n ? 'guide-tab on' : 'guide-tab'} aria-current={guide.page === n ? 'step' : 'false'} onClick={() => act({ type: 'guidePage', page: n })}>
-      <span aria-hidden="true" className={guide.page === n ? 'num on' : 'num'}>
-        {n}
-      </span>
-      <span className="shrink">{label}</span>
-    </button>
-  );
-  const last = guide.page === 2;
+/** B39, B43, B49: Settings: the two switches, and the way to the privacy policy. */
+function SettingsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   return (
     <>
       <header className="bar back-bar">
-        <button type="button" className="round" aria-label="Close" onClick={() => act({ type: 'closeGuide' })}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+        <button type="button" className="round" aria-label="Back" onClick={() => act({ type: 'back' })}>
+          <BackArrow />
         </button>
-        <h1 className="screen-title">How to run the test</h1>
+        <h1 className="screen-title">Settings</h1>
       </header>
-      <nav aria-label="Pages" className="guide-tabs">
-        {tab(1, 'Where the device goes')}
-        {tab(2, 'The road test')}
-      </nav>
-      <main className="cards guide">
-        {guide.page === 1 ? (
-          <>
-            <section aria-labelledby={`${uid}-rail`} className="card roomy spot-card">
-              <div className="spot-head">
-                <h2 id={`${uid}-rail`} className="screen-title">
-                  On a seat rail
-                </h2>
-                <span className="badge accent">Recommended</span>
-              </div>
-              <figure className="spot-figure">
-                <svg viewBox="0 0 400 180" width="100%" role="img" aria-label="A front seat from the side: the device lies against the inner side of the seat’s rail, on the part bolted to the floor, held by two zip ties around the rail." style={{ display: 'block' }}>
-                  <rect x="10" y="150" width="380" height="20" rx="4" style={{ fill: 'var(--line)' }} />
-                  <path d="M286 104L318 18a10 10 0 0 1 12-6l8 3a10 10 0 0 1 6 12l-30 86z" strokeWidth="2" style={{ fill: 'var(--surface)', stroke: 'var(--line-strong)' }} />
-                  <rect x="64" y="72" width="246" height="46" rx="18" strokeWidth="2" style={{ fill: 'var(--surface)', stroke: 'var(--line-strong)' }} />
-                  <rect x="104" y="116" width="12" height="22" style={{ fill: 'var(--line-strong)' }} />
-                  <rect x="262" y="116" width="12" height="22" style={{ fill: 'var(--line-strong)' }} />
-                  <rect x="56" y="134" width="290" height="16" rx="3" style={{ fill: 'var(--line-strong)' }} />
-                  <circle cx="74" cy="142" r="4" style={{ fill: 'var(--ink-faint)' }} />
-                  <circle cx="328" cy="142" r="4" style={{ fill: 'var(--ink-faint)' }} />
-                  <rect x="150" y="128" width="78" height="28" rx="5" style={{ fill: 'var(--accent)' }} />
-                  <rect x="164" y="124" width="6" height="36" rx="2" style={{ fill: 'var(--ink)' }} />
-                  <rect x="208" y="124" width="6" height="36" rx="2" style={{ fill: 'var(--ink)' }} />
-                  <g transform="translate(240 112)">
-                    <circle r="12" style={{ fill: 'var(--accent)' }} />
-                    <path d="M-5 0.5l3.5 3.5L5.5-4" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--on-accent)' }} />
-                  </g>
-                </svg>
-              </figure>
-              <Dots items={RAIL_RULES} />
-            </section>
-            <section aria-labelledby={`${uid}-floor`} className="card roomy spot-card">
-              <div className="spot-head">
-                <h2 id={`${uid}-floor`} className="screen-title">
-                  On the floor
-                </h2>
-                <span className="badge">Also good</span>
-              </div>
-              <figure className="spot-figure">
-                <svg viewBox="0 0 400 180" width="100%" role="img" aria-label="A front footwell from above: the device on the floor beside the tunnel, wedged against the mat, with a weight on it." style={{ display: 'block' }}>
-                  <rect x="10" y="10" width="380" height="160" rx="20" strokeWidth="2" style={{ fill: 'var(--ground-soft)', stroke: 'var(--line-strong)' }} />
-                  <path d="M10 30a20 20 0 0 1 20-20h52v160H30a20 20 0 0 1-20-20z" style={{ fill: 'var(--line-strong)' }} />
-                  <rect x="134" y="28" width="230" height="124" rx="14" strokeWidth="2" style={{ fill: 'var(--line)', stroke: 'var(--line-strong)' }} />
-                  <rect x="92" y="54" width="38" height="72" rx="6" style={{ fill: 'var(--accent)' }} />
-                  <rect x="86" y="74" width="50" height="32" rx="9" style={{ fill: 'var(--ink-faint)' }} />
-                  <g transform="translate(146 44)">
-                    <circle r="12" style={{ fill: 'var(--accent)' }} />
-                    <path d="M-5 0.5l3.5 3.5L5.5-4" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--on-accent)' }} />
-                  </g>
-                </svg>
-              </figure>
-              <Dots items={FLOOR_RULES} />
-            </section>
-            <p className="alert never">
-              <svg className="mark" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9.5" />
-                <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" />
-              </svg>
-              <span>{SPOT_NEVER}</span>
-            </p>
-          </>
-        ) : (
-          <>
-            <section aria-label="The road test" className="card roomy">
-              <p className="band">
-                <svg className="mark" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11.5V4.5a1.5 1.5 0 0 1 3 0V11.5M14 11.5V5.5a1.5 1.5 0 0 1 3 0V13M17 11a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.3 15a1.6 1.6 0 0 1 2.6-1.8L8 14.5" />
-                </svg>
-                <span>Never touch the device while moving.</span>
-              </p>
-              <div className="tips">
-                <Dots
-                  items={DRIVE_TIPS.map(([lead, rest]) => (
-                    <>
-                      <strong>{lead}</strong> {rest}
-                    </>
-                  ))}
-                />
-              </div>
-            </section>
-            <section aria-labelledby={`${uid}-parked`} className="card roomy parked">
-              <div className="parked-head">
-                <span aria-hidden="true" className="ask-icon">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
-                    <path d="M9.5 17V7.5h3.2a3 3 0 0 1 0 6H9.5" />
-                  </svg>
-                </span>
-                <h2 id={`${uid}-parked`} className="screen-title">
-                  At the end, parked
-                </h2>
-              </div>
-              <ol className="numbers">
-                {PARKED_STEPS.map((s, i) => (
-                  <Numbered key={s} n={i + 1}>
-                    <span className="shrink">{s}</span>
-                  </Numbered>
-                ))}
-              </ol>
-            </section>
-          </>
-        )}
-        <button
-          type="button"
-          className="big start"
-          disabled={view.busy}
-          onClick={() => act(!last ? { type: 'guideNext' } : guide.from === 'start' ? { type: 'guideStart' } : { type: 'closeGuide' })}
-        >
-          {!last ? 'Next' : guide.from === 'start' ? 'Start' : 'Done'}
-        </button>
+      <main className="cards">
+        <section aria-label="Get ready" className="card send">
+          <Switch label="Get ready before each recording" on={view.getReady} onTurn={() => act({ type: 'toggleGetReady' })} />
+        </section>
+        <section aria-label="Keep each drive" className="card send">
+          <Switch label="Keep each drive" on={view.keep} onTurn={() => act({ type: 'toggleKeep' })} />
+          <p className="lead">{keepLine(view.keep)}</p>
+        </section>
+        <PrivacyLink view={view} act={act} />
       </main>
     </>
   );
@@ -1082,7 +1371,7 @@ function ReadingScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           )}
           <p className="lead">{driveLine(now.state, now.state === 'waiting' && now.busy)}</p>
         </section>
-        <section aria-label="Meanwhile" className="card meanwhile">
+        <section aria-label="While you wait" className="card meanwhile">
           <p className="lead">{driveMeanwhile(now.state)}</p>
           <button type="button" className="second" onClick={() => act({ type: 'back' })}>
             Back to Recordings
@@ -1112,21 +1401,20 @@ function Stars({ stars, size, label }: { stars: number; size: number; label?: st
   );
 }
 
-/** The answers that apply to this drive, worst first (B34). */
-function listed(view: View): AnswerReading[] {
-  const r = view.results;
-  return r && !('unreadable' in r) ? orderAnswers(r.answers) : [];
+/** The open drive once it is read, and not where there is a reason it can't be. */
+function driveRead(view: View): DriveReading | null {
+  return view.results && !('unreadable' in view.results) ? view.results : null;
 }
 
 /** B34: a drive's results as answers, worst first, or why there are none. Nothing here hands out the recording (B47). */
 function ResultsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   const uid = useId();
   const rd = view.results;
-  const answers = listed(view);
-  const layout = rd && !('unreadable' in rd) ? rd.layout : 'rear';
+  const read = driveRead(view);
+  const answers = read ? orderAnswers(read.answers) : [];
   return (
     <>
-      <header className="bar back-bar">
+      <header className="bar back-bar of-results">
         <button type="button" className="round" aria-label="Back" onClick={() => act({ type: 'back' })}>
           <BackArrow />
         </button>
@@ -1147,26 +1435,33 @@ function ResultsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
         {allAtFive(answers) && (
           <section className="card all-five">
             <Stars stars={5} size={18} label="5 of 5 stars" />
-            <h2 className="screen-title tall">All at five stars: nothing found to fix.</h2>
+            <h2 className="screen-title tall">{ALL_AT_FIVE}</h2>
           </section>
         )}
-        {answers.length > 0 && (
+        {read && answers.length > 0 && (
           <section aria-labelledby={`${uid}-ans`} className="card answers">
             <h2 id={`${uid}-ans`} className="card-title">
               Worst first
             </h2>
-            {answers.map((a) => (
-              <button key={a.key} type="button" className="answer-row" aria-label={`${answerName(a.key, layout)}, ${starsLabel(a.stars)}`} onClick={() => act({ type: 'openAnswer', key: a.key })}>
-                <span className="answer-name">{answerName(a.key, layout)}</span>
-                <span className="answer-end">
-                  {a.stars != null ? <Stars stars={a.stars} size={18} /> : <span className="not-checked">Not checked</span>}
-                  <Chevron />
-                </span>
-              </button>
-            ))}
+            {answers.map((a) => {
+              const name = answerName(a, carOf(read));
+              const forAll = forAllFour(a, read) && FOR_ALL.row;
+              return (
+                <button key={answerId(a)} type="button" className="answer-row" aria-label={[name, forAll, starsLabel(a.stars)].filter(Boolean).join(', ')} onClick={() => act({ type: 'openAnswer', id: answerId(a) })}>
+                  <span className="answer-name">
+                    {name}
+                    {forAll && <span className="answer-of">{forAll}</span>}
+                  </span>
+                  <span className="answer-end">
+                    {a.stars != null ? <Stars stars={a.stars} size={18} /> : <span className="not-checked">Not checked</span>}
+                    <Chevron />
+                  </span>
+                </button>
+              );
+            })}
           </section>
         )}
-        {rd && !('unreadable' in rd) && (
+        {read && (
           <>
             <button type="button" className="how-link" onClick={() => act({ type: 'openHow' })}>
               How it was read
@@ -1180,42 +1475,66 @@ function ResultsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   );
 }
 
+/** B58: what the axle ratio was read as, or that it wasn't, with the way to the vehicle's form while it is still saved. */
+function RatioNote({ a, read, view, act }: { a: AnswerReading; read: DriveReading; view: View; act: (t: Tap) => void }) {
+  const note = ratioNote(a, read);
+  const vehicle = view.drivenOn;
+  if (!note) return null;
+  return (
+    <section aria-label="The axle ratio" className="ratio-note">
+      <p>
+        <Info />
+        <span className="shrink">{note}</span>
+      </p>
+      {vehicle && (
+        <button type="button" className="second" onClick={() => act({ type: 'openRatio', id: vehicle })}>
+          {ratioWay(read)}
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** B34, B35: an answer opened, to its causes and its chart through the drive. */
 function AnswerScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   const uid = useId();
-  const rd = view.results;
-  const a = listed(view).find((x) => x.key === view.flow.answer);
-  const layout = rd && !('unreadable' in rd) ? rd.layout : 'rear';
-  const seconds = rd && !('unreadable' in rd) ? rd.seconds : 0;
+  const read = driveRead(view);
+  const a = read?.answers.find((x) => answerId(x) === view.flow.answer);
+  const why = a && a.stars == null ? notCheckedText(a) : null;
+  const forAll = a && read ? forAllFour(a, read) : null;
   return (
     <>
       <header className="bar back-bar">
         <button type="button" className="round" aria-label="Back" onClick={() => act({ type: 'back' })}>
           <BackArrow />
         </button>
-        <h1 className="screen-title grow">{a ? answerName(a.key, layout) : ''}</h1>
+        <h1 className="screen-title grow">{a && read ? answerName(a, carOf(read)) : ''}</h1>
       </header>
-      {a && (
+      {a && read && (
         <main className="cards">
           <ExampleNote view={view} />
           <section aria-label="Likely causes" className="card causes">
             {a.stars != null ? <Stars stars={a.stars} size={22} label={starsLabel(a.stars)} /> : <span className="not-checked">Not checked</span>}
-            <p className="causes-text">{answerCauses(a.key, layout)}</p>
-            {a.stars == null && <p className="lead">{notCheckedText(a.why)}</p>}
+            <p className="causes-text">{answerCauses(a, carOf(read))}</p>
+            {why && <p className="lead">{why}</p>}
+            {forAll && <p className="lead">{FOR_ALL.opened[forAll]}</p>}
           </section>
-          {a.stars != null && a.chart && seconds > 0 && <ChartCard uid={uid} a={{ ...a, chart: a.chart }} view={view} act={act} seconds={seconds} />}
+          <RatioNote a={a} read={read} view={view} act={act} />
+          <ChartCard uid={uid} a={a} view={view} act={act} seconds={read.seconds} />
         </main>
       )}
     </>
   );
 }
 
-function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReading & { chart: Chart }; view: View; act: (t: Tap) => void; seconds: number }) {
-  const c = chartModel(a, view.flow.chartView, view.flow.touchAt, seconds);
+function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReading; view: View; act: (t: Tap) => void; seconds: number }) {
+  const c = chartModel(a, view.flow.chartView, view.flow.touchAt, seconds, view.textScale);
+  if (!c) return null;
+  const { timeAt } = c;
   const tap = (e: MouseEvent<HTMLDivElement>) => {
-    if (!c.timeView) return;
+    if (!timeAt) return;
     const box = e.currentTarget.getBoundingClientRect();
-    act({ type: 'touch', at: seconds * Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) });
+    act({ type: 'touch', at: timeAt(Math.min(1, Math.max(0, (e.clientX - box.left) / box.width))) });
   };
   return (
     <section aria-labelledby={`${uid}-chart`} className="card chart">
@@ -1223,20 +1542,13 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
         Through the drive
       </h2>
       {c.views.length > 1 && (
-        <div role="radiogroup" aria-labelledby={`${uid}-chart`} className="tiles two">
-          {c.views.map((k) => {
-            const on = (k === 'time') === c.timeView;
-            const label = k === 'time' ? 'Time' : 'Speed';
-            return (
-              <label key={k} className={on ? 'tile on' : 'tile'}>
-                <input type="radio" name={`${uid}-view`} aria-label={label} checked={on} onChange={() => act({ type: 'chartView', view: k })} />
-                <span>{label}</span>
-              </label>
-            );
-          })}
+        <div role="radiogroup" aria-labelledby={`${uid}-chart`} className="chart-views">
+          {c.views.map((k) => (
+            <Tile key={k} name={`${uid}-view`} label={VIEWS[k].label} on={k === c.view} onPick={() => act({ type: 'chartView', view: k })} />
+          ))}
         </div>
       )}
-      {c.timeView && (
+      {c.readout && (
         <p aria-live="polite" className={c.touched ? 'readout touched' : 'readout'}>
           {c.touched ? <strong>{c.readout}</strong> : c.readout}
         </p>
@@ -1254,18 +1566,16 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
               </span>
             ))}
           </div>
-          <div className={c.timeView ? 'plot-area touchable' : 'plot-area'} onClick={tap}>
+          <div className={timeAt ? 'plot-area touchable' : 'plot-area'} onClick={tap}>
             {c.bands.map((b) => (
-              <span key={b.stars} className="plot-band" style={{ bottom: b.bottom, height: b.height, background: b.bg }} />
+              <span key={b.stars} className="plot-band" style={{ left: c.ratedFrom ?? 0, bottom: b.bottom, height: b.height, background: b.bg }} />
             ))}
-            {c.stops.map((p, i) => (
-              <span key={i} className="plot-stop" style={{ left: p.left, width: p.width }} />
-            ))}
+            {c.ratedFrom && <span className="plot-light" style={{ width: c.ratedFrom }} />}
             <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" className="plot-svg">
               <path d={c.path} fill="none" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="plot-line" />
             </svg>
             {c.dots.map((d, i) => (
-              <span key={i} className="plot-dot" style={{ left: d.x, bottom: d.y }} />
+              <span key={i} className={`plot-dot ${d.kind}`} style={{ left: d.x, bottom: d.y }} />
             ))}
             {c.touched && (
               <>
@@ -1300,7 +1610,17 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
             ))}
           </div>
         </div>
+        {c.ratedFrom && (
+          <div className="plot-row plot-sides">
+            <span className="band-stars-gap" />
+            <div>
+              <span style={{ width: c.ratedFrom }}>{EFFORT_SIDES.light}</span>
+              <span>{EFFORT_SIDES.rated}</span>
+            </div>
+          </div>
+        )}
       </div>
+      {c.axisNote && <p className="gap-note">{c.axisNote}</p>}
       {c.gapNote && <p className="gap-note">{c.gapNote}</p>}
     </section>
   );
@@ -1309,7 +1629,7 @@ function ChartCard({ uid, a, view, act, seconds }: { uid: string; a: AnswerReadi
 /** B20, B32: How it was read, with where the device rode. */
 function HowScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   const uid = useId();
-  const rd = view.results && !('unreadable' in view.results) ? view.results : null;
+  const rd = driveRead(view);
   return (
     <>
       <header className="bar back-bar">
@@ -1323,11 +1643,13 @@ function HowScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           <ExampleNote view={view} />
           <section className="card">
             <dl className="how">
-              <div>
-                <dt>Tire</dt>
-                <dd>{tireText(rd.tire)}</dd>
-                <dd className="from">{tireFrom(rd.tire)}</dd>
-              </div>
+              {tiresRead(rd).map((t, i) => (
+                <div key={t.name} className={i ? 'ruled' : undefined}>
+                  <dt>{t.name}</dt>
+                  <dd>{t.turns}</dd>
+                  <dd className="from">{t.from}</dd>
+                </div>
+              ))}
               {rd.axle && (
                 <div className="ruled">
                   <dt>Axle ratio</dt>
@@ -1336,7 +1658,7 @@ function HowScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
                 </div>
               )}
               <div className="ruled">
-                <dt>The device</dt>
+                <dt>Device position</dt>
                 <dd>{spotText(rd.spot)}</dd>
                 {spotFrom(rd.spot) && <dd className="from">{spotFrom(rd.spot)}</dd>}
               </div>
@@ -1347,7 +1669,7 @@ function HowScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               <h2 id={`${uid}-found`} className="card-title">
                 Stages found
               </h2>
-              <p className="from muted">Times from the start of the recording.</p>
+              <p className="from muted">Times are counted from the start of the recording.</p>
             </div>
             {stagesFound(rd).map((st) => (
               <div key={st.name} className="found">
@@ -1361,7 +1683,7 @@ function HowScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
             ))}
           </section>
           <section className="card close">
-            <h2 className="card-title">Too close to tell apart on this vehicle</h2>
+            <h2 className="card-title">Vibrations too close to separate on this vehicle</h2>
             <p className="lead">{tooCloseText(rd.tooClose)}</p>
           </section>
         </main>

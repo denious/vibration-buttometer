@@ -6,7 +6,9 @@
  */
 import { act } from 'react';
 
+import { toFix } from '../form.ts';
 import type { View } from '../Phone.tsx';
+import { FIRST_SCREENS } from '../opening.ts';
 import { loadGarage } from '../vehicles.ts';
 import { type Circumstances, Device } from './phone.ts';
 
@@ -40,10 +42,12 @@ export interface Place {
   heading: string;
   said: string[];
   exits: Exit[];
-  /** The controls seen here held back, such as a Start with no place chosen. */
+  /** The controls seen here held back, such as a Next with no spot chosen. */
   waiting: Set<string>;
   /** The controls with no name a screen reader can read. */
   unnamed: Set<string>;
+  /** On a form, the first answer still to give or put right, or 'whole'; null elsewhere. */
+  toCome: string | null;
 }
 
 interface Known {
@@ -76,7 +80,7 @@ const FAR = 150;
 /** What opening the app costs, in presses: a place further on foot than by its own presses from the start is gone to afresh. */
 const OPENING_COSTS = 4;
 /** The check screen's controls that lead to nothing a drive has to do with. */
-const NOT_THE_DRIVES = ['Vehicles', 'Settings', 'Start', 'How to run the test', 'See an example result'];
+const NOT_THE_DRIVES = ['Vehicles', 'Settings', 'Record a drive', 'Instructions', 'See an example result'];
 
 /**
  * What earlier walks found of each control, by its place and kind: whether it has ever done more than change the page
@@ -107,7 +111,9 @@ export async function walk(is: Circumstances, stage: Stage, leads: Leads = new M
     for (const said of seen.said) if (!here.place.said.includes(said)) here.place.said.push(said);
     if (here.place.name === AGAIN) return here;
     for (const t of here.todo) if (path.length < t.path.length && onward(t.control)) t.path = [...path];
+    const sameForm = here.place.toCome === null ? [] : [...known.values()].filter((k) => k !== here && k.place.name === here.place.name);
     for (const c of controlsOf(page)) {
+      if (sameForm.some((k) => k.kinds.has(c.kind) && (c.name !== 'Save' || k.place.toCome !== 'whole')) && !furthers(c, here.place.toCome!)) continue;
       if (c.waits) here.place.waiting.add(c.kind);
       if (c.el && !nameOf(c.el)) here.place.unnamed.add(c.name || c.el.outerHTML.slice(0, 80));
       if (is.drivesOnly && NOT_THE_DRIVES.includes(c.kind)) continue;
@@ -144,7 +150,7 @@ export async function walk(is: Circumstances, stage: Stage, leads: Leads = new M
     if (!next && idle < 25 && path.length < FAR) {
       const on = toward(here);
       if (on && on.far <= left.t.path.length + OPENING_COSTS) {
-        await press(on.first, device, page, stage);
+        await tap(on.first, device, page, stage);
         path.push(on.first);
         here = look();
         idle++;
@@ -153,7 +159,7 @@ export async function walk(is: Circumstances, stage: Stage, leads: Leads = new M
     }
     if (!next || path.length >= FAR) {
       await open();
-      for (const control of left.t.path) await press(control, device, page, stage);
+      for (const control of left.t.path) await tap(control, device, page, stage);
       path = [...left.t.path];
       here = look();
       if (here !== left.k) throw new Error(`On ${is.name}: the same presses (${path.join(', ')}) led to ${here.place.key} and not to ${left.k.place.key}`);
@@ -170,29 +176,47 @@ export async function walk(is: Circumstances, stage: Stage, leads: Leads = new M
   for (const { place } of known.values()) {
     for (const e of place.exits) {
       const on = `${place.name} · ${e.kind}`;
-      leads.set(on, leads.get(on) || e.to !== place || !e.did || e.asked.length > 0);
+      // A form filled in further is still that form.
+      const onward = place.toCome !== null ? e.to.name !== place.name : e.to !== place;
+      leads.set(on, leads.get(on) || onward || !e.did || e.asked.length > 0);
     }
   }
   await stage.close();
   return [...known.values()].map((k) => k.place);
 }
 
-/** One press, as a finger does it: the control takes the cursor, and what comes of it is waited for. */
+/**
+ * Whether a control pressed before on a form is worth another press on it filled in further or less: the answer to
+ * come, Save once nothing is, and the ways out. All the others do here what they did there.
+ */
+function furthers(c: Control, toCome: string): boolean {
+  if (c.el instanceof HTMLInputElement) return !!c.el.closest(`[data-field$="-${toCome}"]`);
+  return c.name !== 'Save' || toCome === 'whole';
+}
+
+/** One press, and what came of it. */
 async function press(name: string, device: Device, page: HTMLElement, stage: Stage): Promise<{ did: boolean; asked: string[] }> {
+  // The cursor goes there first, so that its move alone isn't taken for something the control did.
+  controlsOf(page).find((x) => x.name === name)?.el?.focus();
+  const before = shownOn(page);
+  const asked = device.did.length;
+  await tap(name, device, page, stage);
+  return { did: device.did.length > asked || shownOn(page) !== before, asked: device.did.slice(asked) };
+}
+
+/** A press as a finger does it, on the way to somewhere: the control takes the cursor, and what comes of it is waited for. */
+async function tap(name: string, device: Device, page: HTMLElement, stage: Stage): Promise<void> {
   const c = controlsOf(page).find((x) => x.name === name);
   if (!c) throw new Error(`On ${device.is.name}: nothing here is called ${name}`);
   c.el?.focus();
-  const before = shownOn(page);
-  const asked = device.did.length;
   await act(async () => {
     if (name === PHONE_BACK) device.fire('backButton');
     else if (name === AWAY) device.fire('resume');
     else if (c.el instanceof HTMLInputElement && c.el.type === 'text') type(c.el, device);
-    else if (c.el?.classList.contains('touchable')) touch(c.el, device);
+    else if (c.el?.classList.contains('touchable')) touch(c.el);
     else c.el!.click();
   });
   await settled(device, stage);
-  return { did: shownOn(page) !== before || device.did.length > asked, asked: device.did.slice(asked) };
 }
 
 /** Waits until the device has answered all it will and the screen has stopped changing. */
@@ -215,16 +239,28 @@ function shownOn(page: HTMLElement): string {
 
 /** An answer typed in an empty box; a full one is emptied. Each name is another vehicle's. */
 function type(input: HTMLInputElement, device: Device): void {
-  const typed: Record<string, string> = { 'Tire size': 'LT265/70R17', 'Axle ratio': '3.42', Cylinders: '6' };
-  const value = input.value ? '' : (typed[saidBy(input)] ?? `Test car ${++device.touches}`);
+  const typed: Record<string, string> = {
+    'Axle ratio': '3.42', 'Rear axle ratio': '2.47', Cylinders: '6',
+    'Width, in millimeters': '265', 'Sidewall height, as a percent of the width': '50', 'Wheel diameter, in inches': '20', 'Tire height, in inches': '33', 'Width, in inches': '12.50',
+  };
+  const value = input.value ? '' : (typed[saidBy(input).replace(/^(Front|Rear): /, '')] ?? `Test car ${++device.touches}`);
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-/** A touch on a chart, each somewhere else along it. A page that isn't shown gives it no size, so it gets one. */
-function touch(el: HTMLElement, device: Device): void {
+/**
+ * A touch on a chart, at its start or at its end, whichever is farther from the last one, so that it takes another
+ * point. The brakings or pulls of a chart by g may all lie in one half of it. A page that isn't shown gives it no
+ * size, so it gets one.
+ */
+function touch(el: HTMLElement): void {
   el.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
-  el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: (++device.touches * 37) % 300 }));
+  const plot = el.closest('.plot') ?? el;
+  const along = (x: Element) => parseFloat((x as HTMLElement).style.left);
+  const last = plot.querySelector('.plot-rule');
+  const ends = [...plot.querySelectorAll('.plot-dot')].map(along);
+  const middle = ends.length ? (Math.min(...ends) + Math.max(...ends)) / 2 : 50;
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: last && along(last) > middle ? 0 : 300 }));
 }
 
 /** The name Android's accessibility tree is sure to get: an input's own, since a label alone left a switch with none. A chart to touch is a picture, named as one. */
@@ -262,11 +298,17 @@ function kindOf(el: HTMLElement, said: string): string {
   if (is('vehicle-edit')) return 'A vehicle’s row';
   if (is('vehicle-remove')) return 'Remove, on a row';
   if (is('answer-row')) return 'An answer’s row';
-  if (is('guide-tab')) return said.replace(/^\d/, '');
+  if (el.closest('.parts')) return 'Vehicle parts';
+  if (el.closest('.size')) return 'A tire size’s boxes';
+  // The rear axle's on all-wheel drive.
+  if (/axle ratio$/i.test(said) && el instanceof HTMLInputElement) return 'Axle ratio';
+  if (el.closest('.ratio-note')) return 'Enter the axle ratio';
   if (el instanceof HTMLInputElement && el.type === 'radio') {
     if (el.closest('.picks')) return 'A vehicle';
+    if (el.closest('.chart-views')) return 'A view of the chart';
     const group = el.closest('fieldset, [role="radiogroup"]');
-    return group?.querySelector('legend')?.textContent ?? 'Time or Speed';
+    const title = group?.querySelector('legend') ?? group?.querySelector('.field-label');
+    return (group?.getAttribute('aria-label') ?? title?.textContent ?? said).replace(/Required$/, '');
   }
   return said;
 }
@@ -276,7 +318,7 @@ function placeOf(view: View | null, page: HTMLElement, device: Device): Place {
   const texts = (selector: string) => [...page.querySelectorAll(selector)].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim());
   const heading = texts('[role="dialog"] h2')[0] ?? texts('h1')[0] ?? '';
   const said = [...texts('h1, h2, [role="alert"], [role="status"], .alert, .row-state, .rec-plain, .lead, .readout')];
-  const at = (name: string, ...more: unknown[]): Place => ({ name, key: [name, ...more.filter((m) => m !== null && m !== undefined && m !== false && m !== '')].join(' · '), view, heading, said, exits: [], waiting: new Set(), unnamed: new Set() });
+  const at = (name: string, ...more: unknown[]): Place => ({ name, key: [name, ...more.filter((m) => m !== null && m !== undefined && m !== false && m !== '')].join(' · '), view, heading, said, exits: [], waiting: new Set(), unnamed: new Set(), toCome: null });
   if (device.did.at(-1) === 'reloads') return at(AGAIN);
   if (!view) return at('Something went wrong', device.is.recording && 'while recording', texts('.address')[0]);
   const { flow: f, garage } = view;
@@ -284,45 +326,56 @@ function placeOf(view: View | null, page: HTMLElement, device: Device): Place {
   const mail = view.noMail && page.querySelector('.address') ? 'no mail app' : null;
   const recording = !!view.status?.recording;
   const rows = view.list.some((r) => !r.recording) ? 'with recordings' : 'no recordings';
-  const filled = f.form && (f.form.answers.name.trim() ? 'named' : 'no name');
-  const opened = { vehicles: 'from Vehicles', pick: 'from the pick', start: 'from Start' };
-  const storage = device.storage;
+  // The first answer still to give or put right: a form is filled in one after another, and only a whole one is saved.
+  const fix = f.form && toFix(f.form.answers, garage.vehicles, f.form.id ?? '');
+  const filled = f.form && (fix ? `${[fix.at.field, fix.at.box].filter((x) => x !== null).join(' ')} to come` : 'whole');
+  const opened = { vehicles: 'from Vehicles', pick: 'from the pick', start: 'from Record a drive', answer: 'from an answer' };
   // A vehicle the device couldn't keep is gone at the next open.
-  const kept = loadGarage(storage).vehicles.length === garage.vehicles.length;
-  const first = storage.getItem('buttometer.guide') ? null : 'the guide to come';
+  const kept = loadGarage(device.storage).vehicles.length === garage.vehicles.length;
   const asks = !device.allowed && 'location to be asked for';
+  const ready = !view.getReady && 'no Get ready';
+  const before = [f.pickSpot ? 'a spot chosen' : 'no spot yet', asks, ready, f.startError, mail, view.busy && 'busy'];
   switch (f.sheet) {
     case 'pick':
-      return at('Which vehicle is this drive on?', f.pickSpot ? 'a place chosen' : 'no place yet', first, asks, view.busy && 'busy');
+      return at('Choose the vehicle', ...before, page.querySelector('.last-tap') && 'the last tap');
+    case 'ready':
+      return at('Get ready', ...before);
     case 'delete':
       return at('Delete this recording?', recording && 'while recording', view.busy && 'busy');
     case 'remove':
-      return at(f.screen === 'form' ? 'Remove the vehicle?, from its form' : 'Remove the vehicle?, from Vehicles', f.failed);
+      return at(f.form ? 'Remove the vehicle?, from its form' : 'Remove the vehicle?, from Vehicles', f.form && opened[f.form.from], f.failed);
   }
-  const example = f.example && 'the example';
+  const example = f.example && `the example, from ${f.example}`;
+  const views = texts('.chart-views label').join(', ');
   switch (f.screen) {
     case 'first':
-      return at('Why the app asks for location, at the first open');
+      return at(`The first screens, ${f.page} of ${FIRST_SCREENS.length}`);
+    case 'understand':
+      return at(f.understand.alone ? 'Your responsibility, alone' : 'Your responsibility, after the first screens', f.understand.ticked && 'ticked', f.understand.refused && 'refused', !f.understand.alone && `from ${f.page}`);
+    case 'instructions':
+      return at('Instructions');
     case 'location':
-      return at('Why the app asks for location, at Start', view.busy && 'busy');
-    case 'sending':
-      return at('Each drive is sent, at the first open', view.keep ? 'kept' : 'not kept', f.failed);
+      return at('Location access is required', f.locationError, ready, view.busy && 'busy');
     case 'settings':
-      return at('Settings', view.keep ? 'kept' : 'not kept', f.failed);
+      return at('Settings', view.keep ? 'kept' : 'not kept', ready, f.failed);
     case 'check':
-      return at(recording ? 'The check screen, recording' : 'The check screen', saved, rows, f.startError, f.listNote, f.failed, view.listFailed && 'no list', mail, !recording && first, !kept && 'not kept');
+      return at(recording ? 'The check screen, recording' : 'The check screen', saved, rows, f.notNow && 'not now', f.listNote, f.failed, view.listFailed && 'no list', mail, !recording && asks, !recording && ready, !kept && 'not kept');
     case 'vehicles':
       return at('Vehicles', saved);
-    case 'form':
-      return at(f.form!.mode === 'edit' ? 'Edit the vehicle' : `Add a vehicle, ${opened[f.form!.from]}`, filled, f.failed);
-    case 'guide':
-      return at(`How to run the test, ${f.guide!.from === 'start' ? 'from Start' : 'from its link'}`, `page ${f.guide!.page}`, f.guide!.from === 'start' && asks, view.busy && 'busy');
+    case 'form': {
+      const { mode, from } = f.form!;
+      const name = mode === 'add' ? `Add a vehicle, ${opened[from]}` : from === 'vehicles' ? 'Edit the vehicle' : `Edit the vehicle, ${opened[from]}`;
+      return { ...at(name, filled, f.failed), toCome: fix ? fix.at.field : 'whole' };
+    }
     case 'reading':
       return at('A drive on its way', texts('[role="status"]')[0], texts('.lead')[0]);
-    case 'results':
-      return at('Results', example, view.results && 'unreadable' in view.results && view.results.unreadable, page.querySelector('.all-five') && 'all at five', mail);
+    case 'results': {
+      const read = view.results && 'answers' in view.results ? view.results : null;
+      const ratio = read?.answers.some((a) => a.why === 'ratio') && (view.drivenOn ? 'no ratio' : 'no ratio, its vehicle removed');
+      return at('Results', example, view.results && 'unreadable' in view.results && view.results.unreadable, page.querySelector('.all-five') && 'all at five', read?.tires && 'two sizes', ratio, mail);
+    }
     case 'answer':
-      return at('An answer', example, page.querySelector('.plot') ? 'with a chart' : 'not checked', page.querySelectorAll('.chart input').length > 0 && `by ${f.chartView}`, f.touchAt !== null && 'touched');
+      return at('An answer', example, views || (page.querySelector('.plot') ? 'one chart' : 'no chart'), views && `by ${f.chartView}`, page.querySelector('.ratio-note button') && 'a ratio to enter', page.querySelector('.ratio-note') && 'a ratio’s note', f.touchAt !== null && 'touched');
     case 'how':
       return at('How it was read', example);
   }

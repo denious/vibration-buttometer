@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { keepLine, keepOn, payloadOf, SEND_LEAD, SENT, setKeep } from './sending.ts';
+import { keepLine, keepOn, payloadOf, SENT_NOTES, setKeep } from './sending.ts';
 import type { KeyStore } from './vehicles.ts';
 
 const store = (): KeyStore & { map: Map<string, string> } => {
@@ -36,18 +36,14 @@ describe('the switch that keeps a drive (B39)', () => {
   });
 
   it('says what happens to a drive either way, and never that nothing is sent', () => {
-    expect(keepLine(true, 'first')).toBe('On: after it’s read, the drive is kept as diagnostics, to improve how drives are read. You can turn this off here or in Settings.');
-    expect(keepLine(true, 'settings')).not.toContain('Settings');
-    expect(keepLine(false, 'first')).toBe(keepLine(false, 'settings'));
-    expect(keepLine(false, 'settings')).toMatch(/^Off: once the drive is read, its recording is deleted/);
-    expect(SEND_LEAD.settings).toContain('Each drive is sent');
+    expect(keepLine(true)).toBe('On: each drive is kept on the server as diagnostics, to improve how drives are read.');
+    expect(keepLine(false)).toBe('Off: each recording is deleted from the server once it is read, and each result once this device has it.');
   });
 });
 
 describe('sending each drive', () => {
-  it('names every note that is sent in what the screens say is sent', () => {
-    expect(SENT).toHaveLength(4);
-    for (const word of ['system’s version', 'transmission', 'where the device was', 'any error']) expect(SENT.join(' ')).toContain(word);
+  it('sends these notes and no others: one added here is a change to what is sent, and to what the privacy policy says of it', () => {
+    expect(SENT_NOTES).toEqual(['format', 'app', 'phone', 'sensor', 'profile', 'source', 'progress', 'error', 'end']);
   });
 
   it('sends the recording with the notes that reading it needs, and drops any other', () => {

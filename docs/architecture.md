@@ -8,9 +8,9 @@ As few as there are separate jobs. Dependencies point inward: the app uses the r
 
 | Module | Job | Never does | Written in | Tested by |
 |---|---|---|---|---|
-| `format`: the contracts | The recording format's reader, the vehicle's profile, a drive's result and the server's calls | No sensor, screen, file or network call | TypeScript | The recorder's own example, and the example answers |
+| `format`: the contracts | The recording format's reader, the vehicle's profile with the parts it can have and its tire sizes, a drive's result and the server's calls | No sensor, screen, file or network call | TypeScript | The recorder's own example, and the example answers |
 | `recorder`: collection | Samples at the phone's top rate with GPS speed beside them; keeps going with the screen off; writes the recording format; reports rate, GPS and gaps to the check screen | No math beyond counting samples, and no screens | Kotlin on Android; Swift on iPhone later; one TypeScript interface over both | Its Kotlin tests, its example read back by the format's reader, and the check screen's numbers on real drives |
-| `app`: the shell | The questions, the phone's placement, the road test's guide, the result screens; keeps vehicles, recordings and results on the phone; sends each drive and fetches its answer | Never reads a drive, and never touches the samples while recording | TypeScript and React, as web screens inside the native app | Its logic in Node; each screen state against its design board in the browser; whole road tests on a phone |
+| `app`: the shell | The first screens, the vehicle's questions, the steps before a recording, the result screens; keeps vehicles, recordings and results on the phone; sends each drive and fetches its answer | Never reads a drive, and never touches the samples while recording | TypeScript and React, as web screens inside the native app | Its logic in Node; each screen state against its design board in the browser; whole road tests on a phone |
 
 The recorder writes the file itself, in native code, as the samples arrive. The screens only start it, stop it and read its status, so a slow or sleeping screen never costs a sample. The files are in the storage only the app can reach, out of backups, and nothing in the app opens, copies or exports one.
 
@@ -45,11 +45,11 @@ Every failure is drawn by the design, with its words, its place and its way out,
 
 | Kind | Where its words are |
 |---|---|
-| Start refused, a recording deleted or gone | The recorder's own sentences, let through by their codes (`app/src/faults.ts`) |
-| A vehicle's answer refused | `app/src/vehicles.ts` |
-| A recording that ended early | `app/src/screen.ts` |
+| A recording that can't start, a Stop, the list, a Save, a link, a screen that fails to draw, a device too old | `app/src/errors.ts`, the design's `ERRORS` word for word. The recorder's codes pick the sentence (`app/src/faults.ts`), and its own words go to the log |
+| Location refused, or only approximate | `app/src/opening.ts` |
+| A vehicle's answer refused | `app/src/form.ts` |
+| A recording deleted or gone, or one that ended early | `app/src/screen.ts` |
 | A drive not sent, or not read | `app/src/way.ts` |
-| Anything else: a Start, a Stop, the list, a Save, a link, a screen that fails to draw, a device too old | `app/src/errors.ts`, the design's `ERRORS` word for word |
 
 Where the owner can't fix it, Report it opens the device's mail app with the failure's name and the app's version, and nothing else. The device's web view has to be as new as `app/capacitor.config.ts` says, which the build aims at too; an older one gets `app/public/too-old.html`, plain enough to draw there.
 

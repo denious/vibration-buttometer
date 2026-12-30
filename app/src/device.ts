@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { Reader } from './reader.ts';
 import { ANSWER_KEYS } from './results.ts';
 import { NO_SERVER, type Server, serverAt, standIn } from './server.ts';
+import { loadGarage, recordingNote, vehicleOf } from './vehicles.ts';
 
 /** A refusal in the recorder's own words and code, which the screen shows as it is (faults.ts). */
 function gone(): Error {
@@ -33,8 +34,13 @@ async function server(): Promise<Server> {
   const address = import.meta.env.VITE_SERVER as string | undefined;
   if (address) return serverAt(address, ANSWER_KEYS);
   if (import.meta.env.DEV && !Capacitor.isNativePlatform()) {
-    const example = (await import('../../fixtures/answers/pickup.json')).default as unknown as Extract<DriveAnswer, { state: 'read' }>;
-    return standIn(example);
+    const answers = await Promise.all([import('../../fixtures/answers/pickup.json'), import('../../fixtures/answers/two-sizes.json'), import('../../fixtures/answers/no-ratio.json')]);
+    const [pickup, twoSizes, noRatio] = answers.map((a) => a.default as unknown as Extract<DriveAnswer, { state: 'read' }>);
+    // The example nearest the vehicle the drive was on, so that each kind of answer can be seen.
+    return standIn((id) => {
+      const on = vehicleOf(recordingNote(localStorage, `${id}.csv`), loadGarage(localStorage).vehicles);
+      return on?.driveshaft && on.axle == null ? noRatio : on?.tireRear ? twoSizes : pickup;
+    });
   }
   return NO_SERVER;
 }
