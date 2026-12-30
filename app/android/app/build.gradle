@@ -58,4 +58,10 @@ dependencies {
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }
 
+// The libraries a release ships, each with its version, are written down in gradle.lockfile, and the list of their
+// licenses is made from it (scripts/notices.mjs). A release that would ship others stops until both are made again.
+configurations.matching { it.name == 'releaseRuntimeClasspath' }.configureEach {
+    resolutionStrategy.activateDependencyLocking()
+}
+
 apply from: 'capacitor.build.gradle'

@@ -5,12 +5,8 @@ import {
   byLastUse,
   chosenVehicle,
   GARAGE_KEY,
-  keepNotesFor,
   type KeyStore,
   loadGarage,
-  noteRecording,
-  RECORDINGS_KEY,
-  recordingNote,
   saveGarage,
   startOptions,
   vehicleOf,
@@ -24,7 +20,7 @@ const ROGUE: Vehicle = { id: 'r', name: '2016 Nissan Rogue', layout: 'awd', powe
 
 function memory(): KeyStore & { map: Map<string, string> } {
   const map = new Map<string, string>();
-  return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) };
+  return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
 }
 
 group('the garage', () => {
@@ -91,26 +87,11 @@ group('a recording’s start', () => {
     expect(startOptions({ vehicles: [ROGUE], chosen: null })).toEqual({});
   });
 
-  it('is noted on the phone with the vehicle and the time', () => {
-    const store = memory();
-    expect(recordingNote(store, 'a.csv')).toBeUndefined();
-    noteRecording(store, 'a.csv', ROGUE, 1000);
-    noteRecording(store, 'b.csv', SILVERADO, 2000);
-    const b = { vehicle: '2004 Chevy Silverado', vehicleId: 's', startedAt: 2000 };
-    expect([recordingNote(store, 'a.csv'), recordingNote(store, 'b.csv'), recordingNote(store, 'c.csv')]).toEqual([{ vehicle: '2016 Nissan Rogue', vehicleId: 'r', startedAt: 1000 }, b, undefined]);
-    keepNotesFor(store, ['b.csv', 'c.csv']);
-    expect([recordingNote(store, 'a.csv'), recordingNote(store, 'b.csv')]).toEqual([undefined, b]);
-    for (const saved of ['not json', '[1]', '{"b.csv":{"vehicle":3,"startedAt":1}}']) {
-      store.map.set(RECORDINGS_KEY, saved);
-      expect(recordingNote(store, 'b.csv')).toBeUndefined();
-    }
-  });
-
-  it('leads back to its vehicle under a new name, by the name on an older note, and nowhere once it is removed (B58)', () => {
+  it('leads back to its vehicle under a new name, by the name on an older drive, and nowhere once it is removed (B58)', () => {
     const renamed = { ...ROGUE, name: 'Family car' };
-    expect(vehicleOf({ vehicle: ROGUE.name, vehicleId: 'r', startedAt: 1 }, [SILVERADO, renamed])).toBe(renamed);
-    expect(vehicleOf({ vehicle: SILVERADO.name, startedAt: 1 }, [SILVERADO, renamed])).toBe(SILVERADO);
-    expect(vehicleOf({ vehicle: ROGUE.name, vehicleId: 'r', startedAt: 1 }, [SILVERADO])).toBeNull();
+    expect(vehicleOf({ vehicle: ROGUE.name, vehicleId: 'r' }, [SILVERADO, renamed])).toBe(renamed);
+    expect(vehicleOf({ vehicle: SILVERADO.name }, [SILVERADO, renamed])).toBe(SILVERADO);
+    expect(vehicleOf({ vehicle: ROGUE.name, vehicleId: 'r' }, [SILVERADO])).toBeNull();
     expect(vehicleOf(undefined, [SILVERADO])).toBeNull();
   });
 });

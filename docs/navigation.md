@@ -23,13 +23,16 @@ flowchart TD
   alone["Your responsibility, alone"] -->|Continue| check
   check -->|Vehicles| vehicles["Vehicles"]
   check -->|Settings| settings["Settings"]
+  settings -->|Open-source licenses| licenses["Open-source licenses"]
+  licenses -->|a library| license["A library and its license"]
   check -->|Instructions| instructions["Instructions"]
   instructions -->|See an example result| results
   check -->|Record a drive, no vehicle saved| addstart["Add a vehicle, from Record a drive"]
   check -->|Record a drive| pick["Choose the vehicle"]
   check -->|a row, See an example result| results
   check -->|a row, no result yet| reading["A drive on its way"]
-  check -->|Delete, on a row| delete["Delete this recording?"]
+  check -->|a row, its result can't be read off the device| broken["Something went wrong"]
+  check -->|Delete, on a row| delete["Delete this drive?"]
   addstart -->|Save| pick
   pick -->|Add a vehicle| addpick["Add a vehicle, from the pick"]
   addpick -->|Save| pick
@@ -96,16 +99,17 @@ flowchart TD
 | The check screen, recording | Stop | stays | It couldn't be stopped: it says so, and the recording goes on |
 | The check screen / The check screen, recording | Vehicles | Vehicles | |
 | The check screen / The check screen, recording | Settings | Settings | |
-| The check screen / The check screen, recording | A recording’s row | Results | The result is in, or there can't be one, and why |
-| The check screen / The check screen, recording | A recording’s row | A drive on its way | There is no result yet; a drive that wasn't sent or read goes again |
-| The check screen / The check screen, recording | A recording’s row | stays | The recording is gone from the device: the list says so |
-| The check screen / The check screen, recording | Delete, on a row | Delete this recording? | |
+| The check screen / The check screen, recording | A drive’s row | Results | The result is in, or there can't be one, and why |
+| The check screen / The check screen, recording | A drive’s row | A drive on its way | There is no result yet; a drive that wasn't sent or read goes again |
+| The check screen / The check screen, recording | A drive’s row | stays | Its recording is gone from the device: the list says so |
+| The check screen | A drive’s row | Something went wrong | The device can't read its own copy of the result. Nothing is lost by it |
+| The check screen / The check screen, recording | Delete, on a row | Delete this drive? | |
 | The check screen / The check screen, recording | Try again | stays | The list couldn't be shown |
 | The check screen / The check screen, recording | Report it | the device’s mail app | Under a Stop or a list that failed |
 | The check screen, recording | Report it | stays | There is no mail app: the address takes its place |
 | The check screen / The check screen, recording | The phone’s Back | leaves the app | |
-| Delete this recording? | Delete it | The check screen | One that couldn't be deleted is still listed, and the list says so |
-| Delete this recording? | Keep it / The phone’s Back | The check screen | |
+| Delete this drive? | Delete it | The check screen | One that couldn't be deleted is still listed, and the list says so |
+| Delete this drive? | Keep it / The phone’s Back | The check screen | |
 
 ### From Record a drive to a recording
 
@@ -117,7 +121,7 @@ The last tap before a recording is always Start recording: on Get ready, or on t
 | Add a vehicle, from Record a drive | Cancel / The phone’s Back | The check screen | |
 | Choose the vehicle | A vehicle / Choose where the device goes | stays | The last button waits for a place |
 | Choose the vehicle | Add a vehicle | Add a vehicle, from the pick | |
-| Choose the vehicle | Next | Edit the vehicle, from the pick | The vehicle was saved before an answer was required, such as its tire size |
+| Choose the vehicle | Next | Edit the vehicle, from the pick | The vehicle was saved before an answer was required, such as its tire size. With Get ready turned off, Next stands where Start recording does |
 | Choose the vehicle | Next | Location access is required | The device is about to ask for location |
 | Choose the vehicle | Next | Get ready | |
 | Choose the vehicle / Get ready | Start recording | The check screen, recording | |
@@ -140,7 +144,7 @@ The last tap before a recording is always Start recording: on Get ready, or on t
 
 | On | Press | Leads to | When |
 |---|---|---|---|
-| A drive on its way | Back / Back to Recordings / The phone’s Back | The check screen | The drive goes on |
+| A drive on its way | Back / Back to Drives / The phone’s Back | The check screen | The drive goes on |
 | Results | An answer’s row | An answer | |
 | Results | Report it | the device’s mail app | The recording couldn't be opened |
 | Results | Report it | stays | There is no mail app: the address takes its place |
@@ -177,7 +181,11 @@ The last tap before a recording is always Start recording: on Get ready, or on t
 | Settings | Get ready before each recording / Keep each drive | stays | The switch turns |
 | Settings | Privacy policy | the device’s browser | |
 | Settings | Privacy policy | stays | There is no browser: the address shows under it |
+| Settings | Open-source licenses | Open-source licenses | At its top |
 | Settings | Back / The phone’s Back | The check screen | |
+| Open-source licenses | A library’s row | A library and its license | |
+| Open-source licenses | Back / The phone’s Back | Settings | |
+| A library and its license | Back / The phone’s Back | Open-source licenses | Where the list was left |
 
 ### When a screen can't be drawn
 

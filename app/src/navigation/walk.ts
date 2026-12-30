@@ -293,7 +293,8 @@ function controlsOf(page: HTMLElement): Control[] {
 /** What the map calls a control: one name for the same control on each of many rows. */
 function kindOf(el: HTMLElement, said: string): string {
   const is = (...names: string[]) => names.some((n) => el.classList.contains(n));
-  if (is('rec-open')) return 'A recording’s row';
+  if (is('rec-open')) return 'A drive’s row';
+  if (is('library')) return 'A library’s row';
   if (is('row-delete')) return 'Delete, on a row';
   if (is('vehicle-edit')) return 'A vehicle’s row';
   if (is('vehicle-remove')) return 'Remove, on a row';
@@ -320,12 +321,12 @@ function placeOf(view: View | null, page: HTMLElement, device: Device): Place {
   const said = [...texts('h1, h2, [role="alert"], [role="status"], .alert, .row-state, .rec-plain, .lead, .readout')];
   const at = (name: string, ...more: unknown[]): Place => ({ name, key: [name, ...more.filter((m) => m !== null && m !== undefined && m !== false && m !== '')].join(' · '), view, heading, said, exits: [], waiting: new Set(), unnamed: new Set(), toCome: null });
   if (device.did.at(-1) === 'reloads') return at(AGAIN);
-  if (!view) return at('Something went wrong', device.is.recording && 'while recording', texts('.address')[0]);
+  if (!view || page.querySelector('.broken')) return at('Something went wrong', device.is.recording && 'while recording', texts('.address')[0]);
   const { flow: f, garage } = view;
   const saved = garage.vehicles.length ? 'with a vehicle' : 'no vehicle';
   const mail = view.noMail && page.querySelector('.address') ? 'no mail app' : null;
   const recording = !!view.status?.recording;
-  const rows = view.list.some((r) => !r.recording) ? 'with recordings' : 'no recordings';
+  const rows = view.list.some((r) => !r.recording) ? 'with drives' : 'no drives';
   // The first answer still to give or put right: a form is filled in one after another, and only a whole one is saved.
   const fix = f.form && toFix(f.form.answers, garage.vehicles, f.form.id ?? '');
   const filled = f.form && (fix ? `${[fix.at.field, fix.at.box].filter((x) => x !== null).join(' ')} to come` : 'whole');
@@ -337,11 +338,12 @@ function placeOf(view: View | null, page: HTMLElement, device: Device): Place {
   const before = [f.pickSpot ? 'a spot chosen' : 'no spot yet', asks, ready, f.startError, mail, view.busy && 'busy'];
   switch (f.sheet) {
     case 'pick':
-      return at('Choose the vehicle', ...before, page.querySelector('.last-tap') && 'the last tap');
+      // B74: with Next in its place, the line over Start recording leaves only its room.
+      return at('Choose the vehicle', ...before, page.querySelector('.last-tap p:not(.room)') && 'the last tap');
     case 'ready':
       return at('Get ready', ...before);
     case 'delete':
-      return at('Delete this recording?', recording && 'while recording', view.busy && 'busy');
+      return at('Delete this drive?', recording && 'while recording', view.busy && 'busy');
     case 'remove':
       return at(f.form ? 'Remove the vehicle?, from its form' : 'Remove the vehicle?, from Vehicles', f.form && opened[f.form.from], f.failed);
   }
@@ -358,6 +360,10 @@ function placeOf(view: View | null, page: HTMLElement, device: Device): Place {
       return at('Location access is required', f.locationError, ready, view.busy && 'busy');
     case 'settings':
       return at('Settings', view.keep ? 'kept' : 'not kept', ready, f.failed);
+    case 'licenses':
+      return at('Open-source licenses');
+    case 'license':
+      return at('A library and its license');
     case 'check':
       return at(recording ? 'The check screen, recording' : 'The check screen', saved, rows, f.notNow && 'not now', f.listNote, f.failed, view.listFailed && 'no list', mail, !recording && asks, !recording && ready, !kept && 'not kept');
     case 'vehicles':

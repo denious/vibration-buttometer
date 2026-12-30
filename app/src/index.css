@@ -63,8 +63,6 @@ dd {
   font-size: calc(var(--text-body) * var(--fs));
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
-  /* Under Android's status and navigation bars when the app draws edge to edge. */
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   box-sizing: border-box;
 }
 
@@ -158,8 +156,12 @@ dd {
   gap: var(--space-2xl);
 }
 
-.card.recordings {
+.card.drives {
   padding: var(--space-3xl) var(--space-3xl) var(--space-2xl);
+}
+/* One empty line of the small text, where the words or the first row will stand (B75) */
+.list-unknown {
+  height: calc(1.45 * var(--text-small) * var(--ts));
 }
 
 .card-title {
@@ -367,7 +369,7 @@ dd {
   border-radius: var(--radius-full);
 }
 
-/* The recordings list */
+/* The list of drives */
 .row {
   display: flex;
   flex-direction: column;
@@ -795,7 +797,7 @@ legend.field-label {
 .sheet {
   background: var(--surface);
   border-radius: var(--radius-card) var(--radius-card) 0 0;
-  padding: var(--space-lg) var(--space-3xl) calc(var(--space-3xl) + env(safe-area-inset-bottom));
+  padding: var(--space-lg) var(--space-3xl) var(--space-3xl);
   display: flex;
   flex-direction: column;
   gap: var(--space-2xl);
@@ -870,6 +872,10 @@ legend.field-label {
   border-left: 4px solid var(--warn);
   font-weight: var(--weight-semibold);
 }
+/* Its room alone, over Next (B74) */
+.last-tap p.room {
+  visibility: hidden;
+}
 
 .grip {
   flex: none;
@@ -919,8 +925,10 @@ legend.field-label {
   background: var(--surface);
 }
 
+/* The second pixel of the border is drawn inside it, so that a pick moves nothing (B74). */
 .pick.on {
-  border: 2px solid var(--accent);
+  border: 1px solid var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
   background: var(--accent-tint);
 }
 
@@ -1479,14 +1487,67 @@ figure {
   font-size: calc(var(--text-body) * var(--fs));
   font-weight: var(--weight-semibold);
 }
-.spot-held {
+/* As wide as the others' border, so that a pick moves no word (B74) */
+.spot .tile.on {
+  border-width: 1px;
+}
+
+/* Settings (B39, B49), a link that leaves the app (B43), and one to a page of the app (B73) */
+.out svg {
+  flex: none;
+}
+.link.out,
+.link.in {
+  text-align: left;
+}
+/* An address that stands whole on a line where it fits (B76) */
+.whole {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* The libraries in the app, and one with its license (B73) */
+.card.libraries {
+  padding: var(--space-2xs) var(--space-2xl) var(--space-2xs) var(--space-3xl);
+  gap: 0;
+}
+.library {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-lg) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+}
+.library:first-child {
+  border-top: 0;
+}
+.library-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+.library-name {
+  font-size: calc(var(--text-body) * var(--fs));
+  font-weight: var(--weight-semibold);
+}
+.library-line {
   font-size: calc(var(--text-small) * var(--fs));
   color: var(--ink-soft);
 }
-
-/* Settings (B39, B49), and a link that leaves the app (B43) */
-.out svg {
-  flex: none;
+.card.notice {
+  padding: var(--space-2xl) var(--space-3xl);
+  gap: var(--space-2xs);
+}
+.card.notice p,
+.card.license p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .card.send {
   padding: var(--space-2xl) var(--space-3xl);

@@ -31,7 +31,7 @@ describe('the recorder’s refusals, in the screens’ own words', () => {
     expect([codeOf(raw), codeOf(null), codeOf(refusal('NO_SPACE'))]).toEqual(['', '', 'NO_SPACE']);
   });
 
-  it('a recording already gone says that', () => {
-    expect(LIST_NOTES[listNote(refusal('NO_RECORDING'))]).toBe('That recording was already deleted from this device.');
+  it('a drive already gone says that', () => {
+    expect(LIST_NOTES[listNote(refusal('NO_RECORDING'))]).toBe('That drive was already deleted from this device.');
   });
 });

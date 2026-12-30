@@ -1,3 +1,5 @@
+import type { PluginListenerHandle } from '@capacitor/core';
+
 /** What the phone's accelerometer delivered while it was read at its fastest. */
 export interface RateReading {
   /** The sensor's name and maker, as the phone reports them; empty where there is none. */
@@ -65,7 +67,53 @@ export interface RecordingEntry {
   failure?: 'space';
 }
 
+/**
+ * Where a finished recording has got to on its way to the server. The native side sends it, with the app open or
+ * closed and the device locked, and writes down each step before it takes it, so a stop at any moment loses nothing.
+ */
+export interface DriveSending {
+  file: string;
+  /**
+   * `waiting`: not gone yet, and it goes by itself. `sending`: on its way now. `sent`: the server has it.
+   * `refused`: the server won't take it. `unopened`: its recording couldn't be opened. The last two go again only by `send`.
+   */
+  state: 'waiting' | 'sending' | 'sent' | 'refused' | 'unopened';
+  /** With `waiting`: no signal, a server that isn't taking drives now, or one that no longer speaks to an app this old. */
+  why?: 'signal' | 'busy' | 'too-old';
+  /** With `sending`: how much of it has gone, 0 to 1. */
+  share?: number;
+}
+
 export interface RecorderPlugin {
+  /**
+   * What sending goes by, kept on the native side so that it holds with the app closed: the server's address, null for
+   * a build that has none, and whether drives may be kept. Said at every open and at each change of the switch. A
+   * drive goes under the switch as it stands when its upload begins.
+   */
+  setSending(options: { address: string | null; keep: boolean }): Promise<void>;
+  /**
+   * Sends a finished recording, or sends it again. One that has just ended goes without being asked for. `id` is the
+   * drive's ID on the server, for a recording whose name isn't one. Resolves once it is written down as to be sent.
+   * Rejects with `NO_RECORDING`, with `RECORDING` for the one in progress, with `NO_ID` where neither the name nor `id`
+   * is one, and with `WRITE_FAILED`.
+   */
+  send(options: { file: string; id?: string }): Promise<void>;
+  /** Every drive the native side has sent or is to send, until its result is kept or it is deleted. */
+  sendings(): Promise<{ drives: DriveSending[] }>;
+  /** Says `sendings` again at every change while the app is open; a share changes by whole percents. */
+  addListener(event: 'sendings', listener: (now: { drives: DriveSending[] }) => void): Promise<PluginListenerHandle>;
+  /**
+   * Keeps a drive's result, `text`, in the app's own files, and reads it back. Only then is the recording deleted,
+   * in a store build; a development build keeps every one. Rejects with `WRITE_FAILED`, the recording untouched.
+   */
+  keepResult(options: { file: string; text: string }): Promise<{ recording: 'deleted' | 'kept' }>;
+  /** A kept result as it was given, or null where there is none. */
+  result(options: { file: string }): Promise<{ text: string | null }>;
+  /**
+   * Deletes all the device holds of a drive for good: its recording, its result and what is known of its sending, which
+   * stops if it is under way. Refuses the recording in progress, and rejects with `NO_RECORDING` where there is nothing.
+   */
+  deleteDrive(options: { file: string }): Promise<void>;
   /**
    * Starts recording, asking for location first. Rejects if one is already running, without precise
    * location, with location switched off, or with less free space than a recording at its limit needs.
@@ -83,8 +131,6 @@ export interface RecorderPlugin {
    * name, `value` one line of JSON. Refuses the recording in progress.
    */
   addNote(options: { file: string; key: string; value: string }): Promise<void>;
-  /** Deletes a finished recording from the phone for good. Refuses the recording in progress. */
-  deleteRecording(options: { file: string }): Promise<void>;
   /** Whether precise location is allowed, without asking for it; anything but `granted` means Start asks. */
   checkPermissions(): Promise<{ location: string }>;
   /**

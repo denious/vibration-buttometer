@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Sending a finished recording. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Sending it once there is a network: from Android 14 on a job can't wait for one without this. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- No RECEIVE_BOOT_COMPLETED: after a restart of the device, what still waits goes at the app's next open. -->
     <!-- No POST_NOTIFICATIONS: the service's notice shows under quick settings' active apps without it. -->
 
     <application>
@@ -15,5 +20,9 @@
             android:name="com.ouspenski.buttometer.recorder.RecorderService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <service
+            android:name="com.ouspenski.buttometer.recorder.SendingJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

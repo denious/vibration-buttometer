@@ -1,5 +1,6 @@
 package com.ouspenski.buttometer.recorder
 
+import android.content.pm.ApplicationInfo
 import java.io.File
 import java.security.SecureRandom
 
@@ -18,10 +19,16 @@ object Recordings {
      * The recording named [name] in [dir], or null for any name that isn't a `.csv` file directly in
      * the folder: a path, `..`, or a file that isn't there.
      */
-    fun find(dir: File, name: String): File? {
-        val f = File(dir, name)
-        return if (name.isNotEmpty() && name == f.name && name.endsWith(".csv") && f.isFile) f else null
-    }
+    fun find(dir: File, name: String): File? = File(dir, name).takeIf { named(name) && it.isFile }
+
+    /** Whether [name] can be a recording's: a `.csv` file's, with no folder before it. */
+    fun named(name: String): Boolean = name.endsWith(".csv") && name == File(name).name
+
+    /**
+     * Whether a build keeps every recording for good, by its application's flags: one that can be debugged does, and
+     * one made for a store deletes each once its result is kept. The kind of build decides it, and no switch.
+     */
+    fun keptBy(applicationFlags: Int): Boolean = applicationFlags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     /**
      * Moves every recording from [from] to [to], each copied whole beside its place, then put in it, and only then
@@ -51,12 +58,5 @@ object Recordings {
                 failed(f.name, e)
             }
         }
-    }
-
-    /** Deletes a finished recording. Refuses the one [running] and any name [find] refuses. */
-    fun delete(dir: File, name: String, running: String?): Deleted {
-        val f = find(dir, name) ?: return Deleted.NO_RECORDING
-        if (name == running) return Deleted.RECORDING
-        return if (f.delete()) Deleted.DELETED else Deleted.FAILED
     }
 }

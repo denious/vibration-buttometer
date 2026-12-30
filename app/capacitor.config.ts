@@ -8,6 +8,8 @@ const config = {
   // that says what to update (design blocker B48).
   android: { minWebViewVersion: 111 },
   server: { errorPath: 'too-old.html' },
+  // What index.html says of the viewport, known before the page has loaded, so that its first frame doesn't move.
+  plugins: { SystemBars: { initialViewportFitValueHint: 'cover' } },
 } satisfies CapacitorConfig;
 
 export default config;

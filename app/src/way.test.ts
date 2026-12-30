@@ -1,34 +1,35 @@
-import type { Results } from '@buttometer/format';
 import { describe, expect, it } from 'vitest';
 
 import type { Drive } from './drives.ts';
+import { OLDEST_DRAWN } from './kept.ts';
 import { driveHeading, driveLine, driveMeanwhile, isOver, type Live, percentSent, rowState, unreadableText, unreadableTitle, type Way, wayOf } from './way.ts';
 
-const drive = (change: Partial<Drive>): Drive => ({ id: 'a0'.repeat(16), state: 'to-send', keep: true, ...change });
-const ANSWERS = { answers: [] } as unknown as Results;
+const drive = (change: Partial<Drive>): Drive => ({ id: 'a0'.repeat(16), vehicle: '2016 Nissan Rogue', startedAt: 1, state: 'to-send', ...change });
+const read = (change: Partial<Drive>) => drive({ state: 'in', shape: OLDEST_DRAWN, ...change });
 
 describe('where a drive has got to (design blocker B40)', () => {
   it('is what the phone keeps of it, with the app just opened', () => {
-    expect(wayOf(drive({}), null, undefined)).toEqual({ state: 'waiting' });
-    expect(wayOf(drive({ state: 'sent' }), null, undefined)).toEqual({ state: 'reading' });
-    expect(wayOf(drive({ state: 'in' }), ANSWERS, undefined)).toEqual({ state: 'in' });
-    expect(wayOf(drive({ state: 'in', isNew: true }), ANSWERS, undefined)).toEqual({ state: 'in', isNew: true });
-    expect(wayOf(drive({ state: 'in' }), { unreadable: 'gps' }, undefined)).toEqual({ state: 'in', unreadable: 'gps' });
-    expect(wayOf(drive({ refused: true }), null, undefined)).toEqual({ state: 'failed' });
+    expect(wayOf(drive({}), undefined)).toEqual({ state: 'waiting' });
+    expect(wayOf(drive({ state: 'sent' }), undefined)).toEqual({ state: 'reading' });
+    expect(wayOf(read({}), undefined)).toEqual({ state: 'in' });
+    expect(wayOf(read({ isNew: true }), undefined)).toEqual({ state: 'in', isNew: true });
+    expect(wayOf(read({ unreadable: 'gps' }), undefined)).toEqual({ state: 'in', unreadable: 'gps' });
+    expect(wayOf(drive({ refused: true }), undefined)).toEqual({ state: 'failed' });
   });
 
   it('is why it wasn’t sent, where its recording couldn’t be opened, until its row is tapped (B48)', () => {
-    expect(wayOf(drive({ unopened: true }), null, { state: 'waiting' })).toEqual({ state: 'open' });
+    expect(wayOf(drive({ unopened: true }), { state: 'waiting' })).toEqual({ state: 'open' });
     expect(isOver({ state: 'open' })).toBe(true);
   });
 
-  it('with results this app can’t draw any more, it goes again', () => {
-    expect(wayOf(drive({ state: 'in' }), null, undefined)).toEqual({ state: 'waiting' });
+  it('with a result from before the ones this app draws, it goes again', () => {
+    expect(wayOf(read({ shape: OLDEST_DRAWN - 1 }), undefined)).toEqual({ state: 'waiting' });
+    expect(wayOf(read({ shape: undefined }), undefined)).toEqual({ state: 'waiting' });
   });
 
   it('is what the reader says while it is on its way, but never over why it wasn’t read', () => {
-    expect(wayOf(drive({}), null, { state: 'sending', share: 0.5 })).toEqual({ state: 'sending', share: 0.5 });
-    expect(wayOf(drive({ refused: true }), null, { state: 'waiting' })).toEqual({ state: 'failed' });
+    expect(wayOf(drive({}), { state: 'sending', share: 0.5 })).toEqual({ state: 'sending', share: 0.5 });
+    expect(wayOf(drive({ refused: true }), { state: 'waiting' })).toEqual({ state: 'failed' });
   });
 
   it('is over once there is something to open', () => {
@@ -77,6 +78,6 @@ describe('what its screen says', () => {
     expect(unreadableTitle('ours')).toBe('This drive wasn’t read');
     expect(unreadableTitle('short')).toBe('This drive can’t be read');
     expect(new Set((['gps', 'short', 'vehicle', 'ours'] as const).map(unreadableText)).size).toBe(4);
-    expect(unreadableText('ours')).toContain('Tap it in Recordings');
+    expect(unreadableText('ours')).toContain('Tap it in Drives');
   });
 });

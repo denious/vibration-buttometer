@@ -10,7 +10,9 @@ A drive is known by its ID: the recording's own random name, 32 hex digits. It b
 | `GET /v1/drives/{id}` | Asks for the answer. The request is held until there is one, up to 25 s; with `?hold=no` it is answered as things stand | 200 with the answer, or 202 while it is still being read |
 | `DELETE /v1/drives/{id}` | Says the phone has what it came for. A drive that isn't kept is deleted; a kept one stays, and this ID no longer leads to it | 204 |
 
-The app sends and asks on every open, on coming back to the front and once there is a signal again. The drive on screen is asked for with three held requests; every other drive, and that one after its three, is asked about as things stand, every 30 s while the app is in front. One drive that can't go for want of a signal, a server that isn't taking any, or an app too old stops the rest until the next round, so a phone with many drives waiting makes one try and not one each.
+A drive is sent by itself once its recording ends, with the app open or closed, or once there is a network ([how](architecture.md#sending-with-the-app-closed)). The request says nothing about the phone beside the recording: its `User-Agent` is `vibration-buttometer`. One drive that can't go for want of a signal, a server that isn't taking any, or an app too old stops the rest until the next round, so a phone with many drives waiting makes one try and not one each. A round comes when a recording ends, when the network is back, when the time the server gave is over, and when the app is opened or comes back to the front; after a try that failed on the network, each one comes later than the last.
+
+The app asks for the answers on every open, on coming back to the front and once there is a signal again. The drive on screen is asked for with three held requests; every other drive, and that one after its three, is asked about as things stand, every 30 s while the app is in front.
 
 A phone that never says so loses nothing by it: the server does the same by itself within 48 hours. Asked about a drive after that, it answers `not-here`, and the app sends the drive again.
 
@@ -40,14 +42,16 @@ A phone that never says so loses nothing by it: the server does the same by itse
 | Status | `error` | What the app does |
 |---|---|---|
 | 400 | `not-a-recording` | Says the drive wasn't read, which is ours to look at, and sends it again only when its row is tapped |
-| 404 | `not-here` | Sends the drive, or sends it again |
+| 404 | `not-here` | Asked about: sends the drive, or sends it again. Said to a drive being sent, it is as a 429 |
 | 405 | `no-such-call` | As a 400 |
 | 410 | `app-too-old`: this version of the address is no longer served | Says the app needs updating. Nothing on the phone is lost: the drives are read after the update |
 | 411 | `no-length` | As a 400 |
 | 413 | `too-large` | As a 400 |
-| 429 | `later`: the day's ceiling, or too many at once. `Retry-After` says when to try again, in seconds | Says the server isn't taking drives now, sends nothing until then (a minute, where it doesn't say), and then goes on by itself |
+| 429 | `later`: the day's ceiling, or too many at once. `Retry-After` says when to try again, in seconds | Says the server isn't taking drives now, sends nothing until then (a minute, where it doesn't say, and never more than a day), and then goes on by itself, with the app open or closed |
 | 500 | `ours` | As a 429 |
+
+The reason in the body goes before the status. A reason the app doesn't know, or an answer that isn't the server's, such as a redirect, is taken as a 500.
 
 ## How it changes
 
-An app stays on a phone for years, so the server goes on answering the oldest one in use. Parts are only added. The app passes by what it doesn't know: an answer it has no words for is left out, and a state or a reason it doesn't know is taken as not read. `shape` goes up when a part is added that a newer app needs, and results kept on the phone with a lower one are asked for again. So the server is brought up before such an app goes out: after an update the app sends the drives it had read before one ahead of the rest, and where that one comes back with a lower `shape` than it needs, it says the server is unavailable and tries again an hour later. A part taken away, or one whose meaning changes, is a new address beside this one (`/v2/`), and when the old one ends it answers 410.
+An app stays on a phone for years, so the server goes on answering the oldest one in use. Parts are only added. The app passes by what it doesn't know: an answer it has no words for is left out, and a state or a reason it doesn't know is taken as not read. `shape` goes up when a part is added that a newer app needs. A result kept on the phone stays as it is, since its recording is gone: every app from 0.12.0 on draws shape 5 and each one after it. Only a lower one, from an app that kept every recording, is asked for again: the app sends one such drive ahead of the rest. Where an answer comes back with a lower `shape` than the app needs, it says the server is unavailable and tries again an hour later, so the server is brought up before such an app goes out. A part taken away, or one whose meaning changes, is a new address beside this one (`/v2/`), and when the old one ends it answers 410.

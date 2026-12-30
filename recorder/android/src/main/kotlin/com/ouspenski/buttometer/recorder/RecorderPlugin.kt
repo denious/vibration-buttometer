@@ -26,6 +26,7 @@ import com.getcapacitor.annotation.PermissionCallback
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 
 @CapacitorPlugin(
@@ -37,10 +38,9 @@ import java.io.RandomAccessFile
 class RecorderPlugin : Plugin() {
 
     /**
-     * The recordings' folder, in the storage only this app can reach; the web view reads a recording to send it, and
-     * takes files from there and from no other private folder. They were in the app's folder on the shared storage
-     * before, where a USB cable reaches them: whatever is still there moves over the first time the folder is asked
-     * for. Every call comes on the plugins' own thread, so none waits on the screen's.
+     * The recordings' folder, in the storage only this app can reach. They were in the app's folder on the shared
+     * storage before, where a USB cable reaches them: whatever is still there moves over the first time the folder is
+     * asked for. Every call comes on the plugins' own thread, so none waits on the screen's.
      */
     private val dir: File by lazy {
         // The copy an earlier version made to share.
@@ -50,6 +50,107 @@ class RecorderPlugin : Plugin() {
                 Recordings.moveOver(before, here) { name, e -> Logger.error("Recorder", "Couldn't move $name over", e) }
             }
         }
+    }
+
+    /** What sends the recordings and keeps their results, with this page open or not; while it is open it hears every change. */
+    private val sendingHere = lazy {
+        // First of all the recordings are where it looks for them.
+        dir.mkdirs()
+        SendingJob.on(context).also { it.listen(sayDrives) }
+    }
+    private val sending by sendingHere
+    private val sayDrives: () -> Unit = { notifyListeners("sendings", drivesObject()) }
+
+    /** The app is in front again: what waits for a later try gets one now. */
+    override fun handleOnResume() {
+        super.handleOnResume()
+        if (sendingHere.isInitialized()) execute { sending.wake() }
+    }
+
+    override fun handleOnDestroy() {
+        if (sendingHere.isInitialized()) sending.unlisten(sayDrives)
+        super.handleOnDestroy()
+    }
+
+    /** The server's address, or none, and whether drives may be kept; then whatever waits is sent. */
+    @PluginMethod
+    fun setSending(call: PluginCall) {
+        try {
+            sending.set(call.getString("address"), call.getBoolean("keep") ?: false)
+        } catch (e: IOException) {
+            call.reject("The setting couldn't be saved.", "WRITE_FAILED", e)
+            return
+        }
+        call.resolve()
+    }
+
+    /** Sends a finished recording, or sends it again. */
+    @PluginMethod
+    fun send(call: PluginCall) {
+        val asked = try {
+            sending.send(call.getString("file") ?: "", call.getString("id"))
+        } catch (e: IOException) {
+            call.reject("The drive couldn't be written down as to be sent.", "WRITE_FAILED", e)
+            return
+        }
+        when (asked) {
+            Sending.Asked.WAITS -> call.resolve()
+            Sending.Asked.NO_RECORDING -> call.reject("That recording is already gone from this device.", "NO_RECORDING")
+            Sending.Asked.RECORDING -> call.reject("That recording is still running. Stop it first.", "RECORDING")
+            Sending.Asked.NO_ID -> call.reject("A recording whose name isn't an ID needs one: 32 hex digits.", "NO_ID")
+        }
+    }
+
+    /** Every drive sent or to be sent whose result isn't kept yet. */
+    @PluginMethod
+    fun sendings(call: PluginCall) = call.resolve(drivesObject())
+
+    private fun drivesObject(): JSObject {
+        val drives = JSArray()
+        for (told in sending.drives()) {
+            val drive = JSObject().put("file", told.file).put("state", told.state)
+            told.why?.let { drive.put("why", it.word) }
+            told.percent?.let { drive.put("share", it / 100.0) }
+            drives.put(drive)
+        }
+        return JSObject().put("drives", drives)
+    }
+
+    /** Keeps a drive's result, and then, in a store build, deletes its recording. */
+    @PluginMethod
+    fun keepResult(call: PluginCall) {
+        val text = call.getString("text")
+        if (text == null) {
+            call.reject("There is no result to keep.", "WRITE_FAILED")
+            return
+        }
+        val gone = try {
+            sending.keepResult(call.getString("file") ?: "", text)
+        } catch (e: IOException) {
+            call.reject(if (Fault.isOutOfSpace(e)) "The device is too full to keep the result." else "Couldn't keep the result.", "WRITE_FAILED", e)
+            return
+        }
+        call.resolve(JSObject().put("recording", if (gone) "deleted" else "kept"))
+    }
+
+    @PluginMethod
+    fun result(call: PluginCall) {
+        val text = try {
+            sending.result(call.getString("file") ?: "")
+        } catch (e: IOException) {
+            call.reject("Couldn't read the result.", "READ_FAILED", e)
+            return
+        }
+        call.resolve(JSObject().put("text", text ?: JSONObject.NULL))
+    }
+
+    /** Deletes all there is of a drive for good: its recording, its result and what is known of its sending. */
+    @PluginMethod
+    fun deleteDrive(call: PluginCall) = when (sending.delete(call.getString("file") ?: "")) {
+        Recordings.Deleted.DELETED -> call.resolve()
+        Recordings.Deleted.NO_RECORDING -> call.reject("That recording is already gone from this device.", "NO_RECORDING")
+        Recordings.Deleted.RECORDING -> call.reject("That recording is still running. Stop it first.", "RECORDING")
+        Recordings.Deleted.FAILED -> call.reject("Couldn't delete the recording.", "DELETE_FAILED")
     }
 
     /** Starts a recording, asking for location first: GPS speed is half of what a drive needs. */
@@ -219,18 +320,6 @@ class RecorderPlugin : Plugin() {
             return
         }
         call.resolve()
-    }
-
-    /** Deletes a finished recording from the phone for good. Refuses the recording in progress. */
-    @PluginMethod
-    fun deleteRecording(call: PluginCall) {
-        val name = call.getString("file") ?: ""
-        when (Recordings.delete(dir, name, RecorderService.current?.file?.name)) {
-            Recordings.Deleted.DELETED -> call.resolve()
-            Recordings.Deleted.NO_RECORDING -> call.reject("That recording is already gone from this device.", "NO_RECORDING")
-            Recordings.Deleted.RECORDING -> call.reject("That recording is still running. Stop it first.", "RECORDING")
-            Recordings.Deleted.FAILED -> call.reject("Couldn't delete the recording.", "DELETE_FAILED")
-        }
     }
 
     /**

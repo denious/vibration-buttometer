@@ -33,7 +33,12 @@ vi.mock('@capacitor/app', () => ({
     minimizeApp: async () => void now.device.did.push('leaves the app'),
   },
 }));
-vi.mock('../device.ts', () => ({ reader: async () => now.device.reader }));
+vi.mock('../device.ts', () => ({ reader: () => now.device.reader }));
+// Every library's row leads to the same page, so two of them stand for the list.
+vi.mock('../licenses.ts', async (original) => {
+  const real = await original<typeof import('../licenses.ts')>();
+  return { ...real, NOTICES: { ...real.NOTICES, libraries: real.NOTICES.libraries.slice(0, 2) } };
+});
 vi.mock('../flow.ts', async (original) => {
   const real = await original<typeof import('../flow.ts')>();
   const step: typeof real.step = (state, action, env) => {
@@ -98,8 +103,11 @@ const DAYS: readonly Circumstances[] = [
   { name: 'a recording that can’t be stopped', vehicles: 1, recording: true, fails: { stop: FAULT }, drivesOnly: true },
   { name: 'a recording that can’t be stopped, with no mail app', vehicles: 1, recording: true, noMail: true, fails: { stop: FAULT }, drivesOnly: true },
   { name: 'a recording that ended by itself before Stop', vehicles: 1, recording: true, fails: { stop: { code: 'NOT_RECORDING', message: 'Nothing is recording.' } }, drivesOnly: true },
-  { name: 'a full phone with no browser and no mail app', vehicles: 1, rows: ['opened'], full: true, noBrowser: true, noMail: true, fails: { start: FAULT, deleteRecording: { code: 'DELETE_FAILED', message: 'Couldn’t delete the recording.' } } },
-  { name: 'recordings that can’t be listed', vehicles: 1, fails: { list: FAULT } },
+  { name: 'a full phone with no browser and no mail app', vehicles: 1, rows: ['opened'], full: true, noBrowser: true, noMail: true, fails: { start: FAULT, deleteDrive: { code: 'DELETE_FAILED', message: 'Couldn’t delete the recording.' } } },
+  { name: 'an app just updated, whose recordings can’t be listed', vehicles: 1, rows: ['opened'], updated: true, fails: { list: FAULT } },
+  { name: 'an app just updated, with drives read and one waiting', vehicles: 1, rows: ['new', 'not sent', 'gps'], updated: true, drivesOnly: true },
+  { name: 'recordings that can’t be listed, on an app with its own list', vehicles: 1, rows: ['opened'], fails: { list: FAULT }, drivesOnly: true },
+  { name: 'a result that can’t be read off the device', vehicles: 1, rows: ['opened'], fails: { result: FAULT }, drivesOnly: true },
   { name: 'a drive already there when a recording runs', vehicles: 1, rows: ['opened'], recording: true, drivesOnly: true },
   { name: 'no signal', vehicles: 1, rows: ['not sent'], recording: true, server: 'no signal', drivesOnly: true },
   { name: 'a busy server', vehicles: 1, recording: true, server: 'busy', drivesOnly: true },
@@ -108,9 +116,9 @@ const DAYS: readonly Circumstances[] = [
   { name: 'a drive being read', vehicles: 1, recording: true, server: 'reading', drivesOnly: true },
   { name: 'a drive being sent', vehicles: 1, recording: true, server: 'upload under way', drivesOnly: true },
   { name: 'a drive the server couldn’t read', vehicles: 1, rows: ['not read'], recording: true, server: 'fails', drivesOnly: true },
-  { name: 'a recording that can’t be opened', vehicles: 1, rows: ['not opened'], recording: true, text: 'damaged', drivesOnly: true },
-  { name: 'a recording that can’t be opened, with no mail app', vehicles: 1, recording: true, noMail: true, text: 'damaged', drivesOnly: true },
-  { name: 'a recording gone before it was sent', vehicles: 1, rows: ['not read'], recording: true, text: 'gone', drivesOnly: true },
+  { name: 'a recording that can’t be opened', vehicles: 1, rows: ['not opened'], recording: true, file: 'damaged', drivesOnly: true },
+  { name: 'a recording that can’t be opened, with no mail app', vehicles: 1, recording: true, noMail: true, file: 'damaged', drivesOnly: true },
+  { name: 'a recording gone before it was sent', vehicles: 1, rows: ['not read'], recording: true, file: 'gone', drivesOnly: true },
   { name: 'a screen that fails to draw', breaks: true },
   { name: 'a screen that fails to draw while recording, with no mail app', breaks: true, recording: true, noMail: true },
 ];
@@ -235,7 +243,7 @@ describe('nothing is out of reach', () => {
   const said = () => new Set(everywhere().flatMap(({ place }) => place.said));
 
   it('every screen, popup and failure', () => {
-    seen<Screen>({ first: true, understand: true, instructions: true, location: true, settings: true, check: true, vehicles: true, form: true, reading: true, results: true, answer: true }, (v) => v.flow.screen);
+    seen<Screen>({ first: true, understand: true, instructions: true, location: true, settings: true, licenses: true, license: true, check: true, vehicles: true, form: true, reading: true, results: true, answer: true }, (v) => v.flow.screen);
     seen<NonNullable<Sheet>>({ pick: true, ready: true, delete: true, remove: true }, (v) => v.flow.sheet);
     seen<Failed>({ stop: true, save: true, remove: true, browser: true, steps: true }, (v) => v.flow.failed);
     seen<Form['from']>({ vehicles: true, pick: true, start: true, answer: true }, (v) => v.flow.form?.from);
@@ -244,7 +252,7 @@ describe('nothing is out of reach', () => {
 
   it('every move the screens can make', () => {
     const moves: Record<Tap['type'], true> = {
-      firstNext: true, firstBack: true, firstSkip: true, understandTick: true, understandDone: true, understandBack: true, openInstructions: true, openSettings: true, openVehicles: true,
+      firstNext: true, firstBack: true, firstSkip: true, understandTick: true, understandDone: true, understandBack: true, openInstructions: true, openSettings: true, openLicenses: true, openLicense: true, openVehicles: true,
       back: true, toggleGetReady: true, addVehicle: true, editVehicle: true, text: true, drive: true, power: true, part: true, tireBox: true, tireKind: true, twoSizes: true, save: true,
       cancelForm: true, askRemove: true, removeIt: true, cancelSheet: true, start: true, pick: true, pickSpot: true, addFromPick: true, pickNext: true, readyBack: true, allowed: true,
       locationAnswered: true, locationNotNow: true, startRecording: true, started: true, startRefused: true, failed: true, reading: true, read: true, readFailed: true, openResults: true,

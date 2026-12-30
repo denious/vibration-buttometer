@@ -1,9 +1,10 @@
 /**
  * The app's one screen, drawn from a view as the newest design round draws it (its Phone.dc.html): the first open and
- * the page to understand, Instructions, the page on location, Settings, the check screen, the vehicles and their form,
- * a drive on its way, the results as answers, an answer and its charts, and the popups over them. It only draws: what
- * it shows is decided in opening.ts, screen.ts, form.ts, way.ts, results.ts and sending.ts, how it moves in flow.ts,
- * and the recorder's calls in App.tsx. The device's own prompt and browser are the device's.
+ * the page to understand, Instructions, the page on location, Settings, the libraries and their licenses, the check
+ * screen, the vehicles and their form, a drive on its way, the results as answers, an answer and its charts, and the
+ * popups over them. It only draws: what it shows is decided in opening.ts, screen.ts, form.ts, way.ts, results.ts,
+ * licenses.ts and sending.ts, how it moves in flow.ts, and the recorder's calls in App.tsx. The device's own prompt
+ * and browser are the device's.
  */
 import type { AnswerReading, DriveReading, SizeBoxes, Spot } from '@buttometer/format';
 import type { RecorderStatus } from '@buttometer/recorder';
@@ -34,6 +35,7 @@ import {
   SIZE_KINDS,
   vehicleLacks,
 } from './form.ts';
+import { breakAfterMarks, libraryLine, licenseParagraphs, LICENSES_TITLE, type Notices, opensScrolledTo, withAddress } from './licenses.ts';
 import {
   DRIVE_FOR,
   DRIVE_LEAD,
@@ -89,8 +91,10 @@ import {
   lengthText,
   LIST_NOTES,
   type ListRow,
+  listShows,
   liveWarnings,
   opensResults,
+  pickFootRecords,
   pickLeadsTo,
   pickScrollsAsOne,
   recordingLabel,
@@ -112,11 +116,12 @@ export interface View extends State {
   /** The vehicle the recording under way is on. */
   vehicleName: string | null;
   list: ListRow[];
-  /** The recordings couldn't be listed (B48). */
+  /** The drives couldn't be listed (B48). */
   listFailed?: boolean;
+  /** False while the list isn't known yet: nothing is said of it then (B75). */
+  listKnown: boolean;
   /** Nothing on the device opens Report it's message, so its address takes its place (B48). */
   noMail?: boolean;
-  folder: string;
   /** A recorder call under way: Start, Stop and Delete wait for it. */
   busy?: boolean;
   /** The open recording's results (design blocker B20), once read, or the example's (B42). */
@@ -125,6 +130,8 @@ export interface View extends State {
   drivenOn?: string | null;
   /** Whether each drive is kept once it is read (B39). */
   keep: boolean;
+  /** The libraries in the app and their licenses' texts (B73). */
+  notices: Notices;
   /**
    * The text size the design's options are drawn at. On the device it is left out: the web view already draws
    * the text at the system's text size, which is read off the page for what has to grow with it.
@@ -164,14 +171,23 @@ export function Phone({ view: given, act }: { view: View; act: (t: Tap) => void 
     if (body && drawn) setDrawnAt(drawn / body);
   }, []);
   const view: View = { ...given, textScale: given.textScale ?? drawnAt };
-  // Each screen opens at its top, wherever the one before was scrolled to.
-  const at = `${flow.screen} ${flow.page}`;
-  const was = useRef(at);
+  // Each screen opens at its top, wherever the one before was scrolled to; the libraries, back from one, where they were left (B73).
+  const { screen, page: nth } = flow;
+  const was = useRef({ screen, nth });
+  const listLeftAt = useRef(0);
   useLayoutEffect(() => {
-    if (was.current === at) return;
-    was.current = at;
-    window.scrollTo(0, 0);
-  }, [at]);
+    const from = was.current;
+    if (from.screen === screen && from.nth === nth) return;
+    was.current = { screen, nth };
+    const top = opensScrolledTo(from.screen, screen, listLeftAt.current);
+    // The app scrolls in its own frame (bars.css); a page that draws a screen for a check scrolls as a whole.
+    page.current?.scrollTo(0, top);
+    window.scrollTo(0, top);
+  }, [screen, nth]);
+  const openLibrary = (library: string) => {
+    listLeftAt.current = page.current?.scrollTop || window.scrollY;
+    act({ type: 'openLicense', library });
+  };
   return (
     <div ref={page} className="phone" style={scaled(given.textScale, drawnAt)}>
       {flow.screen === 'first' && <FirstScreens view={view} act={act} />}
@@ -179,6 +195,8 @@ export function Phone({ view: given, act }: { view: View; act: (t: Tap) => void 
       {flow.screen === 'instructions' && <InstructionsScreen view={view} act={act} />}
       {flow.screen === 'location' && <LocationScreen view={view} act={act} />}
       {flow.screen === 'settings' && <SettingsScreen view={view} act={act} />}
+      {flow.screen === 'licenses' && <LicensesScreen view={view} act={act} onOpen={openLibrary} />}
+      {flow.screen === 'license' && <LicenseScreen view={view} act={act} />}
       {flow.screen === 'check' && <CheckScreen view={view} act={act} />}
       {flow.screen === 'vehicles' && <VehiclesScreen view={view} act={act} />}
       {flow.screen === 'form' && flow.form && <FormScreen view={view} act={act} />}
@@ -336,6 +354,7 @@ function WhenSaid({ started, length, children }: { started: string | null; lengt
 function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   const s = view.status;
   const recording = !!s?.recording;
+  const shows = listShows(view.list, view.listKnown, !!view.listFailed);
   return (
     <>
       <header className="bar">
@@ -429,9 +448,9 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           )}
         </section>
 
-        <section aria-labelledby="recordings" className="card recordings">
-          <h2 id="recordings" className="card-title">
-            Recordings
+        <section aria-labelledby="drives" aria-busy={shows === 'unknown'} className="card drives">
+          <h2 id="drives" className="card-title">
+            Drives
           </h2>
           {view.flow.listNote && <Alert>{LIST_NOTES[view.flow.listNote]}</Alert>}
           {view.listFailed && (
@@ -443,7 +462,9 @@ function CheckScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
               <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'list' })} />
             </>
           )}
-          {!view.listFailed && view.list.length === 0 && <p className="lead">No recordings</p>}
+          {/* The room of the words or the first row to come, so that nothing under the heading moves. */}
+          {shows === 'unknown' && <div aria-hidden="true" className="list-unknown" />}
+          {shows === 'none' && <p className="lead">No drives</p>}
           {view.list.filter((r) => !view.listFailed || r.recording).map((r) => {
             const end = endLine(r);
             return (
@@ -586,10 +607,23 @@ function bringIntoView(uid: string, at: Place) {
 
 const inputId = (uid: string, field: Field, box: number | null = null) => `${uid}-${field}${box == null ? '' : `-${box}`}`;
 
+/**
+ * B74: a tap on a vehicle or a place that is scrolled half out of view. Left to itself, the browser scrolls the list to
+ * the radio button as it takes the focus, under the finger; here it takes the focus where it is, and is then tapped
+ * itself.
+ */
+function tapInPlace(e: MouseEvent<HTMLLabelElement>) {
+  const radio = e.currentTarget.querySelector('input')!;
+  if (e.target === radio) return;
+  e.preventDefault();
+  radio.focus({ preventScroll: true });
+  radio.click();
+}
+
 /** One of a few choices, side by side: a radio with a name of its own. */
-function Tile({ name, label, said = label, on, bad, onPick }: { name: string; label: string; said?: string; on: boolean; bad?: boolean; onPick: () => void }) {
+function Tile({ name, label, said = label, on, bad, onPick, onTap }: { name: string; label: string; said?: string; on: boolean; bad?: boolean; onPick: () => void; onTap?: (e: MouseEvent<HTMLLabelElement>) => void }) {
   return (
-    <label className={on ? 'tile on' : bad ? 'tile bad' : 'tile'}>
+    <label className={on ? 'tile on' : bad ? 'tile bad' : 'tile'} onClick={onTap}>
       <input type="radio" name={name} aria-label={said} checked={on} onChange={onPick} />
       <span>{label}</span>
     </label>
@@ -849,12 +883,7 @@ function StepsElsewhere({ view, act }: { view: View; act: (t: Tap) => void }) {
       <p className="lead">{STEPS_ELSEWHERE}</p>
       <button type="button" role="link" className="example-link out" onClick={() => act({ type: 'openSteps' })}>
         <span className="shrink">
-          {STEPS_ADDRESS.map((part, i) => (
-            <Fragment key={part}>
-              {i > 0 && <wbr />}
-              {part}
-            </Fragment>
-          ))}
+          <Pieces of={STEPS_ADDRESS} />
         </span>
         <Outside />
       </button>
@@ -891,18 +920,30 @@ function ReadySteps({ view, act, uid, spot }: { view: View; act: (t: Tap) => voi
   );
 }
 
-/** B50: Start recording, under what has to be known right before it, and over it why the last tap didn't start one. */
-function StartRecording({ view, act, uid, back }: { view: View; act: (t: Tap) => void; uid: string; back: { word: string; tap: Tap } }) {
+/**
+ * B50: Start recording, under what has to be known right before it, and over it why the last tap didn't start one.
+ * B74: with `goesOn`, Next stands in its place and the line's room is empty: the vehicle picked lacks something, and
+ * the foot is as tall as for one that doesn't.
+ */
+function StartRecording({ view, act, uid, back, goesOn }: { view: View; act: (t: Tap) => void; uid: string; back: { word: string; tap: Tap }; goesOn?: boolean }) {
   const why = view.flow.startError;
   return (
     <div className="sheet-foot">
       {why && <Alert>{startErrorText(why)}</Alert>}
       {why === 'start' && <Report noMail={view.noMail} onReport={() => act({ type: 'report', name: 'start' })} />}
       <div className="last-tap">
-        <p id={`${uid}-last`}>{LAST_TAP}</p>
-        <button type="button" className="big start" aria-describedby={`${uid}-last`} onClick={() => act({ type: 'startRecording' })} disabled={view.busy || !view.flow.pickSpot}>
-          Start recording
-        </button>
+        <p id={`${uid}-last`} className={goesOn ? 'room' : undefined}>
+          {LAST_TAP}
+        </p>
+        {goesOn ? (
+          <button type="button" className="big start" onClick={() => act({ type: 'pickNext' })} disabled={view.busy || !view.flow.pickSpot}>
+            Next
+          </button>
+        ) : (
+          <button type="button" className="big start" aria-describedby={`${uid}-last`} onClick={() => act({ type: 'startRecording' })} disabled={view.busy || !view.flow.pickSpot}>
+            Start recording
+          </button>
+        )}
       </div>
       <button type="button" className="sheet-cancel" onClick={() => act(back.tap)}>
         {back.word}
@@ -918,9 +959,10 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
   const removing = garage.vehicles.find((v) => v.id === flow.removingId);
   const deleting = view.list.find((r) => r.file === flow.deleting);
   const picked = garage.vehicles.find((v) => v.id === flow.pickId);
-  // B50: the pick ends on Start recording itself where nothing more comes before the recording.
-  const records = flow.sheet === 'pick' && pickLeadsTo(view.allowed, view.getReady, !!picked && vehicleLacks(picked)) === 'record';
-  const asOne = pickScrollsAsOne(records, view.textScale ?? 1);
+  // B50: the pick ends on Start recording itself where nothing more comes before the recording. B74: its foot has the same room whichever vehicle is picked.
+  const records = pickLeadsTo(view.allowed, view.getReady, !!picked && vehicleLacks(picked)) === 'record';
+  const footRecords = flow.sheet === 'pick' && pickFootRecords(view.allowed, view.getReady);
+  const asOne = pickScrollsAsOne(footRecords, view.textScale ?? 1);
   return (
     <div className="scrim">
       <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className={`sheet${flow.sheet === 'pick' || flow.sheet === 'ready' ? ' on-the-way' : ''}${asOne ? ' as-one' : ''}`}>
@@ -947,7 +989,7 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
                 {vehicles.length > 0 && (
                   <div role="radiogroup" aria-labelledby={`${uid}-title`} className="picks">
                     {vehicles.map((v) => (
-                      <label key={v.id} className={flow.pickId === v.id ? 'pick on' : 'pick'}>
+                      <label key={v.id} className={flow.pickId === v.id ? 'pick on' : 'pick'} onClick={tapInPlace}>
                         <input type="radio" name={`${uid}-pick`} aria-label={v.name} checked={flow.pickId === v.id} onChange={() => act({ type: 'pick', id: v.id })} />
                         <span className="pick-text">
                           <span className="pick-name wrap">{v.name}</span>
@@ -966,14 +1008,14 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
                 <legend className="spot-title">Choose where the device goes</legend>
                 <div className="tiles three">
                   {SPOTS.map((s) => (
-                    <Tile key={s.key} name={`${uid}-spot`} label={s.label} on={flow.pickSpot === s.key} onPick={() => act({ type: 'pickSpot', spot: s.key })} />
+                    <Tile key={s.key} name={`${uid}-spot`} label={s.label} on={flow.pickSpot === s.key} onPick={() => act({ type: 'pickSpot', spot: s.key })} onTap={tapInPlace} />
                   ))}
                 </div>
-                {!flow.pickSpot && <p className="spot-held">{SPOT_ASKED}</p>}
+                <p className="lead">{SPOT_ASKED}</p>
               </fieldset>
             </div>
-            {records ? (
-              <StartRecording view={view} act={act} uid={uid} back={{ word: 'Cancel', tap: { type: 'cancelSheet' } }} />
+            {footRecords ? (
+              <StartRecording view={view} act={act} uid={uid} goesOn={!records} back={{ word: 'Cancel', tap: { type: 'cancelSheet' } }} />
             ) : (
               <>
                 <button type="button" className="sheet-go" onClick={() => act({ type: 'pickNext' })} disabled={view.busy || !flow.pickSpot}>
@@ -989,7 +1031,7 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
         {flow.sheet === 'delete' && (
           <>
             <h2 id={`${uid}-title`} className="sheet-title">
-              Delete this recording?
+              Delete this drive?
             </h2>
             <div className="sheet-body roomy">
               <div className="deleting">
@@ -997,7 +1039,7 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
                 {deleting && <When r={deleting} />}
               </div>
               {/* B38: delete is delete; the sheet says nothing of copies. */}
-              <p className="lead">The recording is permanently deleted from this device.</p>
+              <p className="lead">The drive is permanently deleted from this device.</p>
             </div>
             <button type="button" className="danger" onClick={() => act({ type: 'deleteIt' })} disabled={view.busy}>
               Delete it
@@ -1014,7 +1056,7 @@ function SheetOver({ view, act }: { view: View; act: (t: Tap) => void }) {
               <h2 id={`${uid}-title`} className="sheet-title wrap">
                 Remove {removing?.name ?? ''}?
               </h2>
-              <p className="lead">The vehicle’s details are deleted from this device. Existing recordings keep them.</p>
+              <p className="lead">The vehicle’s details are deleted from this device. Existing drives keep them.</p>
             </div>
             {flow.failed === 'remove' && <Alert>{ERRORS.save.remove}</Alert>}
             <button type="button" className="danger" onClick={() => act({ type: 'removeIt' })}>
@@ -1258,15 +1300,37 @@ function LocationScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   );
 }
 
-/** B43: the privacy policy, in the device's own browser; the app stays as it was. */
+/** A text in the pieces it may break between (B73, B76). */
+function Pieces({ of }: { of: readonly string[] }) {
+  return of.map((piece, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {piece}
+    </Fragment>
+  ));
+}
+
+const POLICY_REFUSED = withAddress(ERRORS.browser.text);
+
+/** B43: the privacy policy, in the device's own browser; the app stays as it was. B76: where none opens, its address is on a line of its own where it fits whole. */
 function PrivacyLink({ view, act }: { view: View; act: (t: Tap) => void }) {
   return (
     <>
-    <button type="button" role="link" className="link out" onClick={() => act({ type: 'openPrivacy' })}>
-      Privacy policy
-      <Outside />
-    </button>
-    {view.flow.failed === 'browser' && <Alert>{ERRORS.browser.text}</Alert>}
+      <button type="button" role="link" className="link out" onClick={() => act({ type: 'openPrivacy' })}>
+        Privacy policy
+        <Outside />
+      </button>
+      {view.flow.failed === 'browser' && (
+        <p role="alert" className="alert">
+          <Warning />
+          <span className="shrink">
+            {POLICY_REFUSED.words}
+            <span className="whole">
+              <Pieces of={POLICY_REFUSED.address} />
+            </span>
+          </span>
+        </p>
+      )}
     </>
   );
 }
@@ -1283,7 +1347,7 @@ function Switch({ label, on, onTurn }: { label: string; on: boolean; onTurn: () 
   );
 }
 
-/** B39, B43, B49: Settings: the two switches, and the way to the privacy policy. */
+/** B39, B43, B49, B73: Settings: the two switches, the way to the privacy policy, and the way to the licenses. */
 function SettingsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
   return (
     <>
@@ -1302,12 +1366,76 @@ function SettingsScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
           <p className="lead">{keepLine(view.keep)}</p>
         </section>
         <PrivacyLink view={view} act={act} />
+        <button type="button" className="link in" onClick={() => act({ type: 'openLicenses' })}>
+          {LICENSES_TITLE}
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="chevron">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
       </main>
     </>
   );
 }
 
-/** The recording whose results are open or being read. */
+/** B73: the libraries in the app, each opening its license. */
+function LicensesScreen({ view, act, onOpen }: { view: View; act: (t: Tap) => void; onOpen: (library: string) => void }) {
+  return (
+    <>
+      <header className="bar back-bar">
+        <button type="button" className="round" aria-label="Back" onClick={() => act({ type: 'back' })}>
+          <BackArrow />
+        </button>
+        <h1 className="screen-title shrink">{LICENSES_TITLE}</h1>
+      </header>
+      <main className="cards">
+        <section aria-label="The libraries in the app" className="card libraries">
+          {view.notices.libraries.map((x) => (
+            <button key={x.name} type="button" className="library" aria-label={`${x.name}, ${libraryLine(x)}`} onClick={() => onOpen(x.name)}>
+              <span className="library-text">
+                <span className="library-name wrap">
+                  <Pieces of={breakAfterMarks(x.name)} />
+                </span>
+                <span className="library-line wrap">{libraryLine(x)}</span>
+              </span>
+              <Chevron />
+            </button>
+          ))}
+        </section>
+      </main>
+    </>
+  );
+}
+
+/** B73: a library's copyright lines and its license, whole. */
+function LicenseScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
+  const library = view.notices.libraries.find((x) => x.name === view.flow.library);
+  if (!library) return null;
+  return (
+    <>
+      <header className="bar back-bar">
+        <button type="button" className="round" aria-label="Back" onClick={() => act({ type: 'back' })}>
+          <BackArrow />
+        </button>
+        <h1 className="screen-title shrink wrap">
+          <Pieces of={breakAfterMarks(library.name)} />
+        </h1>
+      </header>
+      <main className="cards">
+        <section aria-label="The library" className="card notice">
+          <p className="lead">{libraryLine(library)}</p>
+          <p>{library.notice}</p>
+        </section>
+        <section aria-label="Its license" className="card license">
+          {licenseParagraphs(view.notices.licenses[library.license] ?? '').map((text, i) => (
+            <p key={i}>{text}</p>
+          ))}
+        </section>
+      </main>
+    </>
+  );
+}
+
+/** The drive whose results are open or being read. */
 function shownRow(view: View): ListRow | undefined {
   return view.list.find((r) => r.file === view.flow.results);
 }
@@ -1376,7 +1504,7 @@ function ReadingScreen({ view, act }: { view: View; act: (t: Tap) => void }) {
         <section aria-label="While you wait" className="card meanwhile">
           <p className="lead">{driveMeanwhile(now.state)}</p>
           <button type="button" className="second" onClick={() => act({ type: 'back' })}>
-            Back to Recordings
+            Back to Drives
           </button>
         </section>
       </main>

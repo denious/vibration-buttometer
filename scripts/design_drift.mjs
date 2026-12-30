@@ -19,7 +19,7 @@ export const CATEGORIES = ['color', 'size', 'weight', 'space', 'radius'];
 const LOCAL_VARS = new Set(['ts', 'fs']);
 /** The app's own: the tokens, the files drawn in them, and what they still write out. */
 const TOKENS = join(ROOT, 'design', 'tokens.css');
-const APP_FILES = ['app/src/index.css', 'app/src/Phone.tsx', 'app/src/results.ts'].map((f) => join(ROOT, f));
+const APP_FILES = ['app/src/index.css', 'app/src/bars.css', 'app/src/Phone.tsx', 'app/src/results.ts'].map((f) => join(ROOT, f));
 const APP_ALLOWED = join(ROOT, 'app', 'drift.json');
 
 /** A token's category, from its name: text-, weight-, space-, radius-; anything else is a color. */

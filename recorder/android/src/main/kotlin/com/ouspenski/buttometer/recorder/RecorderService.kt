@@ -93,13 +93,17 @@ class RecorderService : Service() {
             last = null
             noteCrashes()
             val app = context.applicationContext
-            // A recording that ends on its own, at the limit or on a failure, takes the service with it.
+            val sending = SendingJob.on(app)
+            sending.recording(session.file.name)
             session.whenFinished { status ->
+                // A recording that ends on its own, at the limit or on a failure, takes the service with it.
                 if (current === session) {
                     current = null
                     last = status
                     app.stopService(Intent(app, RecorderService::class.java))
                 }
+                // Stop and the system's own stop come this way too, before Stop's call is answered.
+                sending.ended(session.file.name)
             }
             ContextCompat.startForegroundService(context, Intent(context, RecorderService::class.java))
         }

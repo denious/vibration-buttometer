@@ -21,8 +21,8 @@ export function mph(ms: number | null | undefined): string {
 }
 
 /**
- * A row of the recordings list: the recorder's entry, with the vehicle and start time the app noted at its start
- * (design blocker B12). Every recording the app lists has both.
+ * A row of the list of drives: what the recorder said of its recording, with the vehicle and start time the app noted
+ * at its start (design blocker B12). Every drive the app lists has both, with its recording or without (B71).
  */
 export type ListRow = Pick<RecordingEntry, 'file' | 'recording' | 'cutOff' | 'seconds' | 'stopped' | 'failure'> & {
   vehicle: string;
@@ -39,7 +39,7 @@ export function startedText(at: number): string {
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
 }
 
-/** A recording is its vehicle, when it started and how long it ran. */
+/** A drive in the list is its vehicle, when it started and how long it ran. */
 export function recordingTitle(r: ListRow): string {
   return r.vehicle;
 }
@@ -48,7 +48,7 @@ export function lengthText(r: ListRow): string | null {
   return r.recording || r.seconds == null ? null : clock(r.seconds);
 }
 
-/** What a Delete button calls a recording: "2004 Chevy Silverado, 2026-12-04 10:30:13". */
+/** What a Delete button calls a drive: "2004 Chevy Silverado, 2026-12-04 10:30:13". */
 export function recordingLabel(r: ListRow): string {
   return `${recordingTitle(r)}, ${startedText(r.startedAt)}`;
 }
@@ -102,12 +102,20 @@ export function canDelete(r: Pick<ListRow, 'recording'>): boolean {
   return !r.recording;
 }
 
-/** B3: why a Delete didn't go through, at the top of the list. */
+/** B3, B71: why a Delete didn't go through, at the top of the list. What is deleted is the drive: its result, and its recording where the device still has it. */
 export type ListNote = 'fails' | 'gone';
 export const LIST_NOTES: Record<ListNote, string> = {
-  fails: 'The recording couldn’t be deleted. Tap Delete to try again.',
-  gone: 'That recording was already deleted from this device.',
+  fails: 'The drive couldn’t be deleted. Tap Delete to try again.',
+  gone: 'That drive was already deleted from this device.',
 };
+
+/**
+ * B75: what stands under "Drives": `failed`, that the list couldn't be loaded; `rows`; `none`, that there are no
+ * drives, said only once that is `known`; until then `unknown`, one empty line in the place of those words.
+ */
+export function listShows(list: readonly ListRow[], known: boolean, failed: boolean): 'failed' | 'rows' | 'none' | 'unknown' {
+  return failed ? 'failed' : list.length ? 'rows' : known ? 'none' : 'unknown';
+}
 
 /** B42: the example drive, opened from the check screen, the sixth of the first screens and Instructions. It has no date, and no row. */
 export const EXAMPLE = { title: '2004 Chevy Silverado', note: 'This is an example, not your vehicle.' } as const;
@@ -131,7 +139,7 @@ export function startingSpot(vehicle: Vehicle | undefined): Spot | null {
 export function pickScrollsAsOne(recordsHere: boolean, textScale: number): boolean {
   return recordsHere && textScale > 1.4;
 }
-/** B32: the pick waits until a spot is chosen, and says what each is. */
+/** B32, B74: what each spot is, under the three. It stands whichever is chosen, and with none, so that nothing on the pick moves. */
 export const SPOT_ASKED = 'Tie it to a seat rail, set it on the floor with a weight on it, or strap it to the frame.';
 
 /**
@@ -143,7 +151,16 @@ export function pickLeadsTo(allowed: boolean, getReady: boolean, lacks: boolean)
   return lacks ? 'form' : !allowed ? 'location' : getReady ? 'ready' : 'record';
 }
 
-/** B20: a finished recording's row opens its results; the one under way has none, so it can't be opened. */
+/**
+ * B74: whether the pick's foot has the room of Start recording and the line over it. It goes by what doesn't change
+ * while the pick is open, never by the vehicle picked, so that picking one moves nothing: one that lacks something
+ * required has Next in Start recording's place, and the line's room stands empty.
+ */
+export function pickFootRecords(allowed: boolean, getReady: boolean): boolean {
+  return pickLeadsTo(allowed, getReady, false) === 'record';
+}
+
+/** B20, B71: a finished drive's row opens its results, for good; the recording under way has none, so it can't be opened. */
 export function opensResults(r: Pick<ListRow, 'recording'>): boolean {
   return !r.recording;
 }

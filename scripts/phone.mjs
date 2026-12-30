@@ -7,15 +7,21 @@
 //                 it), or #id a field by its element id; --last taps the last match, such as a popup's
 //                 button over the screen's own
 //   type <text>   type into the field in focus; --clear empties it first
-//   pull          copy every recording on the phone into recordings/pixel/ under the folder it is run from; debug
-//                 builds only. After an update from a build that kept them in the shared storage, open the app once first
-//   log           the app's log since it was last cleared, then clear it
+//   pull          copy every recording on the phone into the folder BUTTOMETER_RECORDINGS names in the environment, or
+//                 into recordings/pixel/ under the folder it is run from; debug builds only. After an update from a
+//                 build that kept them in the shared storage, open the app once first
+//   memory        the app's memory as Google Play counts it, its web view's with it, against Play's thresholds for the
+//                 phone's size; it fails when one is over. --every <s> reads it again and again, until Ctrl+C or for
+//                 --for <s>, and keeps the highest: start it with the app in front, then record, lock, send
+//   log          the app's log since it was last cleared, then clear it
 //   eval <js>     run JavaScript in the app's page and print what it resolves to, such as
 //                 "Capacitor.Plugins.Recorder.start({ limitSeconds: 20 })"; debug builds only
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { bitmapsIn, commandFor, figuresIn, highestWith, lineOf, processesIn, sampleOf, verdict } from './memory.mjs';
 
 const PACKAGE = 'com.ouspenski.buttometer.debug';
 // In the storage only the app can reach: read as the app itself, which a debug build allows.
@@ -102,7 +108,7 @@ switch (command) {
     break;
   }
   case 'pull': {
-    const out = resolve('recordings/pixel');
+    const out = resolve(process.env.BUTTOMETER_RECORDINGS || 'recordings/pixel');
     mkdirSync(out, { recursive: true });
     const files = adb(['shell', 'run-as', PACKAGE, 'ls', FOLDER], { quiet: true }).split(/\s+/).filter((f) => f.endsWith('.csv'));
     for (const f of files) {
@@ -112,6 +118,56 @@ switch (command) {
       writeFileSync(join(out, f), r.stdout);
     }
     console.log(`${files.length} recording(s) in ${out}`);
+    break;
+  }
+  case 'memory': {
+    const seconds = (name) => {
+      if (!rest.includes(name)) return null;
+      const s = Number(rest[rest.indexOf(name) + 1]);
+      if (!(s > 0)) throw new Error(`${name} takes a number of seconds.`);
+      return s;
+    };
+    const every = seconds('--every');
+    const end = Date.now() + (seconds('--for') ?? Infinity) * 1000;
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    let processes = [];
+    let highest = {};
+    let total = null;
+    const sample = () => {
+      const now = processesIn(adb(['shell', 'dumpsys', 'activity', 'oom'], { quiet: true }), PACKAGE);
+      const app = now.find((p) => p.part === 'app');
+      if (!app) return null;
+      // Out of sight, the web view's process may no longer be tied to the app: it stays the app's once it was seen to be.
+      processes = [...now, ...processes.filter((p) => p.part !== 'app' && !now.some((n) => n.pid === p.pid))];
+      const figures = figuresIn(adb(['shell', commandFor(processes.map((p) => p.pid))], { quiet: true }));
+      total = figures.total;
+      return sampleOf(processes, figures, bitmapsIn(adb(['shell', 'dumpsys', 'meminfo', String(app.pid)], { quiet: true })));
+    };
+    const finish = () => {
+      if (total == null) return;
+      const { lines, over } = verdict(highest, total);
+      console.log(`\n${lines.join('\n')}`);
+      if (over) process.exitCode = 1;
+    };
+    process.on('SIGINT', () => {
+      finish();
+      process.exit();
+    });
+    try {
+      for (;;) {
+        const s = sample();
+        if (!s && !every) throw new Error("The app isn't running: npm run phone -- open");
+        if (s) highest = highestWith(highest, s);
+        console.log(`${new Date().toTimeString().slice(0, 8)}  ${s ? lineOf(s) : "the app isn't running"}`);
+        if (!every || Date.now() + every * 1000 > end) break;
+        await wait(every * 1000);
+      }
+    } catch (e) {
+      await wait(200); // Ctrl+C stops adb too, and is heard only after it
+      finish(); // a cable pulled out loses nothing of what was read
+      throw e;
+    }
+    finish();
     break;
   }
   case 'log':
@@ -154,6 +210,6 @@ switch (command) {
     break;
   }
   default:
-    console.error('usage: node scripts/phone.mjs install | open | screen | tap [--last] <text> | type [--clear] <text> | pull | log | eval <js>');
+    console.error('usage: node scripts/phone.mjs ready | install | open | screen | tap [--last] <text> | type [--clear] <text> | pull | memory [--every <s>] [--for <s>] | log | eval <js>');
     process.exit(2);
 }

@@ -268,6 +268,27 @@ describe('what failed (B48)', () => {
   });
 });
 
+describe('the licenses (B73)', () => {
+  const list = walk(OPENED, { type: 'openSettings' }, { type: 'openLicenses' });
+  const one = walk(list, { type: 'openLicense', library: 'react' });
+
+  it('open from Settings, then one library, and back the way they came', () => {
+    expect([list.flow.screen, list.flow.library]).toEqual(['licenses', null]);
+    expect([one.flow.screen, one.flow.library]).toEqual(['license', 'react']);
+    expect([backAction(one.flow), backAction(list.flow)]).toEqual([{ type: 'back' }, { type: 'back' }]);
+    expect(walk(one, { type: 'back' }).flow).toEqual(list.flow);
+    expect(walk(one, { type: 'back' }, { type: 'back' }).flow.screen).toBe('settings');
+    expect(walk(one, { type: 'back' }, { type: 'back' }, { type: 'back' }).flow).toEqual(CLOSED);
+  });
+
+  it('take back that no browser opened the policy, and a library opens from its list alone', () => {
+    const refused = walk(OPENED, { type: 'openSettings' }, { type: 'failed', what: 'browser' });
+    expect(refused.flow.failed).toBe('browser');
+    expect(walk(refused, { type: 'openLicenses' }, { type: 'back' }).flow.failed).toBeNull();
+    expect(walk(OPENED, { type: 'openLicense', library: 'react' })).toBe(OPENED);
+  });
+});
+
 describe('the example result (B42)', () => {
   it('opens from the check screen or Instructions, its answers as a drive’s, and back the way it came', () => {
     for (const from of [OPENED, walk(OPENED, { type: 'openInstructions' })]) {

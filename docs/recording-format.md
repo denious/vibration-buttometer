@@ -74,4 +74,6 @@ Parts a vehicle of that drive and power can't have together, such as front-wheel
 
 ## What is sent of it
 
-The recording, with its notes cut to the ones listed in `app/src/sending.ts`, so a note added later goes only once it is named there. The vehicle's name and when the recording started are the app's own, kept on the phone beside the file and never in it.
+The recording, with its notes cut to the ones `SENT_NOTES` names in the recorder's `Payload.kt`, so a note added later goes only once it is named there. Everything else goes as the file has it, compressed with gzip. The vehicle's name and when the recording started are the app's own, kept on the phone beside the file and never in it.
+
+The file stays on the phone until the drive's result is kept there ([how](architecture.md#a-drive-from-stop-to-its-answer)).

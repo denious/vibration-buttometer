@@ -1,7 +1,6 @@
 package com.ouspenski.buttometer.recorder
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -22,16 +21,6 @@ class RecordingsTest {
         val names = List(1000) { Recordings.newName(random) }
         for (name in names) assertTrue(name, Regex("[0-9a-f]{32}\\.csv").matches(name))
         assertEquals(names.size, names.toSet().size)
-    }
-
-    @Test
-    fun deletesAFinishedRecording() {
-        val dir = folder()
-        val f = recording(dir, "1a2b3c4d.csv")
-        val other = recording(dir, "5e6f7a8b.csv")
-        assertEquals(Recordings.Deleted.DELETED, Recordings.delete(dir, "1a2b3c4d.csv", null))
-        assertFalse(f.exists())
-        assertTrue(other.exists())
     }
 
     @Test
@@ -65,25 +54,16 @@ class RecordingsTest {
     }
 
     @Test
-    fun refusesTheRecordingInProgress() {
+    fun findsNothingButARecordingInTheFolder() {
         val dir = folder()
         val f = recording(dir, "1a2b3c4d.csv")
-        assertEquals(Recordings.Deleted.RECORDING, Recordings.delete(dir, "1a2b3c4d.csv", "1a2b3c4d.csv"))
-        assertTrue(f.exists())
-    }
-
-    @Test
-    fun refusesAnythingButARecordingInTheFolder() {
-        val dir = folder()
+        assertEquals(f, Recordings.find(dir, "1a2b3c4d.csv"))
         val inner = File(dir, "inner").apply { mkdir() }
         recording(inner, "1a2b3c4d.csv")
         val outside = recording(dir.parentFile, "outside-${dir.name}.csv")
         recording(dir, "notes.txt")
         for (name in listOf("", "missing.csv", "inner/1a2b3c4d.csv", "../${outside.name}", "notes.txt", "inner")) {
-            assertEquals(name, Recordings.Deleted.NO_RECORDING, Recordings.delete(dir, name, null))
+            assertEquals(name, null, Recordings.find(dir, name))
         }
-        assertTrue(outside.exists())
-        assertTrue(File(inner, "1a2b3c4d.csv").exists())
-        assertTrue(File(dir, "notes.txt").exists())
     }
 }

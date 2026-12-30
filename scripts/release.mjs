@@ -8,6 +8,8 @@ import { readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { dexIn, tooMuch } from './dex.mjs';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'app/android/app/build/outputs');
 const trying = process.argv.includes('--try');
@@ -47,8 +49,11 @@ run('npx', ['-w', '@buttometer/app', 'cap', 'sync', 'android']);
 run(process.execPath, ['scripts/gradlew.mjs', 'app/android', ':app:bundleRelease', ...(trying ? [':app:assembleRelease'] : [])]);
 
 const bundle = join(OUT, 'bundle/release/app-release.aab');
+const dex = dexIn(readFileSync(bundle));
+const over = tooMuch(dex);
+if (over) stop(over);
 console.log(`
-${trying ? 'A build to try, for nobody else' : `Version ${version}, from commit ${git('rev-parse', '--short', 'HEAD')}`}: ${(statSync(bundle).size / 1e6).toFixed(1)} MB, calling ${server}
+${trying ? 'A build to try, for nobody else' : `Version ${version}, from commit ${git('rev-parse', '--short', 'HEAD')}`}: ${(statSync(bundle).size / 1e6).toFixed(1)} MB, ${(dex / 1e6).toFixed(2)} MB of DEX unpacked, calling ${server}
 ${bundle}`);
 if (!trying) {
   console.log(`

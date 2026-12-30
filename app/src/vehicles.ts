@@ -19,6 +19,7 @@ export const GARAGE_KEY = 'buttometer.vehicles';
 export interface KeyStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 }
 
 /** The saved vehicles, ones from an earlier version brought forward; none when nothing is saved or what's saved doesn't read. */
@@ -65,50 +66,10 @@ export function withRecordedOn(g: Garage, id: string | null, spot: Spot, now: nu
   return { vehicles: g.vehicles.map((v) => (v.id === id ? { ...v, usedAt: now, lastSpot: spot } : v)), chosen: found ? id : null };
 }
 
-export const RECORDINGS_KEY = 'buttometer.recordings';
-
-/** What the app notes on the phone beside a recording at its start: never written into the recording itself. */
-export interface RecordingNote {
-  /** The vehicle's name then; null for none. */
-  vehicle: string | null;
-  /** When it started, in milliseconds. */
-  startedAt: number;
-  /** The vehicle's own ID, which its name can change under; none on a note from before 0.11.1. */
-  vehicleId?: string;
-}
-
-function notes(store: KeyStore): Record<string, RecordingNote> {
-  try {
-    const n = JSON.parse(store.getItem(RECORDINGS_KEY) ?? '{}') as unknown;
-    return n && typeof n === 'object' && !Array.isArray(n) ? (n as Record<string, RecordingNote>) : {};
-  } catch {
-    return {};
-  }
-}
-
-/** Notes which vehicle a recording was started on, and when (design blocker B7). */
-export function noteRecording(store: KeyStore, file: string, vehicle: Pick<Vehicle, 'id' | 'name'>, startedAt: number): void {
-  const note: RecordingNote = { vehicle: vehicle.name, startedAt, vehicleId: vehicle.id };
-  store.setItem(RECORDINGS_KEY, JSON.stringify({ ...notes(store), [file]: note }));
-}
-
-/** What was noted at a recording's start; undefined for one the app didn't note, such as one made before it did. */
-export function recordingNote(store: KeyStore, file: string): RecordingNote | undefined {
-  const n = notes(store)[file];
-  return n && typeof n.startedAt === 'number' && (typeof n.vehicle === 'string' || n.vehicle === null) ? n : undefined;
-}
-
-/** The saved vehicle a recording was made on: by its ID, or by its name on a note from before the ID was kept; null once it is removed. */
-export function vehicleOf(note: RecordingNote | undefined, vehicles: readonly Vehicle[]): Vehicle | null {
-  if (!note) return null;
-  return vehicles.find((v) => (note.vehicleId ? v.id === note.vehicleId : v.name === note.vehicle)) ?? null;
-}
-
-/** Drops the notes of recordings no longer on the phone, deleted ones among them. */
-export function keepNotesFor(store: KeyStore, files: readonly string[]): void {
-  const all = notes(store);
-  const kept = Object.fromEntries(Object.entries(all).filter(([f]) => files.includes(f)));
-  if (Object.keys(kept).length !== Object.keys(all).length) store.setItem(RECORDINGS_KEY, JSON.stringify(kept));
+/** The saved vehicle a drive was on: by its ID, or by its name on a drive from before the ID was kept; null once it is removed. */
+export function vehicleOf(drive: { vehicle: string; vehicleId?: string } | undefined, vehicles: readonly Vehicle[]): Vehicle | null {
+  if (!drive) return null;
+  return vehicles.find((v) => (drive.vehicleId ? v.id === drive.vehicleId : v.name === drive.vehicle)) ?? null;
 }
 
 /** What the recorder is started with: the picked vehicle's profile note, or nothing when none is picked. */

@@ -13,8 +13,11 @@ import {
   type ListRow,
   liveWarnings,
   offeredPick,
+  listShows,
   opensResults,
+  pickFootRecords,
   pickLeadsTo,
+  pickScrollsAsOne,
   recordingLabel,
   recordingTitle,
   startedText,
@@ -57,7 +60,13 @@ describe('the check card', () => {
   });
 });
 
-describe('the recordings', () => {
+describe('the list of drives', () => {
+  it('says there are none only once that is known (B75)', () => {
+    expect([listShows([], false, false), listShows([], true, false)]).toEqual(['unknown', 'none']);
+    expect([listShows([ROW], false, false), listShows([ROW], true, false)]).toEqual(['rows', 'rows']);
+    expect(listShows([ROW], false, true)).toBe('failed');
+  });
+
   it('read as their vehicle, when they started and how long they ran', () => {
     expect(recordingTitle(ROW)).toBe('2004 Chevy Silverado');
     expect(startedText(at('2026-12-04T10:30:13'))).toBe('2026-12-04 10:30:13');
@@ -105,5 +114,12 @@ describe('the pick', () => {
     expect(pickLeadsTo(false, false, false)).toBe('location');
     expect(pickLeadsTo(true, true, false)).toBe('ready');
     expect(pickLeadsTo(true, false, false)).toBe('record');
+  });
+
+  it('has a foot that goes by what no pick changes, so that picking a vehicle moves nothing (B74)', () => {
+    expect([pickFootRecords(true, false), pickFootRecords(true, true), pickFootRecords(false, false)]).toEqual([true, false, false]);
+    // One that lacks something leads to its form from the same foot.
+    expect(pickLeadsTo(true, false, true)).toBe('form');
+    expect([pickScrollsAsOne(true, 2), pickScrollsAsOne(true, 1.3), pickScrollsAsOne(false, 2)]).toEqual([true, false, false]);
   });
 });

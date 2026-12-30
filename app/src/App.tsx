@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';
-import { Recorder, type RecorderStatus, type RecordingEntry } from '@buttometer/recorder';
+import type { Results } from '@buttometer/format';
+import { Recorder, type RecorderStatus } from '@buttometer/recorder';
 
 import { reader } from './device.ts';
-import { driveOf, keepDrivesFor, markOpened, setDrive } from './drives.ts';
 import type { Reported } from './errors.ts';
 import { EXAMPLE_RESULTS } from './example.ts';
 import { codeOf, listNote, locationRefusal, startRefusal } from './faults.ts';
 import { backAction, type Env, type Failed, openingOn, type State, step } from './flow.ts';
-import { allKept, getReadyOn, keepResultsFor, keptResults, markOpening, opensOn, setGetReady } from './kept.ts';
+import { getReadyOn, markOpening, opensOn, setGetReady } from './kept.ts';
+import { NOTICES } from './licenses.ts';
 import { openOutside, report } from './outside.ts';
 import { Phone, type Tap } from './Phone.tsx';
 import type { Shown } from './results.ts';
 import type { ListRow } from './screen.ts';
 import { STEPS_URL } from './opening.ts';
 import { keepOn, PRIVACY_URL, setKeep } from './sending.ts';
-import { chosenVehicle, type Garage, keepNotesFor, loadGarage, noteRecording, recordingNote, saveGarage, startOptions, vehicleOf } from './vehicles.ts';
-import { isOver, type Live, wayOf } from './way.ts';
+import { chosenVehicle, type Garage, loadGarage, saveGarage, startOptions, vehicleOf } from './vehicles.ts';
+import { isOver, type Live } from './way.ts';
 
 const ENV: Env = {
   /** A vehicle's id: unique on this device. */
@@ -40,39 +41,22 @@ function keepSettings(before: State, next: State): void {
   if (from === 'understand' && to === 'check') markOpening(localStorage, 'understood');
 }
 
-/**
- * The recorder's list, each recording with the vehicle and start time noted at its start. Every recording on the
- * device has them (design blocker B11); one without, which the app never makes, stays on the device unlisted.
- */
-function withNotes(recordings: readonly RecordingEntry[]): ListRow[] {
-  return recordings.flatMap((r) => {
-    const n = recordingNote(localStorage, r.file);
-    return n?.vehicle ? [{ ...r, vehicle: n.vehicle, startedAt: n.startedAt }] : [];
-  });
-}
-
-/** The list with where each drive has got to (B40): what is kept of it, and what the reader says is under way. */
-function withWays(rows: readonly ListRow[], live: ReadonlyMap<string, Live>): ListRow[] {
-  const kept = allKept(localStorage);
-  return rows.map((r) => (r.recording ? r : { ...r, way: wayOf(driveOf(localStorage, r.file), kept[r.file] ?? null, live.get(r.file)) }));
-}
-
-/** The app: the screens of the design (Phone.tsx) over the recorder, the saved vehicles and each recording's results. */
+/** The app: the screens of the design (Phone.tsx) over the recorder, the saved vehicles and the drives with their results. */
 export default function App() {
   const [state, setState] = useState<State>(() => ({ flow: openingOn(opensOn(localStorage)), garage: loadGarage(localStorage), getReady: getReadyOn(localStorage), allowed: false }));
   const [status, setStatus] = useState<RecorderStatus | null>(null);
-  const [list, setList] = useState<ListRow[]>([]);
-  const [folder, setFolder] = useState('');
+  // The app's own list, so the rows stand from the first frame.
+  const [list, setList] = useState<ListRow[]>(() => reader().drives.rows(new Map()));
+  const [listKnown, setListKnown] = useState(() => reader().drives.known);
   const [listFailed, setListFailed] = useState(false);
+  /** The results last read off the device, to be shown. */
+  const [opened, setOpened] = useState<{ file: string; results: Results } | null>(null);
   const [noMail, setNoMail] = useState(false);
   const [busy, setBusy] = useState(false);
   // B39: on until the owner turns it off.
   const [keep, setKeepShown] = useState(() => keepOn(localStorage));
   const stateRef = useRef(state);
   stateRef.current = state;
-  const rows = useRef<ListRow[]>([]);
-  const live = useRef<ReadonlyMap<string, Live>>(new Map());
-  const catching = useRef(false);
 
   /**
    * The state after a tap, its vehicles kept on the device. Where the device can't keep them, a Save or a Remove it
@@ -96,56 +80,78 @@ export default function App() {
     setState(next);
   }, []);
 
+  /** A drive on its own screen, asked for until its results are in; left meanwhile, its row goes on saying where it is. One that wasn't sent or read goes again. */
+  const read = useCallback(
+    (file: string) => {
+      // First: it takes back why the drive wasn't read, which its screen would show at once.
+      const reading = reader().read(file);
+      update(step(stateRef.current, { type: 'reading', file }, ENV));
+      // Gone from the device already: the list says so. One that goes while it is on screen is seen as it is drawn.
+      if (!reader().drives.get(file)) update(step(stateRef.current, { type: 'readFailed', file, note: 'gone' }, ENV));
+      reading.catch((e: unknown) => console.error(e));
+    },
+    [update],
+  );
+
+  /** A drive's results, read off the device and shown: `read`, over its own screen while they are waited for there; `openResults`, from its row. */
+  const open = useCallback(
+    async (file: string, how: 'read' | 'openResults') => {
+      try {
+        const results = await reader().results(file);
+        const { screen } = stateRef.current.flow;
+        // Can't be read back: it goes again, on its own screen.
+        if (!results) return how === 'openResults' ? read(file) : undefined;
+        if (screen !== (how === 'read' ? 'reading' : 'check')) return;
+        setOpened({ file, results });
+        const next = step(stateRef.current, { type: how, file }, ENV);
+        update(next);
+        if (next.flow.screen === 'results' && next.flow.results === file) reader().drives.change(file, { isNew: false });
+      } catch (e) {
+        if (codeOf(e) === 'NO_RECORDING') return read(file);
+        // A device that can't read its own files: the page for a screen that couldn't be shown, with its way out (B48).
+        setState(() => {
+          throw e;
+        });
+      }
+    },
+    [read, update],
+  );
+
   /** Where each drive has got to, drawn again; a drive waited for on screen gives way to its results once they are in. */
-  const look = useCallback(() => {
-    let next = withWays(rows.current, live.current);
-    const { screen, results } = stateRef.current.flow;
-    if (screen === 'reading' && results && isOver(next.find((r) => r.file === results)?.way)) {
-      markOpened(localStorage, results);
-      update(step(stateRef.current, { type: 'read', file: results }, ENV));
-      next = withWays(rows.current, live.current);
-    }
-    setList(next);
-  }, [update]);
+  const draw = useCallback(
+    (live: ReadonlyMap<string, Live>) => {
+      const { drives } = reader();
+      const rows = drives.rows(live);
+      const { screen, results } = stateRef.current.flow;
+      if (screen === 'reading' && results) {
+        const way = rows.find((r) => r.file === results)?.way;
+        if (!drives.get(results)) update(step(stateRef.current, { type: 'readFailed', file: results, note: 'gone' }, ENV));
+        else if (way?.state === 'in') void open(results, 'read');
+        else if (isOver(way)) update(step(stateRef.current, { type: 'read', file: results }, ENV));
+      }
+      setList(rows);
+      setListKnown(drives.known);
+    },
+    [open, update],
+  );
 
-  useEffect(() => {
-    void reader().then((r) =>
-      r.watch((now) => {
-        live.current = now;
-        look();
-      }),
-    );
-  }, [look]);
+  useEffect(() => reader().watch(draw), [draw]);
 
-  /** Sends what hasn't gone and asks about what has; what comes in is kept for its row. */
-  const catchUp = useCallback(async () => {
-    if (catching.current) return;
-    catching.current = true;
-    try {
-      await (await reader()).catchUp(rows.current.filter((r) => !r.recording).map((r) => r.file));
-    } catch (e) {
-      console.error(e);
-    } finally {
-      catching.current = false;
-    }
+  /** Follows what has been sent, asks about it, and has what comes in kept for its row. */
+  const catchUp = useCallback(() => {
+    reader()
+      .catchUp()
+      .catch((e: unknown) => console.error(e));
   }, []);
 
   const refresh = useCallback(async () => {
-    let listed = false;
     try {
-      const l = await Recorder.list();
-      const files = l.recordings.map((r) => r.file);
-      keepNotesFor(localStorage, files);
-      keepResultsFor(localStorage, files);
-      keepDrivesFor(localStorage, files);
-      rows.current = withNotes(l.recordings);
-      look();
-      setFolder(l.folder);
-      listed = true;
+      await reader().look();
+      setListFailed(false);
     } catch (e) {
       console.error(e);
+      setListFailed(true);
     }
-    setListFailed(!listed);
     try {
       setStatus(await Recorder.status());
       // Waited for first: the screen may have moved on by the time it is known.
@@ -154,8 +160,8 @@ export default function App() {
     } catch (e) {
       console.error(e); // asked again at the next look
     }
-    if (listed) void catchUp();
-  }, [look, catchUp, update]);
+    catchUp();
+  }, [catchUp, update]);
 
   useEffect(() => {
     // Back in front, or with a signal again.
@@ -173,7 +179,7 @@ export default function App() {
   useEffect(() => {
     if (!onTheWay) return;
     const id = setInterval(() => {
-      if (document.visibilityState === 'visible') void catchUp();
+      if (document.visibilityState === 'visible') catchUp();
     }, LOOK_AGAIN_MS);
     return () => clearInterval(id);
   }, [onTheWay, catchUp]);
@@ -220,6 +226,7 @@ export default function App() {
     const on = !keepOn(localStorage);
     setKeep(localStorage, on);
     setKeepShown(on);
+    void reader().tell();
   }
 
   /**
@@ -246,7 +253,7 @@ export default function App() {
     const vehicle = chosenVehicle(garage)!;
     try {
       const { file } = await Recorder.start(startOptions(garage));
-      noteRecording(localStorage, file, vehicle, Date.now());
+      reader().drives.add(file, vehicle, Date.now());
     } catch (e) {
       const location = locationRefusal(e);
       if (location) return update(step(stateRef.current, { type: 'locationAnswered', location }, ENV));
@@ -257,7 +264,7 @@ export default function App() {
     await refresh();
   }
 
-  /** Stop, then the drive sent and read, and its results (B20, B40). */
+  /** Stop, then the drive on its way, which the recorder sends by itself, and its results (B20, B40). */
   async function stop() {
     const file = status?.recording ? status.file : null;
     setBusy(true);
@@ -274,34 +281,13 @@ export default function App() {
       setBusy(false);
     }
     await refresh();
-    if (file) read(file);
+    if (file) openRow(file);
   }
 
-  /** A recording sent to be read, on screen until its results are in; left meanwhile, its row goes on saying where it is. */
-  function read(file: string) {
-    update(step(stateRef.current, { type: 'reading', file }, ENV));
-    void (async () => {
-      try {
-        await (await reader()).read(file);
-      } catch (e) {
-        // Deleted meanwhile: the list says so, and no longer holds it.
-        update(step(stateRef.current, { type: 'readFailed', file, note: listNote(e) }, ENV));
-        await refresh();
-      }
-    })();
-  }
-
-  /** A row opens its results where they are in, and where its drive has got to where they aren't; one that wasn't sent or read goes again. */
+  /** A row opens its results where they are in, and where its drive has got to where they aren't. */
   function openRow(file: string) {
-    const drive = driveOf(localStorage, file);
-    if (drive.state === 'in' && !drive.refused && !drive.unopened && keptResults(localStorage, file)) {
-      markOpened(localStorage, file);
-      update(step(stateRef.current, { type: 'openResults', file }, ENV));
-      return look();
-    }
-    if (drive.refused || drive.unopened) setDrive(localStorage, file, { ...drive, refused: false, unopened: false });
-    look();
-    read(file);
+    if (reader().drives.isRead(file)) void open(file, 'openResults');
+    else read(file);
   }
 
   async function deleteIt() {
@@ -309,7 +295,7 @@ export default function App() {
     if (!file) return;
     setBusy(true);
     try {
-      await Recorder.deleteRecording({ file });
+      await reader().delete(file);
       update(step(stateRef.current, { type: 'deleted' }, ENV));
     } catch (e) {
       update(step(stateRef.current, { type: 'deleteRefused', note: listNote(e) }, ENV));
@@ -360,17 +346,19 @@ export default function App() {
     }
   }
 
-  const { results: open, example: isExample } = state.flow;
-  const way = list.find((r) => r.file === open)?.way?.state;
+  const { results: file, example: isExample } = state.flow;
+  const way = list.find((r) => r.file === file)?.way?.state;
   // Why it wasn't sent or read, where it wasn't.
   const why = way === 'failed' ? 'ours' : way === 'open' ? 'open' : null;
-  // `list` is here because it is drawn again whenever an answer comes in.
   const shown = useMemo<Shown | null>(
-    () => (isExample ? EXAMPLE_RESULTS : why ? { unreadable: why } : open ? keptResults(localStorage, open) : null),
-    [isExample, open, why, list],
+    () => (isExample ? EXAMPLE_RESULTS : why ? { unreadable: why } : opened && opened.file === file ? opened.results : null),
+    [isExample, file, why, opened],
   );
-  const vehicleName = status?.recording ? (recordingNote(localStorage, status.file)?.vehicle ?? null) : null;
+  const { drives } = reader();
+  const vehicleName = status?.recording ? (drives.get(status.file)?.vehicle ?? null) : null;
   // B58: the open drive's own vehicle, while it is still saved.
-  const drivenOn = open ? (vehicleOf(recordingNote(localStorage, open), state.garage.vehicles)?.id ?? null) : null;
-  return <Phone view={{ ...state, status, vehicleName, list, listFailed, noMail, folder, busy, results: shown, drivenOn, keep }} act={act} />;
+  const drivenOn = file ? (vehicleOf(drives.get(file), state.garage.vehicles)?.id ?? null) : null;
+  // B75: only what is known of the list is said, and one that couldn't be loaded is missed only where the app has none of its own.
+  const known = listKnown ? list : list.filter((r) => r.recording);
+  return <Phone view={{ ...state, status, vehicleName, list: known, listKnown, listFailed: listFailed && !listKnown, noMail, busy, results: shown, drivenOn, keep, notices: NOTICES }} act={act} />;
 }

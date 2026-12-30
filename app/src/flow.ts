@@ -31,8 +31,11 @@ import type { ChartView } from './results.ts';
 import { type ListNote, offeredPick, pickLeadsTo, startingSpot } from './screen.ts';
 import { type Garage, withoutVehicle, withRecordedOn, withVehicle } from './vehicles.ts';
 
-/** `first` is the six screens of the first open, `understand` the page after them (B49, B57); `reading` is a drive on its way (B40). */
-export type Screen = 'first' | 'understand' | 'instructions' | 'location' | 'settings' | 'check' | 'vehicles' | 'form' | 'reading' | 'results' | 'answer';
+/**
+ * `first` is the six screens of the first open, `understand` the page after them (B49, B57); `reading` is a drive on
+ * its way (B40); `licenses` is the list of the libraries in the app, and `license` one of them with its license (B73).
+ */
+export type Screen = 'first' | 'understand' | 'instructions' | 'location' | 'settings' | 'licenses' | 'license' | 'check' | 'vehicles' | 'form' | 'reading' | 'results' | 'answer';
 export type Sheet = 'pick' | 'ready' | 'delete' | 'remove' | null;
 /** What failed on the screen or popup that is open, said there (errors.ts), `browser` and `steps` under the link that didn't open; Start recording's is said as its refusals are. */
 export type Failed = 'stop' | 'save' | 'remove' | 'browser' | 'steps';
@@ -76,7 +79,9 @@ export interface Flow {
   failed: Failed | null;
   /** Why a delete didn't go through, at the top of the list. */
   listNote: ListNote | null;
-  /** The recording waiting on its delete to be confirmed. */
+  /** The library whose license is open, by its name (B73). */
+  library: string | null;
+  /** The drive waiting on its delete to be confirmed. */
   deleting: string | null;
   /** The vehicle waiting on its remove to be confirmed. */
   removingId: string | null;
@@ -92,7 +97,7 @@ export interface Flow {
 
 const CLOSED: Flow = {
   screen: 'check', sheet: null, page: 1, understand: { ticked: false, refused: false, alone: true }, form: null, pickId: null, pickSpot: null, notNow: false,
-  locationError: null, startError: null, failed: null, listNote: null, deleting: null, removingId: null, results: null, example: null, answer: null, chartView: 'time', touchAt: null,
+  locationError: null, startError: null, failed: null, listNote: null, library: null, deleting: null, removingId: null, results: null, example: null, answer: null, chartView: 'time', touchAt: null,
 };
 
 /** The app as it opens (kept.ts says on what). The page to understand stands alone when the app opens on it. */
@@ -118,6 +123,8 @@ export type Action =
   | { type: 'understandBack' }
   | { type: 'openInstructions' }
   | { type: 'openSettings' }
+  | { type: 'openLicenses' }
+  | { type: 'openLicense'; library: string }
   | { type: 'openVehicles' }
   | { type: 'back' }
   /** The switch in Settings, and "Don't show again" on Get ready: one setting. */
@@ -221,10 +228,18 @@ function move(st: State, a: Action, env: Env): State {
       return flow({ screen: 'instructions', ...SAID });
     case 'openSettings':
       return flow({ screen: 'settings', ...SAID });
+    // B73: the libraries in the app, from Settings; one of them with its license; and back the way it came
+    case 'openLicenses':
+      return flow({ screen: 'licenses' });
+    case 'openLicense':
+      return f.screen === 'licenses' ? flow({ screen: 'license', library: a.library }) : st;
     case 'openVehicles':
       return flow({ screen: 'vehicles', ...SAID });
     case 'back':
-      // An answer goes back to its results, the example's results to where they were opened, the rest to the check screen.
+      // A license goes back to the list of libraries, that to Settings, an answer to its results, the example's results
+      // to where they were opened, the rest to the check screen.
+      if (f.screen === 'license') return flow({ screen: 'licenses', library: null });
+      if (f.screen === 'licenses') return flow({ screen: 'settings' });
       if (f.screen === 'answer') return flow({ screen: 'results', answer: null, touchAt: null });
       return flow({ screen: f.screen === 'results' && f.example ? f.example : 'check', results: null, example: null });
     case 'toggleGetReady':

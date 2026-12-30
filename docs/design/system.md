@@ -69,7 +69,7 @@ Each screen writes a part's style where it is used; no part is a component of it
 | Button | Main (accent), Stop (ink), destructive (warn), outlined, pill, text link, text link with an icon, icon | Focus ring; disabled, dimmed | Pressed. The main button comes in two heights and two type sizes |
 | Card | One: `--surface`, `--line` border, `--radius-card`, `--space-3xl` padding | n/a | Two cards differ in padding alone |
 | Field | Text; a number box, three in a row for a tire size | Default, focused, missing and marked Required, refused with its message, disabled | n/a |
-| Choice | A tile in a row, a row in a list, a checkbox | Selected, focused, missing; a checkbox disabled, ticked or not | A tile disabled |
+| Choice | A tile in a row, a row in a list, a checkbox | Selected, focused, missing; a checkbox disabled, ticked or not. On the pick, selecting moves nothing: the border stays 1px, a row's second pixel drawn inside it | A tile disabled |
 | Sheet | The pick, Get ready, delete, remove | Open, over a scrim | n/a |
 | Alert | A warning, a refusal or a failure, with its icon; under a failure, Report it | Report it; with no mail app, the address | n/a |
 | Switch | One, its line under it | On, off, focused | Disabled |

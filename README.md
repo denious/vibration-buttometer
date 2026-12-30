@@ -12,7 +12,7 @@ It is a guide, not a certified measurement.
 
 This app is made for the people who use it. Its code is public so that anyone can see that it is safe.
 
-**You can see everything it sends.** The app alone chooses what leaves the phone, and the whole app is here. A drive holds the shake, the GPS speed, the phone's model and the answers about the vehicle. It holds no position, no date or time of day, no name, and no ID for you, your phone or the install, and no IP address is kept. [The list of what is sent](app/src/sending.ts) is short and a test holds it, what a recording holds is an [open format](docs/recording-format.md), and what the app and the server say to each other is [written down](docs/server-calls.md).
+**You can see everything it sends.** The app alone chooses what leaves the phone, and the whole app is here. A drive holds the shake, the GPS speed, the phone's model and the answers about the vehicle. It holds no position, no date or time of day, no name, and no ID for you, your phone or the install, and no IP address is kept. [The list of what is sent](recorder/android/src/main/kotlin/com/ouspenski/buttometer/recorder/Payload.kt) is short and a test holds it, what a recording holds is an [open format](docs/recording-format.md), and what the app and the server say to each other is [written down](docs/server-calls.md).
 
 **There is nothing in it to steal.** Anyone who has an Android app can take it apart and read it, so this one has no key, token or password inside. What keeps it safe is how it is built, and that is [written down too](docs/architecture.md#nothing-in-the-app-is-secret).
 

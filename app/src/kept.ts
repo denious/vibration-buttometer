@@ -1,9 +1,9 @@
 /**
- * What the app keeps between launches beside the vehicles: how far the first open has got (design blockers B49 and
- * B57), whether Get ready comes before each recording (B50), and each recording's results (B20), as the server
- * answered them, so a row opens its results at once from then on.
+ * What the app keeps between launches beside the vehicles and the drives: how far the first open has got (design
+ * blockers B49 and B57), whether Get ready comes before each recording (B50), and how a drive's result (B20) is
+ * written, as the server answered it, for the recorder to keep in the app's own files.
  */
-import { type Results, RESULTS_VERSION } from '@buttometer/format';
+import type { Results } from '@buttometer/format';
 
 import type { KeyStore } from './vehicles.ts';
 
@@ -11,7 +11,8 @@ export const OPENING_KEY = 'buttometer.opening';
 /** An app before 0.11.1 marked its own first launch here. */
 export const FIRST_LAUNCH_KEY = 'buttometer.firstLaunch';
 export const READY_KEY = 'buttometer.getReady';
-export const RESULTS_KEY = 'buttometer.results';
+/** An app before 0.12.0 kept every result here, in the web view's storage. */
+export const OLD_RESULTS_KEY = 'buttometer.results';
 
 /**
  * What the app opens on: the six screens until they are finished or skipped; then the page to understand, until it
@@ -37,49 +38,76 @@ export function setGetReady(store: KeyStore, on: boolean): void {
   store.setItem(READY_KEY, on ? 'on' : 'off');
 }
 
-interface Kept {
+/**
+ * The oldest shape of a result the app draws. It never goes up: a drive's recording goes once its result is kept, so
+ * a result can't be asked for again, and every later app draws this shape, and each one after it, as it is
+ * (old-results.test.ts). A result of a lower shape comes from an app that kept every recording, and its drive goes again.
+ */
+export const OLDEST_DRAWN = 5;
+
+export interface Kept {
   /** The results' shape, by the server's RESULTS_VERSION when it answered. */
   shape: number;
   results: Results;
 }
 
-/** Every recording's results this app can draw, read from storage once, for the whole list. */
-export function allKept(store: KeyStore): Record<string, Results> {
-  return Object.fromEntries(Object.entries(all(store)).flatMap(([file, k]) => (drawable(k) ? [[file, k.results]] : [])));
+export function isDrawn(shape: number | undefined): boolean {
+  return (shape ?? 0) >= OLDEST_DRAWN;
 }
 
-function drawable(k: Kept | undefined): k is Kept {
-  return !!k && k.shape >= RESULTS_VERSION && !!k.results && typeof k.results === 'object';
+function drawable(k: Partial<Kept> | null | undefined): k is Kept {
+  return isDrawn(k?.shape) && !!k?.results && typeof k.results === 'object';
 }
 
-function all(store: KeyStore): Record<string, Kept> {
+/** A result as it is kept, a file each. */
+export function keptText({ shape, results }: Kept): string {
+  return JSON.stringify({ shape, results });
+}
+
+/** A result read back, or null where there is none, it doesn't read, or its shape is one the app doesn't draw. */
+export function keptFrom(text: string | null): Kept | null {
   try {
-    const v = JSON.parse(store.getItem(RESULTS_KEY) ?? '{}');
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, Kept>) : {};
+    const k = JSON.parse(text ?? 'null') as Partial<Kept> | null;
+    return drawable(k) ? k : null;
   } catch {
-    return {};
+    return null;
   }
 }
 
-/** A recording's results as kept, or null where there are none or they lack a part this app draws, so they are asked for again. */
-export function keptResults(store: KeyStore, file: string): Results | null {
-  const k = all(store)[file];
-  return drawable(k) ? k.results : null;
-}
+/** What an app before 0.12.0 left in the web view's storage, up to five megabytes of it, read once and let go one by one. */
+export class OldResults {
+  private readonly store: KeyStore;
+  private readonly all: Map<string, Partial<Kept> | null>;
 
-/** Whether a recording was read before this app, into results it can't draw. */
-export function keptOlder(store: KeyStore, file: string): boolean {
-  const k = all(store)[file];
-  return !!k && !drawable(k);
-}
+  constructor(store: KeyStore) {
+    this.store = store;
+    let had: unknown;
+    try {
+      had = JSON.parse(store.getItem(OLD_RESULTS_KEY) ?? '{}');
+    } catch {
+      had = {};
+    }
+    this.all = new Map(had && typeof had === 'object' && !Array.isArray(had) ? Object.entries(had) : []);
+  }
 
-export function keepResults(store: KeyStore, file: string, results: Results, shape: number = RESULTS_VERSION): void {
-  store.setItem(RESULTS_KEY, JSON.stringify({ ...all(store), [file]: { shape, results } }));
-}
+  files(): string[] {
+    return [...this.all.keys()];
+  }
 
-/** Drops the results of recordings no longer on the device, deleted ones among them. */
-export function keepResultsFor(store: KeyStore, files: readonly string[]): void {
-  const a = all(store);
-  const kept = Object.fromEntries(Object.entries(a).filter(([f]) => files.includes(f)));
-  if (Object.keys(kept).length !== Object.keys(a).length) store.setItem(RESULTS_KEY, JSON.stringify(kept));
+  /** One this app draws; null for any other. */
+  get(file: string): Kept | null {
+    const k = this.all.get(file);
+    return drawable(k) ? k : null;
+  }
+
+  /** The shape of one, drawn or not; 0 from an app that didn't say; undefined where there is none. */
+  shape(file: string): number | undefined {
+    return this.all.has(file) ? (this.all.get(file)?.shape ?? 0) : undefined;
+  }
+
+  drop(file: string): void {
+    if (!this.all.delete(file)) return;
+    if (this.all.size) this.store.setItem(OLD_RESULTS_KEY, JSON.stringify(Object.fromEntries(this.all)));
+    else this.store.removeItem(OLD_RESULTS_KEY);
+  }
 }

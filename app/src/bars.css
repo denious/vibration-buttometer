@@ -1,0 +1,39 @@
+/*
+ * The device's status and navigation bars. The page takes the whole screen (viewport-fit in index.html), so a popup's
+ * shade reaches behind both bars, and every screen stays between them: .phone fills the box they leave and scrolls
+ * inside it, so nothing of a screen passes under a bar. The insets are 0 in a browser, and on a web view before 140,
+ * where Android itself keeps the page between the bars and the shade ends at them.
+ *
+ * The insets are borders because a border's width is cut to whole pixels of the device. They come rounded up to whole
+ * CSS pixels, and as a padding that would put every screen a part of a pixel lower than the bar ends.
+ */
+body,
+.scrim {
+  box-sizing: border-box;
+  border: solid transparent;
+  border-width: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body {
+  position: fixed;
+  inset: 0;
+}
+.phone {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+/* The screen behind a popup stays where it is, as :root does in index.css. */
+.phone:has(> .scrim) {
+  overflow-y: hidden;
+}
+/* As tall as the screen between the bars, which 100vh no longer is. */
+.first,
+.broken {
+  min-height: 100%;
+}
+
+/* The popup's own surface goes on behind the navigation bar: a copy of it, lower by the bar's height. */
+.sheet {
+  box-shadow: 0 env(safe-area-inset-bottom) var(--surface);
+}

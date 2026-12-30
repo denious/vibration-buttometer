@@ -10,9 +10,9 @@ export const ERRORS = {
   /** Under Stop; the recording goes on. */
   stop: { text: 'The recording couldn’t be stopped. Tap Stop to try again. Recording ends automatically after an hour.' },
   /** In the list's place. */
-  list: { text: 'The recordings couldn’t be loaded. They are saved on this device.' },
-  /** On the recording's row; `text`, on the drive's own screen. */
-  open: { row: 'Not sent: the recording couldn’t be opened. Tap to try again.', text: 'The recording couldn’t be opened. Tap it in Recordings to try again.' },
+  list: { text: 'The drives couldn’t be loaded. They are saved on this device.' },
+  /** On the drive's row; `text`, on its own screen. */
+  open: { row: 'Not sent: the recording couldn’t be opened. Tap to try again.', text: 'The recording couldn’t be opened. Tap the drive in Drives to try again.' },
   /** The line of a drive waiting to be sent (B40), where a signal isn't what it waits for. */
   busy: { text: 'The server is unavailable. The drive will be sent automatically later.' },
   /** Above Save; `remove`, on the remove sheet. */
