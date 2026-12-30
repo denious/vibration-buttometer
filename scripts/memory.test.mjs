@@ -16,6 +16,8 @@ const OOM = `ACTIVITY MANAGER OOM STATE (dumpsys activity oom)
         com.google.android.webview/org.chromium.content.app.SandboxedProcessService0:0<=Proc{21034:com.ouspenski.buttometer.debug/u0a412}
     Proc #  2: vis    F/ /BTOP ---N-----  t: 0 20990:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0a187i13 (service)
         com.google.android.webview/org.chromium.content.app.SandboxedProcessService0:1<=Proc{20871:com.example.other/u0a300}
+    Proc #  3: prcp   F/ /BFGS ---N-----  t: 0 2790:com.google.android.gms/u0a176 (service)
+        com.google.android.gms/.location.persistent.LocationPersistentService<=Proc{21034:com.ouspenski.buttometer.debug/u0a412}
     Proc #  4: cch    b/ /CEM  ---------  t: 0 19020:com.ouspenski.buttometer/u0a398 (cch-empty)
 `;
 const FIGURES = `MemTotal:       11828532 kB
@@ -76,8 +78,9 @@ describe('a sample', () => {
     expect(bitmapsIn(MEMINFO.split(' Native Allocations')[0])).toBeNull();
     expect(bitmapsIn(MEMINFO.replace(/.*Bitmap.*\n/g, ''))).toBe(0);
   });
-  it('is asked for in one command', () => {
+  it('is asked for in one command, which a process that ended meanwhile doesn’t fail', () => {
     expect(commandFor([1, 2])).toContain('for p in 1 2;');
+    expect(commandFor([1, 2])).toMatch(/status 2>\/dev\/null; done; true$/);
   });
 });
 

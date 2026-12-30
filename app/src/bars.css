@@ -22,6 +22,8 @@ body {
   inset: 0;
   min-height: 0;
   overflow-y: auto;
+  /* What the browser scrolls to stops short of the edge: without it, only a field's cursor clears the keyboard. */
+  scroll-padding-block: var(--space-3xl);
 }
 /* The screen behind a popup stays where it is, as :root does in index.css. */
 .phone:has(> .scrim) {

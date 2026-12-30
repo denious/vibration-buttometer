@@ -32,7 +32,8 @@ export function stateOf(adj) {
 
 /**
  * The app's processes in `dumpsys activity oom`: its own, and the web view's, which belongs to the web view's package
- * and is the app's by whom it works for, on the line under it.
+ * and is the app's by whom it works for, on the line under it. Another app's that works for this one, such as Google
+ * Play services, is not the app's memory.
  */
 export function processesIn(oom, app) {
   const own = (name) => name === app || name.startsWith(`${app}:`);
@@ -44,13 +45,13 @@ export function processesIn(oom, app) {
     if (process) {
       last = { pid: Number(process[1]), name: process[2] };
       if (own(last.name)) found.set(last.pid, last.name === app ? 'app' : last.name.slice(app.length + 1));
-    } else if (client && last && own(client[1]) && !own(last.name)) found.set(last.pid, /webview|chrom/i.test(last.name) ? 'web view' : last.name);
+    } else if (client && last && own(client[1]) && !own(last.name) && /webview|chrom/i.test(last.name)) found.set(last.pid, 'web view');
   }
   return [...found].map(([pid, part]) => ({ pid, part }));
 }
 
-/** The one command a sample takes, for the phone's shell: a process that has just ended prints nothing. */
-export const commandFor = (pids) => `grep MemTotal /proc/meminfo; for p in ${pids.join(' ')}; do echo "pid $p"; echo "adj $(cat /proc/$p/oom_score_adj)"; grep -E "RssAnon|VmSwap" /proc/$p/status; done`;
+/** The one command a sample takes, for the phone's shell: a process that has just ended prints nothing, and is no failure of the command's. */
+export const commandFor = (pids) => `grep MemTotal /proc/meminfo; for p in ${pids.join(' ')}; do echo "pid $p"; echo "adj $(cat /proc/$p/oom_score_adj 2>/dev/null)"; grep -E "RssAnon|VmSwap" /proc/$p/status 2>/dev/null; done; true`;
 
 /** Its answer: the phone's memory, and each process's with its oom_score_adj, in MB. */
 export function figuresIn(text) {
