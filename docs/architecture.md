@@ -67,12 +67,14 @@ Where the owner can't fix it, Report it opens the device's mail app with the fai
 The app has one version, `app/package.json`'s, `MAJOR.MINOR.PATCH`, set before a build is made and never after, since the build and every recording carry it:
 
 - **Major:** a major release. 1 is the first public one, so it stays 0 until then.
-- **Minor:** a build made for the store, for testers or the public.
-- **Patch:** any other build that goes on a phone: a design round, or a fix.
+- **Minor:** something new in the app.
+- **Patch:** a fix, or something put right.
+
+The number says what changed, never where the build went. A version that has been tried on a phone goes to testers or a store as it is, under the same number. The store only asks that each upload is higher than the last, so it may skip some.
 
 The Android build reads it there: `versionName` is the version, with `-debug` on a debug build, and `versionCode` is MAJOR×10000 + MINOR×100 + PATCH, so each version installs over the one before, and the minor and the patch stay under 100. Every recording's `app` note carries the `versionName`, so each drive says which build made it. The internal packages keep their own numbers.
 
-A build that goes to testers or to a store is made from a commit that is already here, with nothing changed beside it, and that commit is tagged with the version, as `v1.0.0`. `npm run release` makes such a build and refuses any other; it is signed by hand afterwards, so the key and its password are never the build's. Anyone can open the code a version was made from and compare it with the app on their phone.
+Each version is tagged once it is on a phone, as `v1.0.0`, on the commit it was built from, so a number leads to one copy of the code and no other. A change after that takes the next number. A build that goes to testers or to a store is made from such a tag, with nothing changed beside it: `npm run release` makes it and refuses any other. It is signed by hand afterwards, so the key and its password are never the build's. Anyone can open the code a version was made from and compare it with the app on their phone.
 
 ## The design loop
 

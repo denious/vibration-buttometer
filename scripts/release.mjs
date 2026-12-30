@@ -1,6 +1,6 @@
 // The app bundle for testers or a store, unsigned: node scripts/release.mjs [--try]
-// It is made only from a commit that is on GitHub, with nothing changed beside it, so that anyone can compare the app
-// on their phone with its code (docs/architecture.md, "The version"). --try skips that, to try the store build on a
+// It is made only from its version's tag, the commit that was tried on a phone, with nothing changed beside it, so that
+// anyone can compare the app on their phone with its code (docs/architecture.md, "The version"). --try skips that, to try the store build on a
 // phone; such a build goes to nobody. VITE_SERVER is the server's address, as for `npm run apk`.
 // Signing is a step of its own, by hand, since the key and its password are no business of the build's.
 import { spawnSync } from 'node:child_process';
@@ -35,7 +35,8 @@ if (!trying) {
   git('fetch', '--tags', 'origin');
   if (spawnSync('git', ['merge-base', '--is-ancestor', 'HEAD', 'origin/main'], { cwd: ROOT }).status !== 0) stop('this commit isn’t on GitHub yet');
   const tagged = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${tag}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
-  if (tagged && tagged !== git('rev-parse', 'HEAD')) stop(`${tag} is another commit already: raise the version in app/package.json`);
+  if (!tagged) stop(`${tag} has no tag. A version is tagged once it has been tried on a phone, and that very one goes out`);
+  if (tagged !== git('rev-parse', 'HEAD')) stop(`${tag} is another commit. To release that one: git checkout ${tag}`);
   run('npm', ['run', 'verify']);
 }
 
@@ -51,6 +52,5 @@ ${trying ? 'A build to try, for nobody else' : `Version ${version}, from commit 
 ${bundle}`);
 if (!trying) {
   console.log(`
-Next: sign it     jarsigner -keystore <the upload key's file> "${bundle}" upload
-Then tag it       git tag ${tag} && git push origin ${tag}`);
+Next: sign it     jarsigner -keystore <the upload key's file> "${bundle}" upload`);
 }
