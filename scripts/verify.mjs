@@ -10,14 +10,15 @@ import { fileURLToPath } from 'node:url';
 import { verify } from './checks.mjs';
 
 const ROUNDS = [
-  // Quick, so every time. The type check also builds the recorder's side in TypeScript, which the next rounds import.
+  // Quick, so every time. The type check also builds the recorder's side in TypeScript, and a clean copy has none until
+  // then: whatever builds or imports the app comes after this round.
   [
     { name: 'stands alone', run: 'npm run alone' },
-    { name: 'licenses', run: 'npm run notices -- --check' },
     { name: 'design system', run: 'npm run design' },
     { name: 'types', run: 'npm run typecheck' },
   ],
   [
+    { name: 'licenses', run: 'npm run notices -- --check' },
     { name: 'web build', run: 'npm run build -w @buttometer/app' },
     { name: 'TypeScript tests', run: 'npm test', reads: { '.': ['.', 'docs/navigation.md', ':!recorder/android', ':!.github'] } },
   ],
