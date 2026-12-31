@@ -34,7 +34,7 @@ It needs Node 24 or later; the Android build also needs JDK 21 and the Android S
 ```
 npm install
 npm run dev        the app in the browser, with a stand-in recorder and example answers
-npm run verify     every check and test
+npm run verify     the checks and tests, without the long ones that have nothing new to check
 npm run apk        the debug APK
 npm run release    the app bundle for the store, unsigned
 ```
@@ -50,7 +50,7 @@ A build knows its server by `VITE_SERVER`, an address such as `https://drives.ex
 | `format/` | What the app shares with the server: the recording format's reader, the vehicle's profile, the result's shape, the calls |
 | `fixtures/` | An example recording written by the recorder's own code, and example answers |
 | `design/` | The design system's tokens: every color, type size, weight, space and radius the screens are drawn in |
-| `scripts/` | The design system's check, the phone over USB, and the check that this repository stands alone |
+| `scripts/` | The checks before a push, the design system's and that this repository stands alone among them, and the phone over USB |
 | `docs/` | [How it is built](docs/architecture.md), [the recording format](docs/recording-format.md), [the server's calls](docs/server-calls.md), [every screen and where each button leads](docs/navigation.md), [the design system](docs/design/system.md) |
 
 ## Taking part

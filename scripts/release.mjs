@@ -39,7 +39,7 @@ if (!trying) {
   const tagged = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${tag}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
   if (!tagged) stop(`${tag} has no tag. A version is tagged once it has been tried on a phone, and that very one goes out`);
   if (tagged !== git('rev-parse', 'HEAD')) stop(`${tag} is another commit. To release that one: git checkout ${tag}`);
-  run('npm', ['run', 'verify']);
+  run('npm', ['run', 'verify', '--', '--all']);
 }
 
 // Nothing of an earlier build may be taken for this one.

@@ -19,7 +19,7 @@
 
 | Command | Does |
 |---|---|
-| `npm run verify` | The gate before a push, once for the code as it stands; where only pages changed, `npm run alone` is enough. In it: `alone`, the type check, the licenses' and the design system's checks, the TypeScript and Kotlin tests. GitHub runs it again on every push (`.github/workflows/checks.yml`) |
+| `npm run verify` | The gate before any push. It skips the long checks whose files haven't changed since they passed, and says so. `-- --dry` only says what would run, `-- --all` runs every one. What is in it is `scripts/verify.mjs`. GitHub runs every one on each push (`.github/workflows/checks.yml`) |
 | `npm run dev` | The app's screens in the desktop browser, with the recorder's stand-in and an example answer |
 | `npm run design` | The design system's check, with its score: the app's styles against `design/tokens.css` and `app/drift.json`. Its other ways (`--tokens`, `--allowed`, `--save`, `--json`) are on the system page |
 | `npm run alone` | That nothing here comes from outside: no import that leaves the folder, no package that isn't here or on npm, no link to a page that isn't here, no path on somebody's own machine |

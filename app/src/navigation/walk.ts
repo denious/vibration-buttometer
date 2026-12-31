@@ -209,6 +209,7 @@ async function tap(name: string, device: Device, page: HTMLElement, stage: Stage
   const c = controlsOf(page).find((x) => x.name === name);
   if (!c) throw new Error(`On ${device.is.name}: nothing here is called ${name}`);
   c.el?.focus();
+  lastRead = null;
   await act(async () => {
     if (name === PHONE_BACK) device.fire('backButton');
     else if (name === AWAY) device.fire('resume');
@@ -275,8 +276,16 @@ function saidBy(el: HTMLElement): string {
   return (el.getAttribute('aria-label') ?? (label ?? el).textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
+/** The controls as they were last read. Only a press changes a page (tap), so each is read once between two. */
+let lastRead: { page: HTMLElement; controls: Control[] } | null = null;
+
 /** The controls a finger can reach: with a popup up, only its own. */
 function controlsOf(page: HTMLElement): Control[] {
+  if (lastRead?.page !== page) lastRead = { page, controls: readControls(page) };
+  return lastRead.controls;
+}
+
+function readControls(page: HTMLElement): Control[] {
   const on = page.querySelector('[role="dialog"]') ?? page;
   const found = [...on.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [role="button"], [role="link"], .touchable')];
   const times = new Map<string, number>();
